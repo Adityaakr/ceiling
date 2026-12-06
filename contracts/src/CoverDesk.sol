@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.30;
+
+import {IProcessor, TapeOut, NonReentrant, Stablecoin} from "./TapeOut.sol";
+import {CertificateRegistry} from "./CertificateRegistry.sol";
+import {CeilingVault} from "./CeilingVault.sol";
+import {VaultFactory} from "./VaultFactory.sol";
+import {CoverPool} from "./CoverPool.sol";
+
+contract CoverDesk is NonReentrant {
+    struct Policy {
+        CeilingVault vault;
+        bytes32 certId;
+        uint64 start;
+        uint64 end;
+        uint32 limit;
+        uint32 remaining;
+        uint256 firstPayId;
+    }
+
+    uint256 public constant TERM = 7 days;
+    uint256 public constant CLAIM_WINDOW = 7 days;
+    CertificateRegistry public immutable registry;
+    VaultFactory public immutable factory;
+    CoverPool public immutable pool;
+    address public immutable treasury;
+    uint256 public immutable pricingChip;
+    uint256 public policyCount;
+    mapping(uint256 => Policy) private policies;
+
+    event Bought(
+        uint256 indexed policyId, address indexed vault, bytes32 indexed certId, uint32 limit, uint256 premium
+    );
+    event Expired(uint256 indexed policyId, uint32 unlocked);
+
+    constructor(
+        CertificateRegistry registry_,
+        VaultFactory factory_,
+        CoverPool pool_,
+        address treasury_,
+        uint256 pricingChip_
+    ) {
+        require(treasury_ != address(0) && factory_.implementation().pool() == pool_, "Invalid cover desk");
+        registry = registry_;
+        factory = factory_;
+        pool = pool_;
+        treasury = treasury_;
+        pricingChip = pricingChip_;
+    }
+
+    function policy(uint256 policyId) external view returns (Policy memory) {
+        return policies[policyId];
+    }
+
+    function quote(bytes32 certId, uint32 limit) public view returns (uint256 premiumCents) {
+        require(registry.isValid(certId), "Invalid certificate");
+        CertificateRegistry.Limits memory limits = registry.get(certId).limits;
+        require(limit != 0 && limit <= 7 * uint256(limits.capDay), "Invalid cover limit");
+        uint256 inputs = limit;
+        if (uint256(limits.capDayNew) * 4 > limits.capDay) inputs |= 1 << 20;
+        if (limits.holdAbove >= limits.capTx) inputs |= 1 << 21;
+        premiumCents = TapeOut.eval(registry.processor(), pricingChip, inputs, 3, 16);
+        require(premiumCents != 0, "Invalid premium");
+    }
+
+    function buy(CeilingVault vault, bytes32 certId, uint32 limit) external nonReentrant returns (uint256 policyId) {
+        CertificateRegistry.Certificate memory cert = registry.get(certId);
+        require(
+            factory.isVault(address(vault)) && cert.vaultCodehash == address(vault).codehash
+                && vault.processor() == registry.processor() && vault.circuitId() == cert.circuitId,
+            "Vault mismatch"
+        );
+        uint256 premium = quote(certId, limit) * Stablecoin.CENT;
+        uint256 reserve = uint256(limit) * Stablecoin.CENT;
+        require(reserve <= pool.freeAssets(), "Insufficient capital");
+        policyId = ++policyCount;
+        policies[policyId] = Policy(
+            vault,
+            certId,
+            uint64(block.timestamp),
+            uint64(block.timestamp + TERM),
+            limit,
+            limit,
+            vault.paymentCount() + 1
+        );
+        uint256 treasuryFee = premium * 15 / 100;
+        Stablecoin.pull(pool.token(), msg.sender, treasury, treasuryFee);
+        Stablecoin.pull(pool.token(), msg.sender, address(pool), premium - treasuryFee);
+        pool.lock(reserve, premium - treasuryFee);
+        emit Bought(policyId, address(vault), certId, limit, premium);
+    }
+
+    function expire(uint256 policyId) external {
+        Policy storage item = policies[policyId];
+        require(item.end != 0 && block.timestamp >= item.end + CLAIM_WINDOW, "Policy reserve still active");
+        uint32 remaining = item.remaining;
+        require(remaining != 0, "No reserve to release");
+        item.remaining = 0;
+        pool.unlock(uint256(remaining) * Stablecoin.CENT);
+        emit Expired(policyId, remaining);
+    }
+
+    function consume(uint256 policyId, uint32 cents) external {
+        require(msg.sender == pool.claimsDesk(), "Claims desk required");
+        Policy storage item = policies[policyId];
+        require(block.timestamp < item.end + CLAIM_WINDOW, "Claim window closed");
+        item.remaining -= cents;
+    }
+}

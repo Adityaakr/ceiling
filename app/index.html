@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ceiling · Cover for AI agents</title>
+<style>
+:root { color-scheme: dark; --bg:#111413; --panel:#191d1b; --line:#303833; --text:#ecf1e8; --muted:#a9b5ab; --lime:#d0fa72; --dark:#1c270d; font:16px/1.5 system-ui,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); }
+button,input { font:inherit; }
+button,a { -webkit-tap-highlight-color:transparent; }
+a { color:inherit; }
+header { border-bottom:1px solid var(--line); }
+.wrap { width:min(1120px, calc(100% - 40px)); margin:auto; }
+.top { min-height:72px; display:flex; align-items:center; justify-content:space-between; gap:22px; }
+.brand { font-size:1.3rem; font-weight:750; display:inline-flex; gap:9px; align-items:center; }
+.mark { display:inline-block; width:16px; height:15px; border:2px solid var(--lime); border-bottom:0; border-radius:4px 4px 0 0; }
+nav { display:flex; gap:24px; flex-wrap:wrap; color:var(--muted); font-size:.9rem; }
+nav a { text-decoration:none; }
+nav a:hover, nav a:focus-visible { color:var(--lime); }
+.hero { padding:76px 0 28px; display:grid; gap:16px; }
+.eyebrow { color:var(--lime); font-size:.8rem; text-transform:uppercase; letter-spacing:.17em; margin:0; }
+h1 { margin:0; font-size:clamp(3rem, 8vw, 6rem); line-height:.94; letter-spacing:-.07em; font-weight:680; max-width:10ch; }
+.intro { color:var(--muted); max-width:51ch; margin:4px 0 16px; }
+.dashboard { border:1px solid var(--line); background:var(--panel); border-radius:16px; padding:22px; }
+.sectionhead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+h2 { font-size:1.25rem; line-height:1.15; letter-spacing:-.025em; margin:0; }
+.metrics { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin:0; }
+.metrics div { border-top:1px solid var(--line); padding:14px 0 0; }
+dt { color:var(--muted); font-size:.85rem; margin:0; }
+dd { margin:4px 0 0; font-size:clamp(1rem, 2.4vw, 1.75rem); font-variant-numeric:tabular-nums; letter-spacing:-.04em; }
+.actions { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:18px; margin:18px 0 50px; }
+article { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; }
+article > p { color:var(--muted); font-size:.9rem; margin:.5rem 0 1.1rem; }
+form { display:grid; align-content:start; gap:12px; }
+form + form { margin-top:20px; border-top:1px solid var(--line); padding-top:18px; }
+label { display:grid; gap:5px; font-size:.86rem; color:var(--muted); }
+input { width:100%; min-width:0; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); padding:10px 11px; }
+input:focus-visible, button:focus-visible, a:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+button { border:1px solid transparent; border-radius:8px; background:var(--lime); color:var(--dark); font-weight:650; min-height:42px; padding:7px 13px; cursor:pointer; }
+button:disabled { opacity:.55; cursor:wait; }
+.secondary { background:transparent; color:var(--text); border-color:var(--line); }
+.buttons { display:flex; flex-wrap:wrap; gap:8px; }
+output { display:block; min-height:1.3em; color:var(--muted); font-size:.85rem; overflow-wrap:anywhere; }
+output[data-error] { color:#ffb5a5; }
+.details { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:7px 14px; margin:12px 0 0; }
+.details dd { color:var(--text); font-family:ui-monospace,monospace; font-size:.8rem; letter-spacing:normal; overflow-wrap:anywhere; margin:0; }
+footer { border-top:1px solid var(--line); color:var(--muted); padding:20px 0; font-size:.85rem; }
+@media (max-width:700px) {
+  .top { flex-wrap:wrap; justify-content:space-between; padding:12px 0; gap:12px; }
+  nav { order:3; width:100%; gap:16px; }
+  .hero { padding-top:55px; }
+  .metrics, .actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .actions { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Ceiling</span>
+  <nav aria-label="Main"><a href="#cover">Cover</a><a href="#capital">Pool</a><a href="#claim">Claims</a><a href="#proof">Certificates</a></nav>
+  <button id="connect" type="button">Connect wallet</button>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow" id="network">TapeOut · X Layer</p>
+    <h1>Cover for AI agents.</h1>
+    <p class="intro">Set a provable limit on what your agent can spend. Buy USDT0 cover backed by a fully reserved pool.</p>
+    <output id="wallet-status" aria-live="polite"></output>
+  </section>
+  <section class="dashboard" aria-labelledby="pool-title">
+    <div class="sectionhead"><h2 id="pool-title">Pool solvency</h2><button type="button" class="secondary" id="refresh">Refresh</button></div>
+    <dl class="metrics">
+      <div><dt>Total assets</dt><dd id="assets">—</dd></div>
+      <div><dt>Reserved for claims</dt><dd id="locked">—</dd></div>
+      <div><dt>Free capital</dt><dd id="free">—</dd></div>
+      <div><dt>Claims paid</dt><dd id="payouts">—</dd></div>
+    </dl>
+    <output id="pool-status" aria-live="polite"></output>
+  </section>
+  <div class="actions">
+    <article id="cover">
+      <h2>Cover an agent</h2>
+      <p>Create a vault for a certified policy chip, then buy seven days of cover.</p>
+      <form id="create">
+        <label>Agent wallet address<input name="agent" required placeholder="0x…" autocomplete="off"></label>
+        <label>Policy circuit ID<input name="chip" required inputmode="numeric" placeholder="3" autocomplete="off"></label>
+        <label>Initial vault funding in USDT0 (optional)<input name="seed" inputmode="decimal" placeholder="20.00"></label>
+        <div><button class="secondary" type="submit">Create vault</button></div>
+        <output role="status"></output>
+      </form>
+      <form id="buy">
+        <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
+        <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
+        <label>Cover limit in USDT0<input name="limit" required inputmode="decimal" placeholder="140.00"></label>
+        <div class="buttons"><button class="secondary" name="action" value="quote">Get quote</button><button name="action" value="buy">Buy cover</button></div>
+        <output role="status"></output>
+      </form>
+    </article>
+    <article id="proof">
+      <h2>Read a certificate</h2>
+      <p>Read the policy limits and proof hash registered for a TapeOut chip.</p>
+      <form id="certificate">
+        <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
+        <div><button type="submit">Read certificate</button></div>
+        <output role="status"></output>
+      </form>
+      <dl id="certificate-details" class="details"></dl>
+    </article>
+    <article id="capital">
+      <h2>Supply pool capital</h2>
+      <p>Deposit USDT0 to receive pool shares.</p>
+      <form id="deposit">
+        <label>Deposit amount in USDT0<input name="amount" required inputmode="decimal" placeholder="200.00"></label>
+        <div><button type="submit">Deposit</button></div>
+        <output role="status"></output>
+      </form>
+    </article>
+    <article id="claim">
+      <h2>Claim a flagged payment</h2>
+      <p>Vault owners can file a claim. Anyone can settle it once the payee is flagged.</p>
+      <form id="file">
+        <label>Policy ID<input name="policy" required inputmode="numeric" placeholder="1"></label>
+        <label>Payment ID<input name="payment" required inputmode="numeric" placeholder="2"></label>
+        <div><button type="submit">File claim</button></div>
+        <output role="status"></output>
+      </form>
+      <form id="settle">
+        <label>Claim ID<input name="claim" required inputmode="numeric" placeholder="1"></label>
+        <div><button class="secondary" type="submit">Settle claim</button></div>
+        <output role="status"></output>
+      </form>
+    </article>
+  </div>
+</main>
+<footer><div class="wrap">Ceiling provides discretionary cover.</div></footer>
+<script>
+"use strict";
+
+const deployment = /*__CEILING_CONFIG__*/ null;
+const $ = id => document.getElementById(id);
+
+function wallet() {
+  if (!deployment) throw new Error("Build this app with an X Layer deployment configuration.");
+  const provider = window.okxwallet?.ethereum ?? window.okxwallet ?? window.ethereum;
+  if (!provider?.request) throw new Error("Open in a browser with an EVM wallet.");
+  return provider;
+}
+
+async function connect() {
+  const provider = wallet();
+  const [address] = await provider.request({method:"eth_requestAccounts"});
+  if (!address) throw new Error("Connect an account to continue.");
+  const chain = BigInt(await provider.request({method:"eth_chainId"}));
+  if (chain !== BigInt(deployment.chainId)) throw new Error("Switch your wallet to X Layer (chain 196).");
+  $("connect").textContent = address.slice(0,6) + "…" + address.slice(-4);
+  return address;
+}
+
+function status(output, message, error = false) {
+  output.textContent = message;
+  output.toggleAttribute("data-error", error);
+}
+
+function errorText(error) {
+  return error?.message || "The wallet request failed.";
+}
+
+function address(value) {
+  if (!/^0x[0-9a-f]{40}$/i.test(value) || /^0x0+$/i.test(value)) throw new Error("Enter a valid wallet or vault address.");
+  return value;
+}
+
+function hash(value) {
+  if (!/^0x[0-9a-f]{64}$/i.test(value)) throw new Error("Enter a 32-byte certificate ID.");
+  return value;
+}
+
+function integer(value) {
+  if (!/^\d+$/.test(value)) throw new Error("Enter a whole numeric ID.");
+  const number = BigInt(value);
+  if (number >= 2n ** 256n) throw new Error("The ID is too large.");
+  return number;
+}
+
+function cents(value) {
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) throw new Error("Enter an amount with up to two decimal places.");
+  const [whole, fractional = ""] = value.split(".");
+  const amount = BigInt(whole) * 100n + BigInt(fractional.padEnd(2, "0"));
+  if (amount === 0n || amount > 2n ** 32n - 1n) throw new Error("Enter a positive amount within the supported range.");
+  return amount;
+}
+
+function dollars(baseUnits) {
+  const decimal = (baseUnits % 1000000n).toString().padStart(6,"0").replace(/0+$/, "").padEnd(2, "0");
+  return "$" + (baseUnits / 1000000n).toLocaleString("en-US") + "." + decimal;
+}
+
+function callData(method, args) {
+  return deployment.selectors[method] + args.map(arg =>
+    (typeof arg === "bigint" ? arg.toString(16) : arg.slice(2)).padStart(64,"0")).join("");
+}
+
+function reader() {
+  if (!deployment?.readRpc) return wallet();
+  return {
+    async request({method, params = []}) {
+      const response = await fetch(deployment.readRpc, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({jsonrpc:"2.0", id:1, method, params}),
+      });
+      if (!response.ok) throw new Error("The X Layer RPC could not be reached.");
+      const body = await response.json();
+      if (body.error) throw new Error(body.error.message);
+      return body.result;
+    },
+  };
+}
+
+async function read(contract, method, args = [], block = "latest", provider = reader()) {
+  if (BigInt(await provider.request({method:"eth_chainId"})) !== BigInt(deployment.chainId)) {
+    throw new Error("Switch your wallet to X Layer (chain 196).");
+  }
+  const result = await provider.request({method:"eth_call", params:[{to:deployment[contract], data:callData(method,args)},block]});
+  const words = result.slice(2).match(/.{64}/g);
+  if (!words?.length) throw new Error("No contract data returned. Check the configured deployment.");
+  return words.map(word => "0x" + word);
+}
+
+async function send(to, method, args, output) {
+  const provider = wallet();
+  const from = await connect();
+  const code = await provider.request({method:"eth_getCode", params:[deployment.pool,"latest"]});
+  if (!code || code === "0x") throw new Error("The configured Ceiling pool is missing on this wallet network.");
+  const transaction = {from, to, data:callData(method,args)};
+  await provider.request({method:"eth_call", params:[transaction,"latest"]});
+  const txHash = await provider.request({method:"eth_sendTransaction",params:[transaction]});
+  status(output, "Waiting for " + txHash);
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const receipt = await provider.request({method:"eth_getTransactionReceipt",params:[txHash]});
+    if (receipt) {
+      if (receipt.status !== "0x1") throw new Error("Transaction reverted: " + txHash);
+      return receipt;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1500));
+  }
+  throw new Error("Receipt is still pending. Check your wallet before retrying: " + txHash);
+}
+
+async function approve(spender, amount, output) {
+  const owner = await connect();
+  const current = BigInt((await read("token", "allowance", [owner, spender], "latest", wallet()))[0]);
+  if (current >= amount) return;
+  if (current !== 0n) await send(deployment.token, "approve", [spender, 0n], output);
+  await send(deployment.token, "approve", [spender, amount], output);
+}
+
+function eventTopic(receipt, contract, event) {
+  const log = receipt.logs.find(entry => entry.address.toLowerCase() === deployment[contract].toLowerCase()
+    && entry.topics[0] === deployment.events[event]);
+  if (!log?.topics[1]) throw new Error("Transaction confirmed. The expected event was absent: " + receipt.transactionHash);
+  return log.topics[1];
+}
+
+async function refresh() {
+  const target = $("pool-status");
+  try {
+    const block = await reader().request({method:"eth_blockNumber"});
+    const [assets, locked, payouts] = await Promise.all(["assets","locked","payouts"].map(
+      async key => BigInt((await read("pool",key,[],block))[0])
+    ));
+    $("assets").textContent = dollars(assets);
+    $("locked").textContent = dollars(locked);
+    $("free").textContent = dollars(assets - locked);
+    $("payouts").textContent = dollars(payouts);
+    status(target, (deployment.fork ? "X Layer fork block " : "X Layer block ") + BigInt(block).toLocaleString("en-US"));
+  } catch (error) { status(target, errorText(error), true); }
+}
+
+function form(id, action) {
+  const element = $(id);
+  const output = element.querySelector("output");
+  element.addEventListener("submit", async event => {
+    event.preventDefault();
+    const buttons = [...element.querySelectorAll("button")];
+    buttons.forEach(button => button.disabled = true);
+    const fields = Object.fromEntries([...new FormData(element)].map(([name, value]) => [name, value.trim()]));
+    status(output, "Checking…");
+    try {
+      if (!deployment) throw new Error("Build this app with an X Layer deployment configuration.");
+      await action(fields, output, event.submitter?.value);
+    } catch (error) {
+      status(output, errorText(error), true);
+    } finally {
+      buttons.forEach(button => button.disabled = false);
+    }
+  });
+}
+
+$("connect").addEventListener("click", async () => {
+  try {
+    await connect();
+    status($("wallet-status"), "Wallet connected on X Layer.");
+    await refresh();
+  } catch (error) { status($("wallet-status"), errorText(error), true); }
+});
+$("refresh").addEventListener("click", refresh);
+
+form("create", async (fields, output) => {
+  const owner = await connect();
+  const agent = address(fields.agent);
+  const chip = integer(fields.chip);
+  const seed = fields.seed ? cents(fields.seed) * 10000n : 0n;
+  const receipt = await send(deployment.factory, "vault", [owner, agent, deployment.processor, chip], output);
+  const vault = "0x" + eventTopic(receipt,"factory","vault").slice(-40);
+  $("buy").elements.vault.value = vault;
+  status(output, "Vault created: " + vault);
+  if (seed) {
+    try { await send(deployment.token, "transfer", [vault, seed], output); }
+    catch (error) { throw new Error("Vault " + vault + " created. Funding: " + errorText(error)); }
+    status(output, "Vault funded: " + vault);
+  }
+});
+
+form("buy", async (fields, output, action) => {
+  const cert = hash(fields.certificate);
+  const limit = cents(fields.limit);
+  const premium = BigInt((await read("cover", "quote", [cert, limit]))[0]) * 10000n;
+  if (action !== "buy") {
+    status(output, dollars(premium) + " USDT0 for seven days");
+    return;
+  }
+  const vault = address(fields.vault);
+  await approve(deployment.cover, premium, output);
+  const receipt = await send(deployment.cover,"buy",[vault,cert,limit],output);
+  const policy = BigInt(eventTopic(receipt,"cover","policy"));
+  $("file").elements.policy.value = policy;
+  status(output, "Cover active. Policy " + policy + " · " + dollars(premium) + " premium");
+  await refresh();
+});
+
+form("certificate", async (fields, output) => {
+  const cert = hash(fields.certificate);
+  const details = $("certificate-details");
+  details.replaceChildren();
+  const [words,[valid]] = await Promise.all([read("registry","certificate",[cert]),read("registry","valid",[cert])]);
+  if (BigInt(words[3]) === 0n) throw new Error("Certificate not found.");
+  const entries = [
+    ["Status", BigInt(valid) ? "Valid" : "Revoked"],
+    ["Circuit ID", BigInt(words[0])], ["Daily cap", dollars(BigInt(words[6]) * 10000n)],
+    ["New payee daily cap", dollars(BigInt(words[7]) * 10000n)],
+    ["Per-payment cap", dollars(BigInt(words[4]) * 10000n)],
+    ["Hold above", dollars(BigInt(words[8]) * 10000n)],
+    ["UTC window", BigInt(words[9]) + ":00–" + BigInt(words[10]) + ":00"],
+    ["Netlist hash", words[1]], ["Vault code hash", words[2]], ["Proof JSON hash", words[3]],
+  ];
+  for (const [label, value] of entries) {
+    const name = document.createElement("dt");
+    const description = document.createElement("dd");
+    name.textContent = label;
+    description.textContent = value;
+    details.append(name, description);
+  }
+  $("buy").elements.certificate.value = cert;
+  status(output, "Certificate loaded.");
+});
+
+form("deposit", async (fields, output) => {
+  const amount = cents(fields.amount) * 10000n;
+  await approve(deployment.pool, amount, output);
+  await send(deployment.pool,"deposit",[amount],output);
+  status(output, "Deposited " + dollars(amount) + " USDT0.");
+  await refresh();
+});
+
+form("file", async (fields, output) => {
+  const receipt = await send(deployment.claims,"file",[integer(fields.policy),integer(fields.payment),0n],output);
+  const claim = BigInt(eventTopic(receipt,"claims","claim"));
+  $("settle").elements.claim.value = claim;
+  status(output, "Claim " + claim + " filed.");
+});
+
+form("settle", async (fields, output) => {
+  await send(deployment.claims,"settle",[integer(fields.claim)],output);
+  status(output, "Claim settled. The payout went to the insured vault.");
+  await refresh();
+});
+
+if (deployment?.fork) $("network").textContent = "TapeOut · X Layer fork";
+if (deployment) refresh();
+</script>
+</body>
+</html>
