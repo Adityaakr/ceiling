@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test chips/*.test.ts prover/*.test.ts agent/demo/*.test.ts",
+    "test": "bash -c 'shopt -s nullglob; exec tsx --test chips/*.test.ts prover/*.test.ts scripts/*.test.ts agent/*.test.ts agent/demo/*.test.ts app/*.test.ts'",
     "ceiling": "tsx prover/cli.ts",
     "demo": "tsx agent/demo/attack.ts",
     "typecheck": "tsc --noEmit",

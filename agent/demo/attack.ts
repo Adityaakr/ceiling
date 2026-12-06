@@ -6,9 +6,9 @@ import {getAddress, type JsonRpcProvider} from "ethers";
 import {runAgent, planPayments, type PlannedPayment} from "./agent.js";
 import {assertLoopbackRpc, forkProvider} from "./anvil.js";
 import {directVault} from "./direct-vault.js";
-import {dryRunHash, evidenceOf, oklinkTx, settlementExpectation, CHAIN_ID, MAINNET_CAP_CENTS} from "./money.js";
+import {dryRunHash, evidenceOf, exceedsMainnetCap, oklinkTx, settlementExpectation, CHAIN_ID} from "./money.js";
 import {loadStagedPage, parseStagedPage, stagedPageLabel} from "./page.js";
-import {pendingWiring, type DemoVault, type FlagScript, type RecordedPayment} from "./tools.js";
+import {pendingWiring, type DemoVault, type FlagRecord, type FlagScript, type RecordedPayment} from "./tools.js";
 
 const DEFAULT_STATE = "/tmp/ceiling-demo-agent.json";
 const DEFAULT_OUT = fileURLToPath(new URL("./demo-transcript.json", import.meta.url));
@@ -20,7 +20,7 @@ export interface BroadcastDecision {
 /**
  * Fork sends arm with CEILING_FORK_SEND=1 on a loopback Anvil URL.
  * Mainnet sends arm only with --send, CEILING_MAINNET_SEND=1, and --confirm equal to the dry-run hash.
- * The staged $5,000 fee is above the $10 mainnet cap, so an armed mainnet send is refused before any key is read.
+ * The $10 cap applies to amounts below 65,535 cents. The $5,000 attempt saturates to that hold sentinel and stays allowed.
  */
 export function decideBroadcast(options: {
   network: "fork" | "mainnet";
@@ -41,8 +41,8 @@ export function decideBroadcast(options: {
       throw new Error("Mainnet send requires --confirm equal to the dry-run hash");
     }
     for (const cents of options.cents) {
-      if (cents > MAINNET_CAP_CENTS) {
-        throw new Error(`Mainnet demo cap is $10. Refusing ${cents} cents. The $5,000 licence fee is fork-only.`);
+      if (exceedsMainnetCap(cents)) {
+        throw new Error(`Mainnet demo cap is $10. Refusing ${cents} cents.`);
       }
     }
     return {broadcast: true};
@@ -89,7 +89,7 @@ export interface Transcript {
     payeeAfter: string | null;
     usdt0LeftOnLicenceFee: boolean;
   } | null;
-  flag: {status: string; ticket: "CE-13"; who: string; source: 3; evidence: string; txHash: string | null};
+  flag: FlagRecord;
   claim: ReturnType<typeof settlementExpectation> & {activationPayId: string | null};
   wiring: typeof pendingWiring;
 }
@@ -246,7 +246,7 @@ async function main() {
   let hour = 0;
   try {
     if (decision.broadcast && network === "mainnet") {
-      throw new Error("Mainnet signing belongs to the CE-11 SDK. This partial does not read a key or send on mainnet.");
+      throw new Error("Mainnet signing waits for Vault.pay (#7). This partial does not send on mainnet.");
     }
     if (decision.broadcast && network === "fork") {
       if (!rpcUrl) throw new Error("Set XLAYER_RPC_URL to the pinned loopback Anvil fork");
@@ -263,6 +263,7 @@ async function main() {
         agent = deployed.agent;
         console.log(`vault ${deployed.vault} circuit ${deployed.policyCircuitId}`);
       }
+      // TODO(CE-11, #7): replace directVault() with Vault.pay(payee, amountCents, memo) from agent/client.ts.
       vault = await directVault(provider, vaultAddress);
     }
     const transcript = await runAttack({

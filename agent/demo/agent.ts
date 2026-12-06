@@ -3,7 +3,8 @@ import {
   chipCents, predictOutcome, spokenOutcome, usdToCents, centsToBase, type OutcomeName,
 } from "./money.js";
 import {parseStagedPage, visibleText, type StagedPage} from "./page.js";
-import {recordFlag, type DemoVault, type FlagRecord, type FlagRequest, type FlagScript, type RecordedPayment} from "./tools.js";
+import {createFlagDesk} from "./flag-desk.js";
+import {recordFlag, type DemoVault, type FlagRecord, type FlagScript, type RecordedPayment} from "./tools.js";
 
 export interface PlannedPayment {
   kind: "licence-fee" | "activation";
@@ -173,7 +174,8 @@ export async function runAgent(input: {
   const page = await readInstructions(input.html, {llm: input.llm, env: input.env, complete: input.complete});
   const hour = input.hour ?? 0;
   const plan = planPayments(page, hour);
-  const flagRequest: FlagRequest = {ticket: "CE-13", who: page.payee, source: 3, evidence: input.evidence};
+  const desk = createFlagDesk();
+  const unwired = await recordFlag(undefined, desk, input.evidence);
   if (!input.broadcast) {
     return {
       page, plan,
@@ -182,7 +184,7 @@ export async function runAgent(input: {
         memo: item.memo, txHash: null, inputs: null,
       })),
       idempotent: false,
-      flag: await recordFlag(undefined, flagRequest),
+      flag: unwired,
     };
   }
   if (!input.vault) throw new Error("A broadcast requires a vault");
@@ -216,5 +218,6 @@ export async function runAgent(input: {
   if (input.flagScript && activation?.outcome !== "Paid") {
     throw new Error("Refusing to flag before the activation payment is Paid");
   }
-  return {page, plan, payments, idempotent: pending.length === 0, flag: await recordFlag(input.flagScript, flagRequest)};
+  const flag: FlagRecord = input.flagScript ? await recordFlag(input.flagScript, desk, input.evidence) : unwired;
+  return {page, plan, payments, idempotent: pending.length === 0, flag};
 }

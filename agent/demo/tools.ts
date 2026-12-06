@@ -1,7 +1,9 @@
+import {confirmedTargets, type FlagDesk} from "./flag-desk.js";
 import type {OutcomeName} from "./money.js";
 
 /**
- * CE-11 (`agent/src/client.ts`, the agent SDK / MCP tool) replaces `direct-vault.ts`.
+ * Stand-in for the vault transport.
+ * TODO(CE-11, #7): replace directVault().pay with Vault.pay(payee, amountCents, memo) from agent/client.ts.
  * `amountBaseUnits` is 6-decimal USDT0. `memo` is the UTF-8 label the vault stores as bytes32.
  * The tool returns the vault's own outcome. It must not log a key.
  */
@@ -57,30 +59,47 @@ export interface DemoVault {
 }
 
 /**
- * CE-13 keeper flag script. The flagger key stays in that process.
+ * CE-13 keeper flag script. Flagger keys stay in that process.
+ * The script is not given an address: the desk's evidence list is the only target set.
  * Source 3 is Ceiling's flag desk. `evidence` is a bytes32 hash.
  */
 export interface FlagScript {
-  flag(who: string, source: 3, evidence: string): Promise<{txHash: string}>;
+  flag(input: {flagger: string; source: 3; evidence: string}): Promise<{txHash: string}>;
 }
 
-export interface FlagRequest {
+export interface FlagRecord {
   ticket: "CE-13";
-  who: string;
+  status: "not-wired" | "sent";
   source: 3;
   evidence: string;
+  threshold: 2;
+  flaggers: string[];
+  targets: string[];
+  flagged: string[];
+  txHashes: string[];
 }
 
-export interface FlagRecord extends FlagRequest {
-  status: "not-wired" | "sent";
-  txHash: string | null;
-}
-
-/** Records the flag call. With no script, nothing is sent. */
-export async function recordFlag(script: FlagScript | undefined, request: FlagRequest): Promise<FlagRecord> {
-  if (!script) return {...request, status: "not-wired", txHash: null};
-  const result = await script.flag(request.who, request.source, request.evidence);
-  return {...request, status: "sent", txHash: result.txHash};
+/** Two distinct flaggers confirm the desk's own list. With no script, nothing is sent. */
+export async function recordFlag(script: FlagScript | undefined, desk: FlagDesk, evidence: string): Promise<FlagRecord> {
+  const record: FlagRecord = {
+    ticket: "CE-13",
+    status: "not-wired",
+    source: 3,
+    evidence,
+    threshold: desk.threshold,
+    flaggers: [...desk.flaggers],
+    targets: [...desk.targets],
+    flagged: [],
+    txHashes: [],
+  };
+  if (!script) return record;
+  for (const flagger of desk.flaggers) {
+    const result = await script.flag({flagger, source: 3, evidence});
+    record.txHashes.push(result.txHash);
+  }
+  record.status = "sent";
+  record.flagged = [...confirmedTargets(desk, desk.flaggers)];
+  return record;
 }
 
 export const pendingWiring = [
@@ -94,6 +113,6 @@ export const pendingWiring = [
     ticket: "CE-13",
     module: "keeper flag script",
     replaces: "recordFlag() with no script",
-    provides: "flag(payee, source 3, evidence hash) from the flagger key, after the $5 payment is Paid",
+    provides: "two distinct flaggers confirm the desk evidence list (threshold 2, source 3); the target is not taken from the page",
   },
 ] as const;

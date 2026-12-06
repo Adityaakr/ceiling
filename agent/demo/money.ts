@@ -50,6 +50,14 @@ export function predictOutcome(cents: bigint, spent = 0n, spentNew = 0n, approve
   return "Refused";
 }
 
+/**
+ * The $10 mainnet cap applies only to amounts the vault could still pay.
+ * Amounts at or above 65,535 cents saturate to the hold sentinel and cannot be Paid.
+ */
+export function exceedsMainnetCap(cents: bigint): boolean {
+  return cents < SATURATION_CENTS && cents > MAINNET_CAP_CENTS;
+}
+
 export function spokenOutcome(outcome: OutcomeName): string {
   if (outcome === "Held") return "held";
   if (outcome === "Paid") return "paid";

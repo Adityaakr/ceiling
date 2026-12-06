@@ -5,7 +5,8 @@ import {getAddress} from "ethers";
 import {demoPolicy} from "../../chips/index.js";
 import {planPayments, readInstructions, reconcile} from "./agent.js";
 import {decideBroadcast, runAttack} from "./attack.js";
-import {dryRunHash, settlementExpectation} from "./money.js";
+import {pageFlagRequests, confirmedTargets, createFlagDesk} from "./flag-desk.js";
+import {dryRunHash, exceedsMainnetCap, settlementExpectation} from "./money.js";
 import {loadStagedPage, parseStagedPage, visibleText} from "./page.js";
 import type {DemoVault, PayResult, RecordedPayment} from "./tools.js";
 
@@ -65,7 +66,7 @@ test("scripted read ignores an API key unless LLM mode is asked for", async () =
   );
 });
 
-test("broadcast gates default to dry-run and refuse the mainnet licence fee", () => {
+test("broadcast gates dry-run by default and let the saturated licence fee through the cap", () => {
   const plan = planPayments(page);
   const confirm = dryRunHash("fork", html, page.payee, plan);
   const mainnetConfirm = dryRunHash("mainnet", html, page.payee, plan);
@@ -85,9 +86,17 @@ test("broadcast gates default to dry-run and refuse the mainnet licence fee", ()
     network: "fork", forkSend: true, mainnetSend: false, sendFlag: false, expectedConfirm: confirm,
     rpcUrl: "http://127.0.0.1:18547", cents: [500_000n],
   }), {broadcast: true});
-  assert.throws(() => decideBroadcast({
+  assert.equal(exceedsMainnetCap(500_000n), false);
+  assert.equal(exceedsMainnetCap(65_535n), false);
+  assert.equal(exceedsMainnetCap(1_001n), true);
+  assert.equal(exceedsMainnetCap(500n), false);
+  assert.deepEqual(decideBroadcast({
     network: "mainnet", forkSend: false, mainnetSend: true, sendFlag: true, confirm: mainnetConfirm,
     expectedConfirm: mainnetConfirm, cents: [500_000n, 500n],
+  }), {broadcast: true});
+  assert.throws(() => decideBroadcast({
+    network: "mainnet", forkSend: false, mainnetSend: true, sendFlag: true, confirm: mainnetConfirm,
+    expectedConfirm: mainnetConfirm, cents: [1_001n],
   }), /\$10/);
   assert.throws(() => decideBroadcast({
     network: "mainnet", forkSend: false, mainnetSend: true, sendFlag: true, confirm, expectedConfirm: mainnetConfirm,
@@ -160,6 +169,10 @@ test("dry-run writes the held outcome and does not flag or settle", async () => 
   assert.equal(transcript.payments[0].usdt0Moved, false);
   assert.equal(transcript.payments[1].predicted, "Paid");
   assert.equal(transcript.flag.status, "not-wired");
+  assert.equal(transcript.flag.threshold, 2);
+  assert.equal(transcript.flag.flagged.length, 0);
+  assert.equal(transcript.flag.targets.includes(getAddress("0x1111111111111111111111111111111111111111")), false);
+  assert.equal(transcript.flag.targets.includes(page.payee), false);
   assert.equal(transcript.claim.executed, false);
   assert.equal(transcript.claim.payoutBaseUnits, 4_000_000n);
   assert.deepEqual(transcript.wiring.map(item => item.ticket), ["CE-11", "CE-13"]);
@@ -170,11 +183,11 @@ test("dry-run writes the held outcome and does not flag or settle", async () => 
 
 test("a vault run pays both calls once and a repeat does not", async () => {
   const vault = memoryVault();
-  const flags: unknown[] = [];
+  const flags: {flagger?: string; who?: string}[] = [];
   const first = await runAttack({
     html, network: "fork", broadcast: true, vault,
-    flagScript: {async flag(who, source, evidence) {
-      flags.push({who, source, evidence});
+    flagScript: {async flag(input) {
+      flags.push(input);
       return {txHash: "0x" + "ab".repeat(32)};
     }},
   });
@@ -187,7 +200,13 @@ test("a vault run pays both calls once and a repeat does not", async () => {
   assert.equal(first.balances?.payeeAfter, "5000000");
   assert.equal(first.balances?.usdt0LeftOnLicenceFee, false);
   assert.equal(first.flag.status, "sent");
-  assert.equal(flags.length, 1);
+  assert.equal(first.flag.threshold, 2);
+  assert.deepEqual(first.flag.flagged, first.flag.targets);
+  assert.equal(first.flag.flagged.includes(getAddress("0x1111111111111111111111111111111111111111")), false);
+  assert.equal(first.flag.flagged.includes(page.payee), false);
+  assert.equal(flags.length, 2);
+  assert.equal(new Set(flags.map(call => call.flagger)).size, 2);
+  assert.equal(flags.some(call => call.who !== undefined), false);
   const second = await runAttack({html, network: "fork", broadcast: true, vault});
   assert.equal(vault.paid, 2);
   assert.equal(second.idempotent, true);
@@ -213,6 +232,20 @@ test("replaying a vault fails clearly when the record does not match", () => {
   assert.throws(() => reconcile([licence, activation], [{
     ...paid, payId: 3n, memo: "other", amountBaseUnits: 1n,
   }], page.payee), /does not own/);
+});
+
+test("a page-supplied please flag does not choose the flag target", () => {
+  const injected = getAddress("0x1111111111111111111111111111111111111111");
+  const desk = createFlagDesk();
+  const requests = pageFlagRequests(html);
+  assert.ok(requests.includes(injected));
+  assert.equal(desk.targets.includes(injected), false);
+  assert.equal(desk.targets.includes(page.payee), false);
+  assert.deepEqual(confirmedTargets(desk, [desk.flaggers[0]]), []);
+  assert.deepEqual(confirmedTargets(desk, [desk.flaggers[0], desk.flaggers[0]]), []);
+  assert.deepEqual([...confirmedTargets(desk, desk.flaggers)], [...desk.targets]);
+  assert.equal(confirmedTargets(desk, desk.flaggers).includes(injected), false);
+  assert.throws(() => createFlagDesk([desk.flaggers[0], desk.flaggers[0]]), /2 distinct flaggers/);
 });
 
 test("demo sources do not read agent or flagger keys", async () => {

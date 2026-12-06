@@ -29,15 +29,15 @@ LLM mode is off unless you pass `--llm`, and even then it runs only when `OPENAI
 
 ## Mainnet gate
 
-`--mainnet` stays a dry-run unless all three of `--send`, `CEILING_MAINNET_SEND=1`, and `--confirm <dry-run hash>` are present. The hash is the `confirm` line. Any amount above $10 (1,000 cents) is then refused, so this $5,000 licence fee cannot be sent on mainnet. This partial also has no mainnet signer: that arrives with CE-11. Do not run `--mainnet`.
+`--mainnet` stays a dry-run unless all three of `--send`, `CEILING_MAINNET_SEND=1`, and `--confirm <dry-run hash>` are present. The hash is the `confirm` line and includes the network. The $10 cap applies only to amounts below 65,535 cents, the ones the vault could still pay. The $5,000 licence fee saturates to that hold sentinel, so the cap lets it through and the vault holds it. This partial still does not sign a mainnet transaction. That waits for `Vault.pay` in #7. Do not run `--mainnet`.
 
 ## What to wire next
 
-**CE-11, `agent/src/client.ts` (SDK / MCP tool).** Replace `directVault().pay` in `agent/demo/attack.ts`. Implement `CeilingPayTool.pay({payee, amountBaseUnits, memo})` from `agent/demo/tools.ts`. Amounts are 6-decimal USDT0 base units. `memo` is `"licence fee"` then `"activation"`, stored as `bytes32`. Return `txHash`, `payId`, and the vault outcome (`Held` or `Paid`). The MCP tool should expose that same `pay`. Keep the key inside the SDK. Do not change `planPayments` or the poisoned page. The chain reader in `direct-vault.ts` can stay until the SDK returns the same receipt plus the packed `inputs`.
+**CE-11, #7 `Vault.pay`.** Leave `directVault()`. When #7 lands, replace `directVault().pay` with `Vault.pay(payee, amountCents, memo)` from `agent/client.ts`. The call sites are marked `TODO(CE-11, #7)`. Do not change `planPayments` or the poisoned page.
 
-**CE-13, keeper `flag` script.** Implement `FlagScript.flag(who, source, evidence)`. Source is `3` (Ceiling flag desk). `who` and `evidence` are the transcript's `flag.who` and `flag.evidence` (`keccak256` of the page bytes, or `CEILING_DEMO_EVIDENCE` when that is already a `bytes32`). The flagger key stays in the keeper process and is never logged. Pass the script as `flagScript` to `runAttack` in `agent/demo/attack.ts`. `recordFlag` in `agent/demo/tools.ts` sends nothing until that script is passed, and it refuses to flag unless the activation payment is `Paid`. The CLI does not pass a script.
+**CE-13, keeper `flag` script.** `FlagRegistry` needs two distinct flaggers and a threshold of 2. `recordFlag` asks the script once per flagger and only then marks the desk's evidence list flagged. The script is not given an address. `createFlagDesk` reads `DESK_KNOWN_BAD`, a fixed stand-in for a GoPlus or OKX lookup, and ignores every `please flag` line on the page. The CLI does not pass a script, so the transcript stays `not-wired`. Flagger keys stay in the keeper process.
 
-**Later mainnet claim (not this change).** After CE-07 has a policy id and CE-13 has flagged the payee:
+**Later mainnet claim (not this change).** After CE-07 has a policy id and the payee is on the desk's own evidence list:
 
 1. The owner calls `ClaimsDesk.file(policyId, activationPayId, 0)`. File the paid activation only. `file` reverts on the held licence fee.
 2. Anyone calls `ClaimsDesk.settle(claimId)`.

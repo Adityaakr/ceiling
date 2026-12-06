@@ -30,8 +30,8 @@ function memoOf(value: string): string {
 }
 
 /**
- * Temporary vault transport until CE-11's `agent/src/client.ts` exists.
- * Fork only: the agent key is impersonated on Anvil and is never read from the environment.
+ * Temporary vault transport. Fork only: the agent is impersonated on Anvil.
+ * TODO(CE-11, #7): replace directVault().pay with Vault.pay(payee, amountCents, memo) from agent/client.ts.
  */
 export async function directVault(provider: JsonRpcProvider, vaultAddress: string): Promise<DemoVault> {
   await assertAnvilFork(provider);
