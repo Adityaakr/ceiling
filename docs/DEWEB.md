@@ -83,7 +83,7 @@ Environment:
 - `CEILING_DEWEB_STATE` (fork journal path, outside the repo)
 - `CEILING_DEWEB_POLL_MS`
 
-The report includes the SHA-256, the keccak256, the container, the name, both gateway URLs, the protocol fee, and a `confirm` hash of that intent. The hash covers the file hashes, the holder, the container, the month count, and the live `FEE()` and `monthlyFee()`. It does not cover gas, so a gas-price change does not require a new confirm. A fee change does.
+The report includes the SHA-256, the keccak256, the container, the name, both gateway URLs, the protocol fee, and a `confirm` hash of that intent. The hash covers the network mode (`fork`, `testnet`, or `mainnet`), the chain id, the RPC origin (scheme, host, and port), the file hashes, the holder, the container, the month count, and the live `FEE()` and `monthlyFee()`. A hash printed for one mode or RPC does not authorize a send on another. It does not cover gas, so a gas-price change does not require a new confirm. A fee change, a different RPC, or a different mode does. Query credentials on the RPC URL are not part of the hash.
 
 Dry-run calls `staticCall` and `estimateGas` for every planned transaction against current state. Until `open` is mined, later calls revert; the send path simulates each one again immediately before sending it. A chunk that is already on chain with a matching prefix is not sent again. A mismatched prefix is replaced from `putFile`.
 
@@ -98,7 +98,7 @@ CEILING_FORK_SEND=1 XLAYER_RPC_URL=http://127.0.0.1:18547 \
 CEILING_MAINNET_SEND=1 npm run deweb -- app.html --send --confirm 0x...
 ```
 
-A fork send must be `http://127.0.0.1` and a pinned Anvil fork (`anvil_nodeInfo`). It must not also have `CEILING_MAINNET_SEND=1`. With no key, the fork impersonates `CEILING_DEPLOYER`. A mainnet send needs the key, `https`, `CEILING_MAINNET_SEND=1`, `--send`, and `--confirm`. `--check` only polls the gateway.
+A fork send must be `http://127.0.0.1` and a pinned Anvil fork (`anvil_nodeInfo`). It must not also have `CEILING_MAINNET_SEND=1`. With no key, the fork impersonates `CEILING_DEPLOYER`. A mainnet send needs the key, an HTTPS RPC, `CEILING_MAINNET_SEND=1`, `--send`, and `--confirm` equal to the dry-run hash for that same mode and RPC. Any RPC that is not `http://127.0.0.1` must be `https`, including a dry-run. `localhost`, `0.0.0.0`, and `[::1]` are not treated as a fork. The default, with neither `--send` nor `--confirm`, is a dry-run and sends nothing even if `CEILING_MAINNET_SEND=1`. `--check` only polls the gateway.
 
 On mainnet success the script merges `deweb` into `deployments/xlayer-mainnet.json` and leaves every other key. It will not write that file from a fork, and it will not overwrite a file whose `chainId` is not 196.
 

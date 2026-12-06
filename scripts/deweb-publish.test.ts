@@ -10,8 +10,8 @@ import { fileURLToPath } from "node:url";
 import { Interface, Transaction, Wallet, getAddress, getBytes, keccak256 } from "ethers";
 import {
   CHUNK_MAX, CONTENT_TYPE, EXPECTED_IMPL, FILE_MAX, FILE_PATH, SELECTORS, XLAYER,
-  chunkFile, confirmHash, decideSend, fileHashes, gatewayUrls, parseArgs, planSteps,
-  publishIntent, sameBytes,
+  assertPublicRpcIsHttps, chunkFile, confirmHash, decideSend, fileHashes, gatewayUrls,
+  networkMode, parseArgs, planSteps, publishIntent, sameBytes, type NetworkMode,
 } from "./deweb.js";
 import { mergeDeployment, run } from "./deweb-publish.js";
 
@@ -19,6 +19,17 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const PROCESSOR = getAddress("0x0565ea48ca41ae559d8d491dbb0a9ec945db551b");
 const CONTAINER = getAddress("0x1111111111111111111111111111111111111111");
 const OPEN_FEE = 80_000_000_000_000_000n;
+const CONFIRM = `0x${"ab".repeat(32)}`;
+
+function intentFor(bytes: Uint8Array, holder: string, mode: NetworkMode, rpc: string, chainId = 196) {
+  const hashes = fileHashes(bytes);
+  return publishIntent({
+    mode, rpc, chainId,
+    processor: PROCESSOR, processorIndex: 4n, circuitId: 7n, container: CONTAINER, holder,
+    sha256: hashes.sha256, keccak256: hashes.keccak256, byteLength: bytes.length, months: 120n,
+    openFee: OPEN_FEE, monthlyFee: 0n,
+  });
+}
 const iface = new Interface([
   "function cpuCount() view returns (uint256)",
   "function cpuAt(uint256) view returns (address)",
@@ -222,19 +233,47 @@ test("names, chunks, selectors and the send gate", () => {
   assert.equal(hashes.sha256.length, 66);
   assert.equal(hashes.keccak256.length, 66);
   assert.equal(decideSend(parseArgs(["app.html"]), {}, "https://rpc.xlayer.tech").mode, "dry-run");
+  assert.equal(decideSend(parseArgs(["app.html"]), { CEILING_MAINNET_SEND: "1" }, "https://rpc.xlayer.tech").mode, "dry-run");
   assert.throws(() => decideSend(parseArgs(["app.html", "--send"]), {}, "https://rpc.xlayer.tech"), /--confirm/);
+  assert.throws(() => decideSend(parseArgs(["app.html", "--confirm", CONFIRM]), {}, "https://rpc.xlayer.tech"), /--send/);
   assert.throws(() => decideSend(
-    parseArgs(["app.html", "--send", "--confirm", `0x${"ab".repeat(32)}`]),
+    parseArgs(["app.html", "--send", "--confirm", CONFIRM]),
     {}, "https://rpc.xlayer.tech"), /CEILING_MAINNET_SEND/);
   assert.equal(decideSend(
-    parseArgs(["app.html", "--send", "--confirm", `0x${"ab".repeat(32)}`]),
+    parseArgs(["app.html", "--send", "--confirm", CONFIRM]),
     { CEILING_MAINNET_SEND: "1" }, "https://rpc.xlayer.tech").mode, "mainnet");
+  assert.throws(() => decideSend(
+    parseArgs(["app.html", "--send", "--confirm", CONFIRM]),
+    { CEILING_MAINNET_SEND: "1" }, "http://rpc.xlayer.tech"), /https/);
+  assert.throws(() => decideSend(
+    parseArgs(["app.html", "--send", "--confirm", CONFIRM]),
+    { CEILING_MAINNET_SEND: "1" }, "http://localhost:8545"), /https/);
+  assert.throws(() => decideSend(
+    parseArgs(["app.html", "--send", "--confirm", CONFIRM]),
+    { CEILING_MAINNET_SEND: "1" }, "http://[::1]:8545"), /https/);
   assert.equal(decideSend(
-    parseArgs(["app.html", "--send", "--confirm", `0x${"ab".repeat(32)}`]),
+    parseArgs(["app.html", "--send", "--confirm", CONFIRM]),
     { CEILING_FORK_SEND: "1" }, "http://127.0.0.1:18547").mode, "fork");
   assert.throws(() => decideSend(
-    parseArgs(["app.html", "--send", "--confirm", `0x${"ab".repeat(32)}`]),
+    parseArgs(["app.html", "--send", "--confirm", CONFIRM]),
     { CEILING_FORK_SEND: "1", CEILING_MAINNET_SEND: "1" }, "http://127.0.0.1:9"), /CEILING_MAINNET_SEND/);
+  assert.equal(networkMode("http://127.0.0.1:18547", 196), "fork");
+  assert.equal(networkMode("https://rpc.xlayer.tech", 196), "mainnet");
+  assert.equal(networkMode("https://testrpc.xlayer.tech", 195), "testnet");
+  assert.doesNotThrow(() => assertPublicRpcIsHttps("https://rpc.xlayer.tech"));
+  assert.doesNotThrow(() => assertPublicRpcIsHttps("http://127.0.0.1:18547"));
+  const sample = Uint8Array.from([1, 2, 3]);
+  const forkHash = confirmHash(intentFor(sample, PROCESSOR, "fork", "http://127.0.0.1:18547"));
+  const mainnetHash = confirmHash(intentFor(sample, PROCESSOR, "mainnet", "https://rpc.xlayer.tech"));
+  const sameHostWithKey = confirmHash(intentFor(sample, PROCESSOR, "mainnet", "https://rpc.xlayer.tech/?token=secret"));
+  const otherPort = confirmHash(intentFor(sample, PROCESSOR, "fork", "http://127.0.0.1:18548"));
+  const testnetHash = confirmHash(intentFor(sample, PROCESSOR, "testnet", "https://testrpc.xlayer.tech", 195));
+  const forkOnPublicHost = confirmHash(intentFor(sample, PROCESSOR, "fork", "https://rpc.xlayer.tech"));
+  assert.notEqual(forkHash, mainnetHash);
+  assert.notEqual(forkHash, otherPort);
+  assert.notEqual(mainnetHash, testnetHash);
+  assert.notEqual(forkOnPublicHost, mainnetHash);
+  assert.equal(sameHostWithKey, mainnetHash);
   const steps = planSteps({
     bytes: new Uint8Array(CHUNK_MAX + 1), processor: PROCESSOR, circuitId: 7n, container: CONTAINER,
     opened: true, openFee: OPEN_FEE, monthlyFee: 0n, months: 12n, name: "7.2.4.tape",
@@ -271,20 +310,17 @@ test("dry-run uses the DeWEB ABI and prints a confirm hash without sending", asy
       },
       stdout: line => { out += line; }, stderr: line => { err += line; },
     });
-    const report = JSON.parse(out) as { mode: string; confirm: string; steps: { method: string; staticCall: string }[]; protocolWei: string; sha256: string };
+    const report = JSON.parse(out) as { mode: string; network: string; confirm: string; steps: { method: string; staticCall: string }[]; protocolWei: string; sha256: string };
     assert.equal(code, 0);
     assert.equal(report.mode, "dry-run");
+    assert.equal(report.network, "fork");
     assert.equal(report.protocolWei, OPEN_FEE.toString());
     assert.deepEqual(report.steps.map(step => [step.method, step.staticCall]), [
       ["open", "ok"], ["putFile", "revert"], ["setFallback", "revert"], ["bind", "revert"],
     ]);
     const hashes = fileHashes(bytes);
     assert.equal(report.sha256, hashes.sha256);
-    assert.equal(report.confirm, confirmHash(publishIntent({
-      processor: PROCESSOR, processorIndex: 4n, circuitId: 7n, container: CONTAINER, holder: wallet.address,
-      sha256: hashes.sha256, keccak256: hashes.keccak256, byteLength: bytes.length, months: 120n,
-      openFee: OPEN_FEE, monthlyFee: 0n,
-    })));
+    assert.equal(report.confirm, confirmHash(intentFor(bytes, wallet.address, "fork", mock.url)));
     assert.equal(mock.sent.length, 0);
     assert.deepEqual(mock.unexpected, []);
     assert.ok(mock.calls.includes("open"));
@@ -377,6 +413,61 @@ test("fork send is refused without the gate and replays against the mocked ABI w
     assert.equal(sent.includes(wallet.privateKey.slice(2)), false);
   } finally {
     await mock.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a confirm hash from another mode or RPC is rejected", async () => {
+  const wallet = Wallet.createRandom();
+  const mock = await startMock(wallet.address);
+  const other = await startMock(wallet.address);
+  const dir = await mkdtemp(join(tmpdir(), "ceiling-deweb-"));
+  const file = join(dir, "app.html");
+  const bytes = Buffer.from("<!doctype html><p>ceiling</p>");
+  await writeFile(file, bytes);
+  const deployment = join(dir, "should-not-exist.json");
+  const env = {
+    XLAYER_RPC_URL: mock.url, CEILING_PROCESSOR: PROCESSOR, CEILING_CIRCUIT_ID: "7",
+    CEILING_DEPLOYER_KEY: wallet.privateKey, CEILING_FORK_SEND: "1",
+    CEILING_DEWEB_DEPLOYMENT: deployment,
+  };
+  let dry = "";
+  try {
+    await assert.rejects(run({
+      argv: [file],
+      env: { ...env, XLAYER_RPC_URL: "http://rpc.xlayer.tech", CEILING_FORK_SEND: undefined },
+      stdout: () => {}, stderr: () => {},
+    }), /https/);
+    const code = await run({ argv: [file], env, stdout: line => { dry = line; }, stderr: () => {} });
+    const report = JSON.parse(dry) as { mode: string; network: string; confirm: string };
+    assert.equal(code, 0);
+    assert.equal(report.mode, "dry-run");
+    assert.equal(report.network, "fork");
+    const forkHash = confirmHash(intentFor(bytes, wallet.address, "fork", mock.url));
+    assert.equal(report.confirm, forkHash);
+    const rejected = [
+      confirmHash(intentFor(bytes, wallet.address, "mainnet", "https://rpc.xlayer.tech")),
+      confirmHash(intentFor(bytes, wallet.address, "testnet", "https://testrpc.xlayer.tech", 195)),
+      confirmHash(intentFor(bytes, wallet.address, "fork", other.url)),
+    ];
+    for (const confirm of rejected) {
+      await assert.rejects(run({
+        argv: [file, "--send", "--confirm", confirm], env,
+        stdout: () => {}, stderr: () => {},
+      }), /does not match/);
+    }
+    await assert.rejects(run({
+      argv: [file, "--send", "--confirm", forkHash],
+      env: { ...env, XLAYER_RPC_URL: other.url },
+      stdout: () => {}, stderr: () => {},
+    }), /does not match/);
+    assert.equal(mock.sent.length, 0);
+    assert.equal(other.sent.length, 0);
+    assert.equal(await readFile(deployment, "utf8").then(() => true, () => false), false);
+    assert.equal(dry.includes(wallet.privateKey.slice(2)), false);
+  } finally {
+    await mock.close();
+    await other.close();
     await rm(dir, { recursive: true, force: true });
   }
 });

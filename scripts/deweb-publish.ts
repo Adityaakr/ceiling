@@ -1,14 +1,15 @@
 // Dry-run by default. A mainnet send needs CEILING_MAINNET_SEND=1, --send and
-// --confirm <dry-run hash>. A fork send needs CEILING_FORK_SEND=1 on http://127.0.0.1,
-// plus the same two flags. CEILING_DEPLOYER_KEY is read from the environment only.
+// --confirm <hash of this mode and RPC>. A fork send needs CEILING_FORK_SEND=1
+// on http://127.0.0.1, plus the same two flags. A non-loopback RPC must be https.
+// CEILING_DEPLOYER_KEY is read from the environment only and is never printed.
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { Contract, JsonRpcProvider, JsonRpcSigner, Wallet, getAddress, getBytes, formatEther } from "ethers";
 import {
   CHUNK_MAX, CONTENT_TYPE, EXPECTED_IMPL, FILE_MAX, FILE_PATH, IMPL_SLOT, XLAYER, XLAYER_CHAIN_ID,
-  addressFromSlot, chunkFile, confirmHash, decideSend, dewebAbi, fileHashes, gatewayUrls, monthsFrom,
-  parseArgs, planSteps, publishIntent, redact, rpcLabel, sameBytes, sameHash, type ContractName,
-  type GatewayUrls, type PlannedStep, type SendMode,
+  addressFromSlot, assertPublicRpcIsHttps, chunkFile, confirmHash, decideSend, dewebAbi, fileHashes,
+  gatewayUrls, monthsFrom, networkMode, parseArgs, planSteps, publishIntent, redact, rpcLabel,
+  sameBytes, sameHash, type ContractName, type GatewayUrls, type PlannedStep, type SendMode,
 } from "./deweb.js";
 
 type Report = Record<string, unknown>;
@@ -260,6 +261,7 @@ export async function run(options: {
   const args = parseArgs(options.argv);
   const rpc = options.env.XLAYER_RPC_URL ?? "https://rpc.xlayer.tech";
   const mode = decideSend(args, options.env, rpc);
+  assertPublicRpcIsHttps(rpc);
   const processor = getAddress(options.env.CEILING_PROCESSOR ?? "");
   const circuitId = BigInt(options.env.CEILING_CIRCUIT_ID ?? "");
   if (circuitId < 1n) throw new Error("CEILING_CIRCUIT_ID must be at least 1");
@@ -271,6 +273,10 @@ export async function run(options: {
   try {
     const network = await provider.getNetwork();
     if (network.chainId !== BigInt(XLAYER_CHAIN_ID)) throw new Error("Expected X Layer chain ID 196");
+    const networkName = networkMode(rpc, XLAYER_CHAIN_ID);
+    if (mode.mode !== "dry-run" && mode.mode !== networkName) {
+      throw new Error(`Refusing a ${mode.mode} send against a ${networkName} RPC`);
+    }
     const { address, wallet } = accountFrom(options.env, provider, secrets);
     const contracts = contractsOf(provider);
     const processorIndex = await findProcessorIndex(contracts.factory, processor, options.env.CEILING_PROCESSOR_INDEX);
@@ -321,6 +327,7 @@ export async function run(options: {
     const simulated: Simulation[] = [];
     for (const step of steps) simulated.push(await simulate(step, contracts, address, secrets));
     const intent = publishIntent({
+      mode: networkName, rpc, chainId: XLAYER_CHAIN_ID,
       processor, processorIndex, circuitId, container: containerAddress, holder: holderAddress,
       sha256: hashes.sha256, keccak256: hashes.keccak256, byteLength: bytes.length, months, openFee, monthlyFee,
     });
@@ -347,7 +354,7 @@ export async function run(options: {
       },
     };
     const report: Report = {
-      mode: mode.mode, rpc: rpcLabel(rpc), account: address, file: args.file,
+      mode: mode.mode, network: networkName, rpc: rpcLabel(rpc), account: address, file: args.file,
       bytes: bytes.length, sha256: hashes.sha256, keccak256: hashes.keccak256, chunks: chunks.length,
       ...urls, container: containerAddress, opened, holder: holderAddress, resumeAt,
       implementations: { sites: sitesCode, binding: bindingCode, ok: implementationsOk },
@@ -370,7 +377,7 @@ export async function run(options: {
       } else {
         report.gateway = { poll: "not-run" };
       }
-      report.note = "DRY RUN — nothing sent. To send, pass --send --confirm with this confirm hash and the matching gate.";
+      report.note = "DRY RUN — nothing sent. To send, pass --send --confirm with this confirm hash against the same network and RPC, plus the matching gate.";
       stdout(JSON.stringify(report, null, 2));
       return args.check && !(report.gateway as { byteMatch?: boolean }).byteMatch ? 2 : 0;
     }

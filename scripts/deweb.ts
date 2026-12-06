@@ -133,9 +133,16 @@ export function gatewayUrls(circuitId: bigint, processorIndex: bigint): GatewayU
   };
 }
 
+export type NetworkMode = "fork" | "testnet" | "mainnet";
+
 export type PublishIntent = Record<string, string>;
 
+// v2 binds the network mode and the RPC origin. A fork dry-run hash does not
+// match a mainnet send, and a hash for one RPC does not match another.
 export function publishIntent(input: {
+  mode: NetworkMode;
+  rpc: string;
+  chainId: number;
   processor: string;
   processorIndex: bigint;
   circuitId: bigint;
@@ -148,9 +155,15 @@ export function publishIntent(input: {
   openFee: bigint;
   monthlyFee: bigint;
 }): PublishIntent {
+  if (input.mode !== "fork" && input.mode !== "testnet" && input.mode !== "mainnet") {
+    throw new Error("Confirm hash mode must be fork, testnet, or mainnet");
+  }
+  if (!Number.isSafeInteger(input.chainId) || input.chainId <= 0) throw new Error("RPC chain id is missing");
   return {
-    v: "1",
-    chainId: String(XLAYER_CHAIN_ID),
+    v: "2",
+    mode: input.mode,
+    chainId: String(input.chainId),
+    rpc: rpcLabel(input.rpc),
     processor: getAddress(input.processor),
     processorIndex: input.processorIndex.toString(10),
     circuitId: input.circuitId.toString(10),
@@ -263,14 +276,32 @@ export function parseArgs(argv: readonly string[]): CliArgs {
 
 export type SendMode = "dry-run" | "fork" | "mainnet";
 
+// Only plain HTTP to 127.0.0.1 is a fork. localhost, 0.0.0.0, and [::1] are not.
+export function isForkRpc(rpc: string): boolean {
+  const url = new URL(rpc);
+  return url.protocol === "http:" && url.hostname === "127.0.0.1";
+}
+
+export function assertPublicRpcIsHttps(rpc: string): void {
+  if (isForkRpc(rpc)) return;
+  if (new URL(rpc).protocol !== "https:") throw new Error("Non-loopback RPCs require https");
+}
+
+// Loopback HTTP is a fork even when Anvil reports chain 196. Any other chain
+// is testnet. Chain 196 on a non-loopback RPC is mainnet.
+export function networkMode(rpc: string, chainId: number): NetworkMode {
+  if (!Number.isSafeInteger(chainId) || chainId <= 0) throw new Error("RPC chain id is missing");
+  if (isForkRpc(rpc)) return "fork";
+  if (chainId === XLAYER_CHAIN_ID) return "mainnet";
+  return "testnet";
+}
+
 export function decideSend(args: CliArgs, env: NodeJS.ProcessEnv, rpc: string): { mode: SendMode; confirm?: string } {
   if (args.check && args.send) throw new Error("--check only reads; it cannot be combined with --send");
   if (!args.send && !args.confirm) return { mode: "dry-run" };
   if (!args.send || !args.confirm) throw new Error("Sending requires both --send and --confirm <dry-run hash>");
   if (!/^0x[0-9a-fA-F]{64}$/.test(args.confirm)) throw new Error("--confirm must be the 0x-prefixed dry-run hash");
-  const url = new URL(rpc);
-  const loopback = url.protocol === "http:" && url.hostname === "127.0.0.1";
-  if (loopback) {
+  if (isForkRpc(rpc)) {
     if (env.CEILING_FORK_SEND !== "1") {
       throw new Error("Fork sends require CEILING_FORK_SEND=1, a loopback HTTP Anvil URL, --send and --confirm");
     }
@@ -280,7 +311,7 @@ export function decideSend(args: CliArgs, env: NodeJS.ProcessEnv, rpc: string): 
   if (env.CEILING_MAINNET_SEND !== "1" || env.CEILING_FORK_SEND === "1") {
     throw new Error("Mainnet sends require CEILING_MAINNET_SEND=1, --send and --confirm <dry-run hash>, and must not set CEILING_FORK_SEND");
   }
-  if (url.protocol !== "https:") throw new Error("Mainnet sends require an HTTPS RPC");
+  assertPublicRpcIsHttps(rpc);
   return { mode: "mainnet", confirm: args.confirm.toLowerCase() };
 }
 
