@@ -1,14 +1,51 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {JsonRpcProvider} from "ethers";
-import {assertBroadcastAllowed, isPinnedLoopbackFork} from "./register.js";
+import {assertBroadcastAllowed, isPinnedLoopbackFork, mainnetSendEnabled, type MainnetGates} from "./register.js";
 
-test("chain 196 broadcasts stay on a pinned loopback fork", () => {
-  assert.throws(() => assertBroadcastAllowed(196n, false, false), /chain ID 196/);
-  assert.throws(() => assertBroadcastAllowed(196n, false, false), /allow-mainnet/);
-  assert.doesNotThrow(() => assertBroadcastAllowed(196n, false, true));
-  assert.doesNotThrow(() => assertBroadcastAllowed(196n, true, false));
-  assert.doesNotThrow(() => assertBroadcastAllowed(1n, false, false));
+const certId = `0x${"ab".repeat(32)}`;
+const otherId = `0x${"cd".repeat(32)}`;
+
+function gates(overrides: Partial<MainnetGates> = {}): MainnetGates {
+  return {allowMainnet: true, mainnetSend: true, confirm: certId, certId, ...overrides};
+}
+
+test("each missing mainnet gate refuses the broadcast", () => {
+  const missing: Array<[string, MainnetGates, RegExp]> = [
+    ["flag", gates({allowMainnet: false}), /without --allow-mainnet/],
+    ["env", gates({mainnetSend: false}), /CEILING_MAINNET_SEND/],
+    ["confirm", gates({confirm: undefined}), /without --confirm/],
+    ["empty confirm", gates({confirm: ""}), /without --confirm/],
+    ["flag alone", {allowMainnet: true, mainnetSend: false, confirm: undefined, certId}, /CEILING_MAINNET_SEND/],
+    ["env alone", {allowMainnet: false, mainnetSend: true, confirm: undefined, certId}, /without --allow-mainnet/],
+    ["confirm alone", {allowMainnet: false, mainnetSend: false, confirm: certId, certId}, /without --allow-mainnet/],
+    ["flag and confirm", {allowMainnet: true, mainnetSend: false, confirm: certId, certId}, /CEILING_MAINNET_SEND/],
+    ["env and confirm", {allowMainnet: false, mainnetSend: true, confirm: certId, certId}, /without --allow-mainnet/],
+    ["flag and env", {allowMainnet: true, mainnetSend: true, confirm: undefined, certId}, /without --confirm/],
+    ["none", {allowMainnet: false, mainnetSend: false, confirm: undefined, certId}, /without --allow-mainnet/],
+    ["mismatched confirm", gates({confirm: otherId}), /does not match/],
+    ["confirm differs in case", gates({confirm: certId.toUpperCase()}), /does not match/],
+  ];
+  for (const [name, gate, pattern] of missing) {
+    assert.throws(() => assertBroadcastAllowed(196n, false, gate), pattern, name);
+  }
+});
+
+test("all three mainnet gates allow the broadcast decision", () => {
+  assert.doesNotThrow(() => assertBroadcastAllowed(196n, false, gates()));
+  assert.doesNotThrow(() => assertBroadcastAllowed(196n, true, gates({
+    allowMainnet: false, mainnetSend: false, confirm: undefined,
+  })));
+  assert.doesNotThrow(() => assertBroadcastAllowed(1n, false, gates({
+    allowMainnet: false, mainnetSend: false, confirm: undefined,
+  })));
+});
+
+test("CEILING_MAINNET_SEND is only the string 1", () => {
+  assert.equal(mainnetSendEnabled("1"), true);
+  for (const value of [undefined, "", "0", "true", "yes", "1 "]) {
+    assert.equal(mainnetSendEnabled(value), false, JSON.stringify(value));
+  }
 });
 
 test("public and non-loopback RPCs are not local forks", async () => {

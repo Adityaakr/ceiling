@@ -3,7 +3,7 @@ import {execFile, spawn, type ChildProcess} from "node:child_process";
 import {accessSync, constants} from "node:fs";
 import {mkdtemp, readFile, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {delimiter, join} from "node:path";
 import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 import {promisify} from "node:util";
@@ -19,10 +19,37 @@ import {registryAbi} from "./register.js";
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("..", import.meta.url));
 const tsx = fileURLToPath(new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url));
-const home = process.env.HOME ?? "/home/ubuntu";
-const anvilBin = join(home, ".foundry/bin/anvil");
-const forgeBin = join(home, ".foundry/bin/forge");
 const coder = AbiCoder.defaultAbiCoder();
+
+function executable(file: string) {
+  try {
+    accessSync(file, constants.X_OK);
+    return file;
+  } catch {
+    return undefined;
+  }
+}
+
+function resolveBin(envName: string, name: string) {
+  const fromEnv = process.env[envName];
+  if (fromEnv) return executable(fromEnv);
+  for (const directory of (process.env.PATH ?? "").split(delimiter)) {
+    if (!directory) continue;
+    const found = executable(join(directory, name));
+    if (found) return found;
+  }
+  return undefined;
+}
+
+const anvilBin = resolveBin("ANVIL_BIN", "anvil");
+const forgeBin = resolveBin("FORGE_BIN", "forge");
+
+function skipReason(needsForge: boolean) {
+  if (process.env.CEILING_FORK_TEST !== "1") return "CEILING_FORK_TEST=1 is not set";
+  if (!anvilBin) return "anvil was not found on PATH or at ANVIL_BIN";
+  if (needsForge && !forgeBin) return "forge was not found on PATH or at FORGE_BIN";
+  return false;
+}
 
 // Anvil's published development keys. They are not secret and are used only on the local fork.
 // The first two Anvil accounts have EIP-7702 delegations on X Layer at this block, so a NAND
@@ -36,8 +63,8 @@ const FORK_BLOCK = "77763195";
 
 interface Running {child: ChildProcess; log: () => string}
 
-function startAnvil(args: string[]): Running {
-  const child = spawn(anvilBin, args, {stdio: ["ignore", "pipe", "pipe"]});
+function startAnvil(binary: string, args: string[]): Running {
+  const child = spawn(binary, args, {stdio: ["ignore", "pipe", "pipe"]});
   let text = "";
   const take = (chunk: Buffer) => { text = (text + chunk.toString()).slice(-16_000); };
   child.stdout?.on("data", take);
@@ -143,10 +170,12 @@ async function deploy(wallet: Wallet, file: string, args: unknown[]) {
   return contract;
 }
 
-test("register --broadcast refuses chain 196 when the node is not a fork", async () => {
-  accessSync(anvilBin, constants.X_OK);
+test("register --broadcast refuses chain 196 unless every mainnet gate is set", {
+  skip: skipReason(false),
+}, async () => {
+  if (!anvilBin) return;
   const rpc = "http://127.0.0.1:18562";
-  const running = startAnvil(["--host", "127.0.0.1", "--port", "18562", "--chain-id", "196", "--quiet"]);
+  const running = startAnvil(anvilBin, ["--host", "127.0.0.1", "--port", "18562", "--chain-id", "196", "--quiet"]);
   const provider = new JsonRpcProvider(rpc, 196, {staticNetwork: true});
   try {
     assert.equal(await waitReady(rpc, running), "0xc4");
@@ -154,21 +183,34 @@ test("register --broadcast refuses chain 196 when the node is not a fork", async
     const cert = join(dir, "cert.json");
     await writeFile(cert, "{}\n");
     const before = await provider.getBlockNumber();
-    await assert.rejects(ceiling([
-      "register", "--cert", cert, "--registry", ZeroAddress, "--rpc", rpc, "--broadcast",
-    ], {CEILING_PROVER_KEY: PROVER_KEY}), /Refusing to broadcast on chain ID 196/);
-    assert.equal(await provider.getBlockNumber(), before);
+    const missing: Array<{args: string[]; send: string; pattern: RegExp}> = [
+      {args: ["--broadcast"], send: "", pattern: /without --allow-mainnet/},
+      {args: ["--broadcast", "--allow-mainnet"], send: "", pattern: /CEILING_MAINNET_SEND/},
+      {args: ["--broadcast", "--confirm", "0xabc"], send: "", pattern: /without --allow-mainnet/},
+      {args: ["--broadcast"], send: "1", pattern: /without --allow-mainnet/},
+      {args: ["--broadcast", "--allow-mainnet", "--confirm", "0xabc"], send: "", pattern: /CEILING_MAINNET_SEND/},
+      {args: ["--broadcast", "--allow-mainnet"], send: "1", pattern: /without --confirm/},
+      {args: ["--broadcast", "--confirm", "0xabc"], send: "1", pattern: /without --allow-mainnet/},
+      {args: ["--broadcast", "--allow-mainnet"], send: "true", pattern: /CEILING_MAINNET_SEND/},
+    ];
+    for (const {args, send, pattern} of missing) {
+      await assert.rejects(ceiling([
+        "register", "--cert", cert, "--registry", ZeroAddress, "--rpc", rpc, ...args,
+      ], {CEILING_PROVER_KEY: PROVER_KEY, CEILING_MAINNET_SEND: send}), pattern);
+      assert.equal(await provider.getBlockNumber(), before);
+    }
   } finally {
     provider.destroy();
     await stop(running);
   }
 });
 
-test("fork tape-out, prove, register, and challenge", {timeout: 360_000}, async () => {
-  accessSync(anvilBin, constants.X_OK);
-  accessSync(forgeBin, constants.X_OK);
+test("fork tape-out, prove, register, and challenge", {
+  skip: skipReason(true), timeout: 360_000,
+}, async () => {
+  if (!anvilBin || !forgeBin) return;
   const rpc = "http://127.0.0.1:18561";
-  const running = startAnvil([
+  const running = startAnvil(anvilBin, [
     "--host", "127.0.0.1", "--port", "18561", "--chain-id", "196",
     "--fork-url", FORK_URL, "--fork-block-number", FORK_BLOCK,
     "--no-fork-node-info", "--timeout", "60000", "--retries", "5", "--quiet",

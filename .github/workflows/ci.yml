@@ -30,14 +30,14 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Test chips and prover
-        run: npm test
-
       - name: Install Foundry v1.10.1
         uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.10.1
           cache: false
+
+      - name: Test chips and prover
+        run: npm test
 
       - name: Build contracts
         run: forge build --root contracts
@@ -83,3 +83,8 @@ jobs:
           done
           forge test --root contracts --match-contract XLayerForkTest \
             --fork-url https://rpc.xlayer.tech --fork-block-number 77763195
+
+      - name: Run prover fork tests
+        env:
+          CEILING_FORK_TEST: "1"
+        run: npx tsx --test prover/fork.test.ts

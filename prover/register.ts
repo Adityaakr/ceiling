@@ -26,11 +26,33 @@ export interface RegisterRequest {
   rpc: string;
   broadcast: boolean;
   allowMainnet: boolean;
+  confirm?: string;
 }
 
-export function assertBroadcastAllowed(chainId: bigint, allowMainnet: boolean, localFork: boolean) {
-  if (chainId === 196n && !allowMainnet && !localFork) {
-    throw new Error("Refusing to broadcast on chain ID 196. Point --rpc at a pinned loopback Anvil fork, or pass --allow-mainnet for an intentional X Layer mainnet send.");
+export interface MainnetGates {
+  allowMainnet: boolean;
+  mainnetSend: boolean;
+  confirm?: string;
+  certId?: string;
+}
+
+export function mainnetSendEnabled(value = process.env.CEILING_MAINNET_SEND) {
+  return value === "1";
+}
+
+export function assertBroadcastAllowed(chainId: bigint, localFork: boolean, gates: MainnetGates) {
+  if (chainId !== 196n || localFork) return;
+  if (!gates.allowMainnet) {
+    throw new Error("Refusing to broadcast on chain ID 196 without --allow-mainnet. Also set CEILING_MAINNET_SEND=1 and pass --confirm <certId> from the dry run.");
+  }
+  if (!gates.mainnetSend) {
+    throw new Error("Refusing to broadcast on chain ID 196 without CEILING_MAINNET_SEND=1. Also pass --allow-mainnet and --confirm <certId> from the dry run.");
+  }
+  if (!gates.confirm) {
+    throw new Error("Refusing to broadcast on chain ID 196 without --confirm <certId>. Also pass --allow-mainnet and set CEILING_MAINNET_SEND=1.");
+  }
+  if (gates.certId !== undefined && gates.confirm !== gates.certId) {
+    throw new Error("Refusing to broadcast on chain ID 196. --confirm does not match the certId printed by the dry run.");
   }
 }
 
@@ -125,9 +147,13 @@ export async function registerCertificate(request: RegisterRequest) {
   const provider = new JsonRpcProvider(request.rpc, undefined, {cacheTimeout: -1});
   try {
     const chainId = (await provider.getNetwork()).chainId;
-    if (request.broadcast) {
-      assertBroadcastAllowed(chainId, request.allowMainnet, await isPinnedLoopbackFork(request.rpc, provider));
-    }
+    const gates = {
+      allowMainnet: request.allowMainnet,
+      mainnetSend: mainnetSendEnabled(),
+      confirm: request.confirm,
+    };
+    const localFork = request.broadcast ? await isPinnedLoopbackFork(request.rpc, provider) : false;
+    if (request.broadcast) assertBroadcastAllowed(chainId, localFork, gates);
     const cert = certificateFile(parsed, chainId);
     if (await provider.getCode(registryAddress) === "0x") throw new Error("Registry has no code");
     const registry = new Contract(registryAddress, registryAbi, provider);
@@ -150,6 +176,7 @@ export async function registerCertificate(request: RegisterRequest) {
     if (localId !== onchainId) {
       throw new Error(`Local certificate id ${localId} does not match CertificateRegistry.certificateId ${onchainId}`);
     }
+    if (request.broadcast) assertBroadcastAllowed(chainId, localFork, {...gates, certId: onchainId});
     // register recovers keccak256("\x19Ethereum Signed Message:\n32" || certificateId).
     // Signing the 32 raw bytes matches that prefix. Signing the hex text would not.
     const signature = await wallet.signMessage(getBytes(onchainId));
