@@ -15,7 +15,10 @@ interface Vm {
     function skip(bool) external;
     function prank(address) external;
     function expectRevert() external;
+    function expectRevert(bytes calldata) external;
     function deal(address, uint256) external;
+    function addr(uint256) external pure returns (address);
+    function sign(uint256, bytes32) external pure returns (uint8, bytes32, bytes32);
     function readFile(string calldata) external view returns (string memory);
     function parseJsonBytes(string calldata, string calldata) external pure returns (bytes memory);
     function parseBytes(string calldata) external pure returns (bytes memory);
@@ -38,6 +41,11 @@ abstract contract TestSupport {
     address internal constant AGENT = address(0xa613);
     address internal constant PAYEE = address(0x5246);
     address internal constant TREASURY = address(0x6378);
+    address internal constant GUARDIAN = address(0x6a11);
+    address internal constant FLAGGER_B = address(0xF1A6);
+    address internal constant REVIEWER_A = address(0xA11);
+    address internal constant REVIEWER_B = address(0xA12);
+    address internal constant REVIEWER_C = address(0xA13);
 
     Token internal token;
     IProcessor internal processor;
@@ -55,14 +63,15 @@ abstract contract TestSupport {
         token = Token(asset);
         processor = chipHost;
         policyChip = policy;
-        pool = new CoverPool(asset);
+        pool = new CoverPool(asset, GUARDIAN);
         factory = new VaultFactory(pool);
         registry = new CertificateRegistry(processor, address(this), 0);
         cover = new CoverDesk(registry, factory, pool, TREASURY, price);
-        address[] memory flaggers = new address[](1);
+        address[] memory flaggers = new address[](2);
         flaggers[0] = address(this);
-        flags = new FlagRegistry(flaggers);
-        claims = new ClaimsDesk(cover, flags, claim);
+        flaggers[1] = FLAGGER_B;
+        flags = new FlagRegistry(address(this), flaggers);
+        claims = new ClaimsDesk(cover, flags, claim, REVIEWER_A, REVIEWER_B, REVIEWER_C);
         pool.configure(address(cover), address(claims));
         vault = factory.create(address(this), AGENT, processor, policy);
     }
@@ -81,6 +90,12 @@ abstract contract TestSupport {
             }),
             ""
         );
+    }
+
+    function flagPayee(address who, bytes32 evidence) internal {
+        flags.flag(who, 1, evidence);
+        vm.prank(FLAGGER_B);
+        flags.flag(who, 1, evidence);
     }
 
     function pay(address payee, uint256 cents) internal returns (uint256) {

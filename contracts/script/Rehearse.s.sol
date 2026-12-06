@@ -46,14 +46,29 @@ contract Rehearse is LocalScript {
             "Demo payment failed"
         );
 
+        confirmFlag(claims, payee);
         broadcast(owner, ownerKey);
-        if (claims.flags().flaggedAt(payee) == 0) {
-            claims.flags().flag(payee, 3, vm.envBytes32("CEILING_DEMO_EVIDENCE"));
-        }
         claimId = claims.filed(policyId, payId);
         if (claimId == 0) claimId = claims.file(policyId, payId, 0);
         if (!claims.paid(address(vault), payId)) require(claims.settle(claimId) == 4e6, "Unexpected demo payout");
         vm.stopBroadcast();
+    }
+
+    function confirmFlag(ClaimsDesk claims, address payee) private {
+        (address owner, uint256 ownerKey) = actor("OWNER");
+        bytes32 evidence = vm.envBytes32("CEILING_DEMO_EVIDENCE");
+        broadcast(owner, ownerKey);
+        if (!claims.flags().confirmed(payee, owner)) {
+            claims.flags().flag(payee, claims.flags().SOURCE_DESK(), evidence);
+        }
+        vm.stopBroadcast();
+        (address flagger2, uint256 flagger2Key) = actor("FLAGGER_2");
+        broadcast(flagger2, flagger2Key);
+        if (!claims.flags().confirmed(payee, flagger2)) {
+            claims.flags().flag(payee, claims.flags().SOURCE_DESK(), evidence);
+        }
+        vm.stopBroadcast();
+        require(claims.flags().flaggedAt(payee) != 0, "Flag not confirmed");
     }
 
     function register(CertificateRegistry registry, bytes32 vaultCodehash, address owner)

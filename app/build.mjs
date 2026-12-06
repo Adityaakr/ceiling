@@ -34,6 +34,7 @@ const signatures = {
   buy: "buy(address,bytes32,uint32)",
   deposit: "deposit(uint256)",
   file: "file(uint256,uint256,uint8)",
+  fileSealed: "file(uint256,uint256,uint8,bytes32)",
   settle: "settle(uint256)",
   assets: "totalAssets()",
   locked: "locked()",
@@ -46,7 +47,7 @@ config.selectors.outboxPage = id("outboxPage(address,uint256,uint256)").slice(0,
 config.events = {
   vault: id("VaultCreated(address,address,address,uint256)"),
   policy: id("Bought(uint256,address,bytes32,uint32,uint256)"),
-  claim: id("Filed(uint256,uint256,uint256)"),
+  claim: id("Filed(uint256,uint256,uint256,bytes32)"),
   sent: id("Sent(bytes32,address,bytes32,uint256,uint256,bytes)"),
 };
 const notices = raw.notices ?? {};
