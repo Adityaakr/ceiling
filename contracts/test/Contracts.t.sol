@@ -109,6 +109,36 @@ contract ContractsTest is TestSupport {
         certificate = register(1000, 500, 2000, 500, 700);
     }
 
+    function testFuzzShareRoundingDoesNotMintZeroOrOverpay(uint96 raw) external {
+        uint256 assets = uint256(raw) % 50e6 + 10_000;
+        require(token.approve(address(pool), assets));
+        uint256 shares = pool.deposit(assets);
+        assert(shares != 0 && pool.locked() <= pool.totalAssets());
+        uint256 out = pool.withdraw(shares);
+        assert(out != 0 && out <= assets);
+        assert(pool.sharesOf(address(this)) == 0 && pool.locked() <= pool.totalAssets());
+    }
+
+    function testFuzzLockedTracksOpenPolicies(uint256 seed) external {
+        require(token.approve(address(pool), 300e6));
+        pool.deposit(100e6);
+        require(token.approve(address(cover), type(uint256).max));
+        uint256 sum;
+        for (uint256 step; step < 8; ++step) {
+            uint32 limit = uint32((uint256(keccak256(abi.encode(seed, step))) % 2000) + 100);
+            if (uint256(limit) * CENT > pool.freeAssets()) break;
+            uint256 policyId = pricedBuy(limit);
+            sum += uint256(limit) * CENT;
+            assert(pool.locked() == sum && pool.locked() <= pool.totalAssets());
+            if (step % 2 == 1) {
+                vm.warp(block.timestamp + 14 days);
+                cover.expire(policyId);
+                sum -= uint256(limit) * CENT;
+                assert(pool.locked() == sum);
+            }
+        }
+    }
+
     function testFuzzSaturation(uint256 amount, uint256 spent, uint256 spentNew, bool approved, uint8 hour)
         external
         pure
