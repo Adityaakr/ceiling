@@ -83,3 +83,41 @@ jobs:
           done
           forge test --root contracts --match-contract XLayerForkTest \
             --fork-url https://rpc.xlayer.tech --fork-block-number 77763195
+
+  full-product-e2e:
+    name: Full-product Anvil fork
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Foundry v1.10.1
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+          cache: false
+
+      - name: Run the full-product fork e2e
+        run: scripts/e2e.sh
+
+      - name: Upload the e2e report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          if-no-files-found: warn
+          path: |
+            deployments/e2e-report.json
+            deployments/e2e-cert.json

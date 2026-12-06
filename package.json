@@ -6,7 +6,8 @@
     "test": "tsx --test chips/*.test.ts prover/*.test.ts",
     "ceiling": "tsx prover/cli.ts",
     "typecheck": "tsc --noEmit",
-    "tapeout": "tsx chips/tapeout.ts"
+    "tapeout": "tsx chips/tapeout.ts",
+    "e2e:fork": "bash scripts/e2e.sh"
   },
   "dependencies": {
     "ethers": "^6.17.0",

@@ -12,6 +12,9 @@
 #   CEILING_FORK_PORT         loopback port, default 18547
 #   CEILING_FORK_EVAL_CASES   tape-out eval samples per chip, default 32 (max 10000)
 #   CEILING_KEEP_ANVIL=1      leave Anvil running after a successful run
+#   CEILING_ANVIL_PID_FILE    write the Anvil pid and RPC URL here
+#   CEILING_REHEARSAL_JSON    deployment record path (default deployments/fork-rehearsal.json)
+#   CEILING_REHEARSAL_CERT    certificate path (default deployments/fork-rehearsal-cert.json)
 #
 # Actors are Anvil's default mnemonic accounts (the public "test test ... junk"
 # development set). Indexes 0, 1 and 5 are not used: on X Layer at the pinned
@@ -62,9 +65,13 @@ DEPLOYER=0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC # index 2, tape-out and cont
 OWNER=0x90F79bf6EB2c4f870365E785982E1f101E93b906    # index 3, LP, vault owner, cover buyer
 AGENT=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65    # index 4, vault agent key
 PROVER=0x976EA74026E726554dB657fA54763abd0C3a0aa9   # index 6, certificate publisher
-FLAGGER=0x14dC79964da2C08b23698B3D3cc7Ca32193d9955  # index 7, flag registry
+FLAGGER=0x14dC79964da2C08b23698B3D3cc7Ca32193d9955  # index 7, first flagger
 TREASURY=0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f # index 8, premium share
 PAYEE=0xa0Ee7A142d267C1f36714E4a8F75612F20a79720    # index 9, staged payee
+FLAGGER_2=0xBcd4042DE499D14e55001CcbB24a551F3b954096 # index 10, second flagger
+REVIEWER_A=0x71bE63f3384f5fb98995898A86B02Fb2426c5788 # index 11
+REVIEWER_B=0xFABB0ac9d68B0B445fB7357272Ff202C5651694a # index 12
+REVIEWER_C=0x1CBd3b2770909D4e10f157cABC84C7264073C9Ec # index 13
 
 USDT0=0x779Ded0c9e1022225f8E0630b35a9b54bE713736
 BEM=0x60e62Efa9405d6873C5deaBD4E6CC91c25363952
@@ -85,12 +92,18 @@ TAPE_LOG="${WORK}/tapeout.log"
 DEPLOY_LOG="${WORK}/deploy.log"
 TAPE_STATE="${WORK}/tapeout-state.json"
 BROADCAST_DIR="${WORK}/broadcast"
-CERT="${root}/deployments/fork-rehearsal-cert.json"
-OUT="${root}/deployments/fork-rehearsal.json"
+CERT=${CEILING_REHEARSAL_CERT:-${root}/deployments/fork-rehearsal-cert.json}
+OUT=${CEILING_REHEARSAL_JSON:-${root}/deployments/fork-rehearsal.json}
 ANVIL_PID=
 
+write_anvil_pid() {
+  if [[ -n "${CEILING_ANVIL_PID_FILE:-}" && -n "${ANVIL_PID}" ]]; then
+    printf '%s\n%s\n' "$ANVIL_PID" "$RPC" >"$CEILING_ANVIL_PID_FILE"
+  fi
+}
 cleanup() {
   local status=$?
+  write_anvil_pid
   if [[ -n "${ANVIL_PID}" ]] && kill -0 "$ANVIL_PID" >/dev/null 2>&1; then
     if [[ "${CEILING_KEEP_ANVIL:-0}" == 1 || "$status" -ne 0 ]]; then
       echo "Anvil still running pid ${ANVIL_PID} at ${RPC} (exit ${status}). Log: ${ANVIL_LOG}" >&2
@@ -127,8 +140,10 @@ nohup anvil \
   --chain-id 196 \
   --host 127.0.0.1 \
   --port "$PORT" \
+  --allow-origin '*' \
   >"$ANVIL_LOG" 2>&1 &
 ANVIL_PID=$!
+write_anvil_pid
 
 for _ in $(seq 1 100); do
   if cast chain-id --rpc-url "$RPC" >/dev/null 2>&1; then
@@ -158,14 +173,14 @@ PY
 FORK_HASH=$(cast block "$FORK_BLOCK" --rpc-url "$RPC" --field hash)
 echo "anvil fork ${FORK_HASH} chain ${chain_id}"
 
-python3 - "$DEPLOYER" "$OWNER" "$AGENT" "$PROVER" "$FLAGGER" "$TREASURY" "$PAYEE" <<'PY'
+python3 - "$DEPLOYER" "$OWNER" "$AGENT" "$PROVER" "$FLAGGER" "$FLAGGER_2" "$TREASURY" "$PAYEE" "$REVIEWER_A" "$REVIEWER_B" "$REVIEWER_C" <<'PY'
 import sys
 addrs = [a.lower() for a in sys.argv[1:]]
 if len(addrs) != len(set(addrs)):
     raise SystemExit("actors must be distinct")
 PY
 
-for account in "$DEPLOYER" "$OWNER" "$AGENT" "$PROVER" "$FLAGGER" "$TREASURY" "$PAYEE"; do
+for account in "$DEPLOYER" "$OWNER" "$AGENT" "$PROVER" "$FLAGGER" "$FLAGGER_2" "$TREASURY" "$PAYEE" "$REVIEWER_A" "$REVIEWER_B" "$REVIEWER_C"; do
   code=$(cast code "$account" --rpc-url "$RPC")
   if [[ "$code" != "0x" ]]; then
     echo "${account} has code on this fork (${code:0:16}...). Pick a clean Anvil account; EIP-7702 delegation cannot receive NAND." >&2
@@ -231,7 +246,7 @@ PY
   echo "funded ${symbol} ${account} ${amount} slot ${slot}"
 }
 
-for account in "$DEPLOYER" "$OWNER" "$AGENT" "$PROVER" "$FLAGGER" "$TREASURY" "$PAYEE"; do
+for account in "$DEPLOYER" "$OWNER" "$AGENT" "$PROVER" "$FLAGGER" "$FLAGGER_2" "$TREASURY" "$PAYEE" "$REVIEWER_A" "$REVIEWER_B" "$REVIEWER_C"; do
   fund_native "$account" "$OKB_WEI"
 done
 fund_token "$BEM" "$DEPLOYER" "$BEM_UNITS" BEM
@@ -311,6 +326,10 @@ XLAYER_RPC_URL="$RPC" \
   CEILING_TREASURY="$TREASURY" \
   CEILING_PROVER="$PROVER" \
   CEILING_FLAGGER="$FLAGGER" \
+  CEILING_FLAGGER_2="$FLAGGER_2" \
+  CEILING_REVIEWER_A="$REVIEWER_A" \
+  CEILING_REVIEWER_B="$REVIEWER_B" \
+  CEILING_REVIEWER_C="$REVIEWER_C" \
   CEILING_DEPLOYER="$DEPLOYER" \
   CEILING_CERT_BOND=0 \
   FOUNDRY_BROADCAST="$BROADCAST_DIR" \
@@ -397,7 +416,10 @@ require_addr "$(cast call --json --rpc-url "$RPC" "$COVER" "treasury()(address)"
 require_addr "$(cast call --json --rpc-url "$RPC" "$REGISTRY" "prover()(address)")" "$PROVER"
 require_addr "$(cast call --json --rpc-url "$RPC" "$CLAIMS" "flags()(address)")" "$FLAGS"
 flagger_ok=$(call_one "$(cast call --json --rpc-url "$RPC" "$FLAGS" "flaggers(address)(bool)" "$FLAGGER")" 0)
-[[ "$flagger_ok" == "true" ]] || { echo "flagger was not listed" >&2; exit 1; }
+flagger2_ok=$(call_one "$(cast call --json --rpc-url "$RPC" "$FLAGS" "flaggers(address)(bool)" "$FLAGGER_2")" 0)
+[[ "$flagger_ok" == "true" && "$flagger2_ok" == "true" ]] || { echo "flaggers were not listed" >&2; exit 1; }
+reviewer_a=$(call_one "$(cast call --json --rpc-url "$RPC" "$CLAIMS" "reviewerA()(address)")" 0)
+[[ "${reviewer_a,,}" == "${REVIEWER_A,,}" ]] || { echo "reviewer A was not configured" >&2; exit 1; }
 IMPLEMENTATION=$(call_one "$(cast call --json --rpc-url "$RPC" "$FACTORY" "implementation()(address)")" 0)
 VAULT_CODEHASH=$(call_one "$(cast call --json --rpc-url "$RPC" "$FACTORY" "vaultCodehash()(bytes32)")" 0)
 echo "pool ${POOL}"
@@ -405,6 +427,7 @@ echo "factory ${FACTORY} implementation ${IMPLEMENTATION}"
 echo "registry ${REGISTRY} cover ${COVER} claims ${CLAIMS} flags ${FLAGS}"
 echo "vault codehash ${VAULT_CODEHASH}"
 
+mkdir -p "$(dirname "$CERT")" "$(dirname "$OUT")"
 echo "prove policy chip from fork bytes"
 XLAYER_RPC_URL="$RPC" npm run ceiling -- prove "$PROCESSOR" "$POLICY_CHIP" \
   --vault-codehash "$VAULT_CODEHASH" --rpc "$RPC" --out "$CERT"
@@ -460,10 +483,31 @@ send() {
 
 if [[ "$register_with_cli" == 1 ]]; then
   echo "register certificate with ceiling register"
-  # CE-02 owns this flag set. The prover is the unlocked Anvil account in CEILING_PROVER.
-  XLAYER_RPC_URL="$RPC" CEILING_PROVER="$PROVER" \
-    npm run ceiling -- register --cert "$CERT" --registry "$REGISTRY" --rpc "$RPC" --broadcast
-  echo "TODO(CE-02): confirm the CLI printed its transaction hash; the cast path below is the fallback on this branch." >&2
+  # CE-02 signs with CEILING_PROVER_KEY. On this loopback fork the key is derived
+  # from Anvil's public development mnemonic at the prover index. It is not printed.
+  prover_key=$(cast wallet private-key "test test test test test test test test test test test junk" 6)
+  derived=$(cast wallet address --private-key "$prover_key")
+  if [[ "${derived,,}" != "${PROVER,,}" ]]; then
+    unset prover_key
+    echo "derived prover does not match the rehearsal prover" >&2
+    exit 1
+  fi
+  register_out="${WORK}/register.json"
+  set +e
+  XLAYER_RPC_URL="$RPC" CEILING_PROVER_KEY="$prover_key" \
+    npm run ceiling -- register --cert "$CERT" --registry "$REGISTRY" --rpc "$RPC" --broadcast --out "$register_out"
+  register_rc=$?
+  unset prover_key
+  set -e
+  [[ "$register_rc" -eq 0 ]] || { echo "ceiling register failed" >&2; exit 1; }
+  register_tx=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("tx",""))' "$register_out")
+  if [[ "$register_tx" =~ ^0x[0-9a-fA-F]{64}$ ]]; then
+    printf '%s\t%s\n' "register-certificate" "$register_tx" >>"$LEDGER"
+    echo "tx register-certificate ${register_tx}"
+  else
+    echo "ceiling register did not return a transaction hash" >&2
+    exit 1
+  fi
 else
   # TODO(CE-02): switch this cast send to
   #   ceiling register --cert "$CERT" --registry "$REGISTRY" --rpc "$RPC" --broadcast
@@ -520,10 +564,15 @@ PAID_PAY=$LAST_PAY_ID
 EVIDENCE=$(cast keccak "fork-rehearsal staged loss")
 echo "flag, file, settle"
 send flag-payee --from "$FLAGGER" "$FLAGS" "flag(address,uint8,bytes32)" "$PAYEE" 3 "$EVIDENCE"
-send file-claim --from "$OWNER" "$CLAIMS" "file(uint256,uint256,uint8)" "$POLICY_NUM" "$PAID_PAY" 0
+first_flag=$(call_one "$(cast call --json --rpc-url "$RPC" "$FLAGS" "flaggedAt(address)(uint64)" "$PAYEE")" 0)
+[[ "$first_flag" == 0 ]] || { echo "one confirmation published the flag" >&2; exit 1; }
+send flag-payee-2 --from "$FLAGGER_2" "$FLAGS" "flag(address,uint8,bytes32)" "$PAYEE" 3 "$EVIDENCE"
+second_flag=$(call_one "$(cast call --json --rpc-url "$RPC" "$FLAGS" "flaggedAt(address)(uint64)" "$PAYEE")" 0)
+[[ "$second_flag" != 0 ]] || { echo "two confirmations did not publish the flag" >&2; exit 1; }
+send file-claim --from "$OWNER" "$CLAIMS" "file(uint256,uint256,uint8,bytes32)" "$POLICY_NUM" "$PAID_PAY" 0 0x0000000000000000000000000000000000000000000000000000000000000000
 CLAIM_ID=$(call_one "$(cast call --json --rpc-url "$RPC" "$CLAIMS" "claimCount()(uint256)")" 0)
 send settle-claim --from "$OWNER" "$CLAIMS" "settle(uint256)" "$CLAIM_ID"
-PAID_CENTS=$(call_one "$(cast call --json --rpc-url "$RPC" "$CLAIMS" "claims(uint256)(uint256,uint256,uint32)" "$CLAIM_ID")" 2)
+PAID_CENTS=$(call_one "$(cast call --json --rpc-url "$RPC" "$CLAIMS" "claims(uint256)(uint256,uint256,uint64,uint32,uint8,uint8,uint8,bytes32)" "$CLAIM_ID")" 3)
 [[ "$PAID_CENTS" == 400 ]] || { echo "expected 400 cent payout, got ${PAID_CENTS}" >&2; exit 1; }
 
 require_num "$(cast call --json --rpc-url "$RPC" "$USDT0" "balanceOf(address)(uint256)" "$PAYEE")" 5000000 "payee balance"
@@ -583,6 +632,10 @@ body = {
     "agent": "${AGENT}",
     "prover": "${PROVER}",
     "flagger": "${FLAGGER}",
+    "flagger2": "${FLAGGER_2}",
+    "reviewerA": "${REVIEWER_A}",
+    "reviewerB": "${REVIEWER_B}",
+    "reviewerC": "${REVIEWER_C}",
     "treasury": "${TREASURY}",
     "payee": "${PAYEE}",
   },
