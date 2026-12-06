@@ -1,0 +1,20 @@
+{
+  "name": "ceiling-chips",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test chips/*.test.ts prover/*.test.ts",
+    "ceiling": "tsx prover/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "tapeout": "tsx chips/tapeout.ts"
+  },
+  "dependencies": {
+    "ethers": "^6.17.0",
+    "z3-solver": "^5.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
