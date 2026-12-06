@@ -17,6 +17,8 @@ interface Vm {
     function expectRevert() external;
     function expectRevert(bytes calldata) external;
     function deal(address, uint256) external;
+    function addr(uint256) external pure returns (address);
+    function sign(uint256, bytes32) external pure returns (uint8, bytes32, bytes32);
     function readFile(string calldata) external view returns (string memory);
     function parseJsonBytes(string calldata, string calldata) external pure returns (bytes memory);
     function parseBytes(string calldata) external pure returns (bytes memory);
@@ -39,6 +41,7 @@ abstract contract TestSupport {
     address internal constant AGENT = address(0xa613);
     address internal constant PAYEE = address(0x5246);
     address internal constant TREASURY = address(0x6378);
+    address internal constant GUARDIAN = address(0x6a11);
 
     Token internal token;
     IProcessor internal processor;
@@ -56,7 +59,7 @@ abstract contract TestSupport {
         token = Token(asset);
         processor = chipHost;
         policyChip = policy;
-        pool = new CoverPool(asset);
+        pool = new CoverPool(asset, GUARDIAN);
         factory = new VaultFactory(pool);
         registry = new CertificateRegistry(processor, address(this), 0);
         cover = new CoverDesk(registry, factory, pool, TREASURY, price);

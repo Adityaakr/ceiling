@@ -72,14 +72,16 @@ contract Deploy is LocalScript {
         checkShape(settings.processor, settings.pricingChip, 22, 16);
         checkShape(settings.processor, settings.claimsChip, 44, 16);
 
+        (address deployer, uint256 key) = actor("DEPLOYER");
+        address guardian = vm.envOr("CEILING_GUARDIAN", deployer);
         address existing = vm.envOr("CEILING_POOL", address(0));
         if (existing != address(0)) {
             pool = CoverPool(existing);
             cover = CoverDesk(pool.coverDesk());
             claims = ClaimsDesk(pool.claimsDesk());
             require(
-                pool.token() == settings.token && cover.pool() == pool && claims.cover() == cover
-                    && cover.registry().processor() == settings.processor
+                pool.token() == settings.token && pool.guardian() == guardian && cover.pool() == pool
+                    && claims.cover() == cover && cover.registry().processor() == settings.processor
                     && cover.registry().prover() == settings.prover && cover.registry().bounty() == settings.bounty
                     && cover.treasury() == settings.treasury && cover.pricingChip() == settings.pricingChip
                     && claims.claimsChip() == settings.claimsChip && claims.flags().flaggers(settings.flagger),
@@ -87,10 +89,8 @@ contract Deploy is LocalScript {
             );
             return (pool, cover, claims);
         }
-
-        (address deployer, uint256 key) = actor("DEPLOYER");
         broadcast(deployer, key);
-        pool = new CoverPool(settings.token);
+        pool = new CoverPool(settings.token, guardian);
         VaultFactory factory = new VaultFactory(pool);
         CertificateRegistry registry = new CertificateRegistry(settings.processor, settings.prover, settings.bounty);
         cover = new CoverDesk(registry, factory, pool, settings.treasury, settings.pricingChip);

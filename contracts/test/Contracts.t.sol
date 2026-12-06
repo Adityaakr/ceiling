@@ -141,11 +141,50 @@ contract ContractsTest is TestSupport {
         bonded.challenge(broken, TapeOut.packPolicy(500, 0, 0, false, 0));
         assert(bonded.rewards(PAYEE) == bond);
         vm.prank(PAYEE);
-        bonded.withdrawReward(payable(PAYEE));
+        bonded.withdrawReward();
         assert(PAYEE.balance == bond);
         vm.expectRevert();
         vm.prank(PAYEE);
-        bonded.withdrawReward(payable(PAYEE));
+        bonded.withdrawReward();
+    }
+
+    function testRejectsMalleableProverSignature() external {
+        uint256 key = 0xA11CE;
+        address prover = vm.addr(key);
+        CertificateRegistry signed = new CertificateRegistry(processor, prover, 0);
+        CertificateRegistry.Certificate memory cert = registry.get(certificate);
+        bytes32 id = signed.certificateId(cert);
+        bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", id));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, digest);
+        uint256 n = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141;
+        bytes32 highS = bytes32(n - uint256(s));
+        uint8 flipped = v == 27 ? 28 : 27;
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Invalid signature"));
+        signed.register(cert, abi.encodePacked(r, highS, flipped));
+        signed.register(cert, abi.encodePacked(r, s, v));
+        assert(signed.isValid(id));
+    }
+
+    function testGuardianPauseIsPermanentAndPayoutsOnly() external {
+        uint256 policyId = fundAndBuy(14000);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Guardian required"));
+        pool.pausePayouts();
+        vm.prank(GUARDIAN);
+        pool.pausePayouts();
+        assert(pool.payoutsHalted());
+        uint256 assetsBefore = pool.totalAssets();
+        require(token.approve(address(pool), 1e6));
+        pool.deposit(1e6);
+        assert(pool.totalAssets() == assetsBefore + 1e6);
+        uint256 payId = pay(PAYEE, 500);
+        flags.flag(PAYEE, 1, keccak256("paused"));
+        uint256 claimId = claims.file(policyId, payId, 0);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Payouts paused"));
+        claims.settle(claimId);
+        vm.warp(block.timestamp + 2 days);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Payouts paused"));
+        claims.settle(claimId);
+        assert(pool.payoutsHalted() && pool.locked() <= pool.totalAssets());
     }
 
     function testFuzzPayoutAndReserves(uint32 requestedLimit, uint16 refundCents) external {
