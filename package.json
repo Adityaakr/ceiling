@@ -3,17 +3,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test chips/*.test.ts prover/*.test.ts",
+    "test": "tsx --test chips/*.test.ts prover/*.test.ts api/tapesend/*.test.ts",
     "ceiling": "tsx prover/cli.ts",
     "typecheck": "tsc --noEmit",
-    "tapeout": "tsx chips/tapeout.ts"
+    "tapeout": "tsx chips/tapeout.ts",
+    "tapesend": "tsx api/tapesend/cli.ts",
+    "tapesend:fork": "tsx api/tapesend/fork-run.ts"
   },
   "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
     "ethers": "^6.17.0",
     "z3-solver": "^5.5.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "esbuild": "^0.25.12",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
