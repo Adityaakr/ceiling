@@ -45,6 +45,10 @@ XLAYER_RPC_URL=http://127.0.0.1:18547 CEILING_FORK_SEND=1 CEILING_FORK_EVAL_CASE
 
 Use one process per fork account. Keep Anvil running when resuming. The runner simulates each transaction and recovers completed steps from fork events and balances. It writes the processor and circuit IDs to the state file after verification. The default processor name is Ceiling and the default fork check is 32 inputs per chip.
 
+## Agent SDK
+
+The SDK in [agent/README.md](agent/README.md) pays through a vault, quotes cover, and reads certificates. Pass a deployment file; the client has no mainnet RPC or addresses of its own. `CEILING_AGENT_KEY` is read only when a transaction is broadcast, and it is never printed.
+
 ## Contracts, fork rehearsal and DeWEB app
 
 See [the deployment and rehearsal runbook](contracts/README.md) for Foundry tests, the guarded local-fork deployment and demo, and the single-file app build.

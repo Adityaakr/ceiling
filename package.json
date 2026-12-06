@@ -2,10 +2,13 @@
   "name": "ceiling-chips",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "agent"
+  ],
   "scripts": {
-    "test": "tsx --test chips/*.test.ts prover/*.test.ts",
+    "test": "tsx --test chips/*.test.ts prover/*.test.ts agent/*.test.ts",
     "ceiling": "tsx prover/cli.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p agent",
     "tapeout": "tsx chips/tapeout.ts"
   },
   "dependencies": {
