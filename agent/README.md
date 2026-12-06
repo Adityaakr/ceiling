@@ -69,7 +69,9 @@ Any other chain is refused. The agent key is `CEILING_AGENT_KEY`, read at broadc
 
 ## MCP server
 
-`agent/mcp.ts` speaks MCP over stdio. It exposes `ceiling_status`, `ceiling_certificate`, `ceiling_pay`, and `ceiling_buy_cover`. Each tool returns JSON. `ceiling_pay` simulates first. Set `send: true` to broadcast. If `amountCents` is above `localLimitCents`, the tool also requires `confirm: true` and does not broadcast without it.
+`agent/mcp.ts` speaks MCP over stdio. It exposes `ceiling_status`, `ceiling_certificate`, `ceiling_pay`, and `ceiling_buy_cover`. Each tool returns JSON. `ceiling_buy_cover` only quotes. The owner buys cover in the app or with `buyCover`.
+
+`ceiling_pay` simulates first. `send: true` broadcasts on a loopback fork when the amount is within `localLimitCents`. A larger amount returns `pendingId` and sends nothing. There is no confirm argument. A person approves that id with `npx tsx agent/cli.ts approve <pending-id>`. The server cannot broadcast on mainnet; a mainnet agent payment uses the SDK. The agent wallet holds gas only. USDT stays in the vault.
 
 ```sh
 CEILING_CONFIG=deployment.json npx tsx agent/mcp.ts

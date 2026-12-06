@@ -53,7 +53,7 @@ export interface CeilingConfig {
   vault: string;
   certId: string;
   policyId?: bigint;
-  /** Payments above this many cents need confirm: true in the MCP tool. Omitted means 0. */
+  /** MCP refuses to broadcast a payment above this many cents. Omitted means 0. */
   localLimitCents?: number;
 }
 

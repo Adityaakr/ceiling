@@ -47,7 +47,7 @@ Use one process per fork account. Keep Anvil running when resuming. The runner s
 
 ## Agent SDK
 
-The SDK in [agent/README.md](agent/README.md) pays through a vault, quotes cover, and reads certificates. Pass a deployment file; the client has no mainnet RPC or addresses of its own. `CEILING_AGENT_KEY` is read only when a transaction is broadcast, and it is never printed. `agent/mcp.ts` exposes the same calls as an stdio MCP server, and [agent/skill/SKILL.md](agent/skill/SKILL.md) is the Onchain OS skill.
+The SDK in [agent/README.md](agent/README.md) pays through a vault, quotes cover, and reads certificates. Pass a deployment file; the client has no mainnet RPC or addresses of its own. `CEILING_AGENT_KEY` is read only when a transaction is broadcast, and it is never printed. `agent/mcp.ts` is the stdio MCP server. It quotes cover and can pay on a loopback fork under the local limit. It cannot broadcast on mainnet, and a payment over that limit waits for `npx tsx agent/cli.ts approve <id>`. The agent wallet holds gas only. [agent/skill/SKILL.md](agent/skill/SKILL.md) is the Onchain OS skill.
 
 ## Contracts, fork rehearsal and DeWEB app
 

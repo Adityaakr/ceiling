@@ -2,12 +2,19 @@ import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { JsonRpcProvider } from "ethers";
 import { z } from "zod";
-import { Ceiling, loadConfig, toJson } from "./client.js";
+import { Ceiling, isPinnedAnvilFork, loadConfig, toJson } from "./client.js";
+import { pendingDirectory, savePending } from "./pending.js";
 
-/** A payment above the local limit is not broadcast unless confirm is exactly true. */
-export function paymentNeedsConfirm(amountCents: number, localLimitCents: number, confirm: boolean | undefined): boolean {
-  return amountCents > localLimitCents && confirm !== true;
+/** The local limit is the deployment file. No tool argument can raise it. */
+export function overLocalLimit(amountCents: number, localLimitCents: number): boolean {
+  return amountCents > localLimitCents;
+}
+
+/** MCP broadcasts only on a pinned loopback fork. Mainnet payments use the SDK. */
+export function mcpMayBroadcast(fork: boolean): boolean {
+  return fork === true;
 }
 
 function publicError(error: unknown): string {
@@ -35,10 +42,12 @@ async function main(): Promise<void> {
   const config = loadConfig(configPath);
   const ceiling = await Ceiling.connect(config);
   const limit = config.localLimitCents ?? 0;
+  const fork = await localFork(config.rpc, config.chainId);
+  const pendingDir = pendingDirectory(configPath);
   const server = new McpServer({ name: "ceiling", version: "0.0.0" });
 
   server.registerTool("ceiling_status", {
-    description: "Read this Ceiling vault: balance, today's spend, pool, and policies.",
+    description: "Read this Ceiling vault: balance, today's spend, pool, and policies. The agent wallet holds gas only; USDT sits in the vault.",
   }, async () => {
     try {
       return result(await ceiling.status());
@@ -59,37 +68,54 @@ async function main(): Promise<void> {
   });
 
   server.registerTool("ceiling_pay", {
-    description: "Simulate a vault payment in USDT cents. Set send true to broadcast. Amounts above localLimitCents also need confirm true. The chip, not the prompt, bounds what you can spend.",
+    description: "Simulate a vault payment in USDT cents. Set send true to broadcast on a loopback fork when the amount is within localLimitCents. A larger amount returns a pending id and sends nothing. This server cannot broadcast on mainnet. The chip, not the prompt, bounds what you can spend.",
     inputSchema: {
       payee: z.string().describe("Payee address"),
       amountCents: z.number().int().positive().describe("Payment in whole USDT cents"),
       memo: z.string().optional().describe("UTF-8 memo, at most 31 bytes, or a 32-byte hex string"),
-      send: z.boolean().optional().describe("Broadcast the simulated payment"),
-      confirm: z.boolean().optional().describe("Required when amountCents is above the local limit"),
+      send: z.boolean().optional().describe("Broadcast on a loopback fork when the amount is within the local limit"),
     },
-  }, async ({ payee, amountCents, memo, send, confirm }) => {
+  }, async ({ payee, amountCents, memo, send }) => {
     try {
       const simulated = await ceiling.vault.pay(payee, amountCents, memo ?? "");
-      if (paymentNeedsConfirm(amountCents, limit, confirm)) {
-        return result({ ok: false, needsConfirm: true, localLimitCents: limit, payment: simulated });
+      if (overLocalLimit(amountCents, limit)) {
+        const pending = savePending(pendingDir, {
+          payee: simulated.payee,
+          amountCents,
+          memo: memo ?? "",
+          dryRunHash: simulated.dryRunHash,
+          vault: config.vault,
+          chainId: config.chainId,
+        });
+        return result({
+          ok: false,
+          pendingId: pending.id,
+          localLimitCents: limit,
+          payment: simulated,
+        });
       }
-      if (send !== true) return result({ ok: true, needsConfirm: false, payment: simulated });
+      if (send !== true) return result({ ok: true, payment: simulated });
+      if (!mcpMayBroadcast(fork)) {
+        return result({
+          ok: false,
+          error: "MCP cannot broadcast on mainnet. Pay on mainnet through the SDK.",
+        }, true);
+      }
       const payment = await ceiling.vault.pay(payee, amountCents, memo ?? "", { send: true });
-      return result({ ok: true, needsConfirm: false, payment });
+      return result({ ok: true, payment });
     } catch (error) {
       return result({ ok: false, error: publicError(error) }, true);
     }
   });
 
   server.registerTool("ceiling_buy_cover", {
-    description: "Quote cover for this vault. Set send true to buy it with the agent key. Premiums are whole USDT cents.",
+    description: "Quote weekly cover for this vault in USDT cents. This tool does not buy cover. The owner buys it in the app or with the SDK.",
     inputSchema: {
       limitCents: z.number().int().positive().describe("Cover limit in whole USDT cents"),
-      send: z.boolean().optional().describe("Broadcast the purchase"),
     },
-  }, async ({ limitCents, send }) => {
+  }, async ({ limitCents }) => {
     try {
-      return result(await ceiling.buyCover(limitCents, send === true ? { send: true } : undefined));
+      return result(await ceiling.quoteCover(limitCents));
     } catch (error) {
       return result({ ok: false, error: publicError(error) }, true);
     }
@@ -97,6 +123,15 @@ async function main(): Promise<void> {
 
   process.stdin.on("end", () => ceiling.close());
   await server.connect(new StdioServerTransport());
+}
+
+async function localFork(rpc: string, chainId: number): Promise<boolean> {
+  const provider = new JsonRpcProvider(rpc, chainId, { staticNetwork: true, cacheTimeout: -1 });
+  try {
+    return await isPinnedAnvilFork(provider, rpc);
+  } finally {
+    provider.destroy();
+  }
 }
 
 function startedDirectly(): boolean {
