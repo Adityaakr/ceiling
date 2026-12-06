@@ -28,6 +28,7 @@ contract FlagRegistry {
 
     uint256 public constant CONFIRMATIONS = 2;
     uint256 public constant FLAGGER_TIMELOCK = 48 hours;
+    uint256 public constant PROPOSAL_GRACE = 7 days;
     address public immutable owner;
     mapping(address => bool) public flaggers;
     mapping(address => Flag) public flags;
@@ -38,6 +39,7 @@ contract FlagRegistry {
     event Flagged(address indexed who, uint8 indexed source, bytes32 evidence);
     event FlaggerProposed(address indexed who, bool add, uint64 readyAt);
     event FlaggerUpdated(address indexed who, bool flaggers);
+    event FlaggerCancelled(address indexed who);
 
     constructor(address owner_, address[] memory initialFlaggers) {
         require(owner_ != address(0) && initialFlaggers.length >= CONFIRMATIONS, "Invalid flagger");
@@ -85,9 +87,18 @@ contract FlagRegistry {
         emit FlaggerProposed(who, add, uint64(block.timestamp + FLAGGER_TIMELOCK));
     }
 
+    function cancelFlagger(address who) external {
+        require(msg.sender == owner && flaggerProposals[who].active, "No flagger proposal");
+        delete flaggerProposals[who];
+        emit FlaggerCancelled(who);
+    }
+
     function executeFlagger(address who) external {
         Proposal memory item = flaggerProposals[who];
-        require(item.active && block.timestamp >= item.readyAt, "Flagger timelock");
+        require(
+            item.active && block.timestamp >= item.readyAt && block.timestamp < item.readyAt + PROPOSAL_GRACE,
+            "Flagger timelock"
+        );
         delete flaggerProposals[who];
         flaggers[who] = item.add;
         emit FlaggerUpdated(who, item.add);

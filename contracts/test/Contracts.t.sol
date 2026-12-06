@@ -296,6 +296,34 @@ contract ContractsTest is TestSupport {
         new CoverDesk(registry, factory, pool, TREASURY, address(this), 2);
     }
 
+    function testProposalsCanBeCancelledAndExpireAfterSevenDays() external {
+        address added = address(0xBEEF);
+        flags.proposeFlagger(added, true);
+        flags.cancelFlagger(added);
+        vm.warp(block.timestamp + 48 hours);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Flagger timelock"));
+        flags.executeFlagger(added);
+        flags.proposeFlagger(added, true);
+        vm.warp(block.timestamp + 48 hours + 7 days);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Flagger timelock"));
+        flags.executeFlagger(added);
+        assert(!flags.flaggers(added));
+
+        vm.prank(PRICING_ADMIN);
+        cover.proposePricingChip(4);
+        vm.prank(PRICING_ADMIN);
+        cover.cancelPricingChip();
+        vm.warp(block.timestamp + 48 hours);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Pricing timelock"));
+        cover.activatePricingChip();
+        vm.prank(PRICING_ADMIN);
+        cover.proposePricingChip(4);
+        vm.warp(block.timestamp + 48 hours + 7 days);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Pricing timelock"));
+        cover.activatePricingChip();
+        assert(cover.pricingChip() == 2);
+    }
+
     function testBuyRevertsAboveMaxPremium() external {
         require(token.approve(address(pool), 200e6));
         pool.deposit(200e6);

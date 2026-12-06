@@ -25,6 +25,7 @@ contract CoverDesk is NonReentrant {
     uint256 public constant TERM = 7 days;
     uint256 public constant CLAIM_WINDOW = 7 days;
     uint256 public constant PRICING_TIMELOCK = 48 hours;
+    uint256 public constant PROPOSAL_GRACE = 7 days;
     CertificateRegistry public immutable registry;
     VaultFactory public immutable factory;
     CoverPool public immutable pool;
@@ -42,6 +43,7 @@ contract CoverDesk is NonReentrant {
     event Expired(uint256 indexed policyId, uint32 unlocked);
     event PricingChipProposed(uint256 indexed pricingChip, uint64 readyAt);
     event PricingChipActivated(uint256 indexed pricingChip);
+    event PricingChipCancelled(uint256 indexed pricingChip);
 
     constructor(
         CertificateRegistry registry_,
@@ -74,8 +76,20 @@ contract CoverDesk is NonReentrant {
         emit PricingChipProposed(id, pricingChipReadyAt);
     }
 
+    function cancelPricingChip() external {
+        require(msg.sender == admin && proposedPricingChip != 0, "No pricing proposal");
+        uint256 id = proposedPricingChip;
+        proposedPricingChip = 0;
+        pricingChipReadyAt = 0;
+        emit PricingChipCancelled(id);
+    }
+
     function activatePricingChip() external {
-        require(proposedPricingChip != 0 && block.timestamp >= pricingChipReadyAt, "Pricing timelock");
+        require(
+            proposedPricingChip != 0 && block.timestamp >= pricingChipReadyAt
+                && block.timestamp < uint256(pricingChipReadyAt) + PROPOSAL_GRACE,
+            "Pricing timelock"
+        );
         pricingChip = proposedPricingChip;
         proposedPricingChip = 0;
         pricingChipReadyAt = 0;
