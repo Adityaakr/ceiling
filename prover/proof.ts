@@ -1,18 +1,19 @@
 import { hexlify } from "ethers";
 import { init, type BitVec as BitVector } from "z3-solver";
-import { decode, pack, policyParams, type Chip, type Policy } from "../chips/index.js";
+import { decode, flatten, hasRef, pack, policyParams, type Chip, type Policy, type RefResolver } from "../chips/index.js";
 
 export const propertyNames = ["P1", "P2", "P3", "P4", "P5", "P6"] as const;
 let z3: ReturnType<typeof init> | undefined;
 
-export async function prove(chip: Chip, params: Policy) {
+export async function prove(chip: Chip, params: Policy, resolveRef?: RefResolver) {
   const p = policyParams(params);
   if (chip.nIn !== 54 || chip.nOut !== 2) throw new Error("Expected Ceiling policy pins");
-  const gates = decode(chip);
+  const ref = hasRef(chip.netlist);
+  const gates = decode(ref ? flatten(chip, resolveRef) : chip);
   const { Context, getVersionString } = await (z3 ??= init());
   const { Bool, BitVec, If, And, Not, Or, Solver } = new Context("ceiling");
   const solver = new Solver();
-  solver.set("timeout", 10_000);
+  solver.set("timeout", ref ? 60_000 : 10_000);
   const inputs = Array.from({length: 54}, (_, i) => Bool.const(`i${i}`));
   const signals = [Bool.val(false), Bool.val(true), ...inputs];
   for (const [a, b] of gates) {

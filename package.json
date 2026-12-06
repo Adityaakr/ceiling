@@ -6,7 +6,9 @@
     "test": "tsx --test chips/*.test.ts prover/*.test.ts",
     "ceiling": "tsx prover/cli.ts",
     "typecheck": "tsc --noEmit",
-    "tapeout": "tsx chips/tapeout.ts"
+    "tapeout": "tsx chips/tapeout.ts",
+    "tapeout:cells": "tsx chips/tapeout.ts --cells",
+    "tapeout:policy-ref": "tsx chips/tapeout.ts --policy-ref"
   },
   "dependencies": {
     "ethers": "^6.17.0",

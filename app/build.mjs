@@ -36,6 +36,8 @@ const signatures = {
   locked: "locked()",
   premiums: "premiumsEarned()",
   payouts: "claimsPaid()",
+  netlist: "netlist(uint256)",
+  circuitInfo: "circuitInfo(uint256)",
 };
 config.selectors = Object.fromEntries(Object.entries(signatures).map(([key, signature]) => [key, id(signature).slice(0, 10)]));
 config.events = {
