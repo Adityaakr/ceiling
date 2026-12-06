@@ -217,20 +217,22 @@ contract ContractsTest is TestSupport {
 
     function testRemovedFlaggerConfirmationsDoNotCount() external {
         address third = address(0x3333);
+        uint8 goplus = flags.SOURCE_GOPLUS();
+        uint8 desk = flags.SOURCE_DESK();
         flags.proposeFlagger(third, true);
         vm.warp(block.timestamp + 48 hours);
         flags.executeFlagger(third);
         vm.prank(FLAGGER_B);
-        flags.flag(PAYEE, flags.SOURCE_GOPLUS(), keccak256("pre"));
+        flags.flag(PAYEE, goplus, keccak256("pre"));
         uint64 stale = uint64(block.timestamp);
         flags.proposeFlagger(FLAGGER_B, false);
         vm.warp(block.timestamp + 48 hours);
         flags.executeFlagger(FLAGGER_B);
         assert(!flags.flaggers(FLAGGER_B) && flags.flaggedAt(PAYEE) == 0);
         vm.prank(third);
-        flags.flag(PAYEE, flags.SOURCE_DESK(), keccak256("one"));
+        flags.flag(PAYEE, desk, keccak256("one"));
         assert(flags.flaggedAt(PAYEE) == 0);
-        flags.flag(PAYEE, flags.SOURCE_GOPLUS(), keccak256("second live"));
+        flags.flag(PAYEE, goplus, keccak256("second live"));
         assert(flags.flaggedAt(PAYEE) == uint64(block.timestamp) && flags.flaggedAt(PAYEE) != stale);
     }
 
