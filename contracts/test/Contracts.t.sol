@@ -171,6 +171,42 @@ contract ContractsTest is TestSupport {
         assert(signed.isValid(id));
     }
 
+    function testFlagDeskNeedsTwoConfirmationsAndATimelock() external {
+        uint256 policyId = fundAndBuy(14000);
+        uint256 payId = pay(PAYEE, 500);
+        flags.flag(PAYEE, 0, keccak256("goplus"));
+        assert(flags.flaggedAt(PAYEE) == 0);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Already flagged"));
+        flags.flag(PAYEE, 0, keccak256("goplus"));
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Invalid flag"));
+        vm.prank(FLAGGER_B);
+        flags.flag(PAYEE, 3, keccak256("goplus"));
+        uint256 first = block.timestamp;
+        vm.warp(first + 2 days);
+        vm.prank(FLAGGER_B);
+        flags.flag(PAYEE, 2, keccak256("later"));
+        assert(flags.flaggedAt(PAYEE) == first);
+        (uint64 recorded, uint8 source,,) = flags.flags(PAYEE);
+        assert(recorded == first && source == 0);
+        claims.settle(claims.file(policyId, payId, 0));
+
+        address added = address(0xBEEF);
+        vm.prank(PAYEE);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Invalid flagger proposal"));
+        flags.proposeFlagger(added, true);
+        flags.proposeFlagger(added, true);
+        vm.warp(block.timestamp + 48 hours - 1);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Flagger timelock"));
+        flags.executeFlagger(added);
+        vm.warp(block.timestamp + 1);
+        flags.executeFlagger(added);
+        assert(flags.flaggers(added));
+        flags.proposeFlagger(added, false);
+        vm.warp(block.timestamp + 48 hours);
+        flags.executeFlagger(added);
+        assert(!flags.flaggers(added));
+    }
+
     function testPricingChipTimelockDoesNotRepriceLiveCover() external {
         uint256 policyId = fundAndBuy(14000);
         uint32 remaining = cover.policy(policyId).remaining;
@@ -201,7 +237,7 @@ contract ContractsTest is TestSupport {
         pool.deposit(1e6);
         assert(pool.totalAssets() == assetsBefore + 1e6);
         uint256 payId = pay(PAYEE, 500);
-        flags.flag(PAYEE, 1, keccak256("paused"));
+        flagPayee(PAYEE, keccak256("paused"));
         uint256 claimId = claims.file(policyId, payId, 0);
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "Payouts paused"));
         claims.settle(claimId);
@@ -226,7 +262,7 @@ contract ContractsTest is TestSupport {
         uint256 claim = claims.file(policy, payId, 0);
         vm.expectRevert();
         claims.settle(claim);
-        flags.flag(PAYEE, 1, keccak256("demo evidence"));
+        flagPayee(PAYEE, keccak256("demo evidence"));
         uint256 beforeAssets = pool.totalAssets();
         uint256 beforeVault = token.balanceOf(address(vault));
         uint256 payout = claims.settle(claim);
@@ -253,7 +289,7 @@ contract ContractsTest is TestSupport {
     function testPostSettlementRefundRestoresAssetsWithoutUnlockingExtraCover() external {
         uint256 policy = fundAndBuy(14000);
         uint256 payId = pay(PAYEE, 500);
-        flags.flag(PAYEE, 1, keccak256("flag"));
+        flagPayee(PAYEE, keccak256("flag"));
         claims.settle(claims.file(policy, payId, 0));
         uint256 assets = pool.totalAssets();
         uint256 reserve = pool.locked();
@@ -298,7 +334,7 @@ contract ContractsTest is TestSupport {
         uint256 payId = pay(PAYEE, 500);
         uint256 primary = claims.file(first, payId, 0);
         uint256 duplicate = claims.file(overlapping, payId, 0);
-        flags.flag(PAYEE, 1, keccak256("evidence"));
+        flagPayee(PAYEE, keccak256("evidence"));
         claims.settle(primary);
         vm.expectRevert();
         claims.settle(duplicate);
@@ -367,7 +403,7 @@ contract ContractsTest is TestSupport {
         uint32 limit = requestedLimit % 14000 + 1;
         uint256 policyId = fundAndBuy(limit);
         vault.setAllowed(PAYEE, true);
-        flags.flag(PAYEE, 1, keccak256("fuzz-loss"));
+        flagPayee(PAYEE, keccak256("fuzz-loss"));
         uint256 paidOut;
         uint256 n = uint256(payments) % 5;
         uint256 clock = 3 days;
@@ -427,7 +463,7 @@ contract ContractsTest is TestSupport {
     function testPayoutsStayWithinOneCoverLimit() external {
         uint256 policyId = fundAndBuy(14000);
         vault.setAllowed(PAYEE, true);
-        flags.flag(PAYEE, 1, keccak256("evidence"));
+        flagPayee(PAYEE, keccak256("evidence"));
         uint256 paidOut;
         for (uint256 i; i < 3; ++i) {
             uint256 payout = claims.settle(claims.file(policyId, pay(PAYEE, 500), 0));
@@ -442,7 +478,7 @@ contract ContractsTest is TestSupport {
     function testClaimCapPerTerm() external {
         uint256 policyId = fundAndBuy(14000);
         vault.setAllowed(PAYEE, true);
-        flags.flag(PAYEE, 1, keccak256("term-cap"));
+        flagPayee(PAYEE, keccak256("term-cap"));
         for (uint256 i; i < claims.MAX_CLAIMS_PER_TERM(); ++i) {
             if (i == 4) vm.warp(block.timestamp + 1 days);
             uint256 payout = claims.settle(claims.file(policyId, pay(PAYEE, 500), 0));
@@ -466,7 +502,7 @@ contract ContractsTest is TestSupport {
         require(token.approve(address(cover), cover.quote(certificate, 2000) * CENT));
         uint256 policyId = cover.buy(vault, certificate, 2000);
         vault.setAllowed(PAYEE, true);
-        flags.flag(PAYEE, 1, keccak256("breaker"));
+        flagPayee(PAYEE, keccak256("breaker"));
         uint256 firstPayout = claims.settle(claims.file(policyId, pay(PAYEE, 500), 0));
         assert(firstPayout == 4e6);
         assert(firstPayout > pool.dailyPayoutCap());

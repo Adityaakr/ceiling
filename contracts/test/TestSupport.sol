@@ -42,6 +42,7 @@ abstract contract TestSupport {
     address internal constant PAYEE = address(0x5246);
     address internal constant TREASURY = address(0x6378);
     address internal constant GUARDIAN = address(0x6a11);
+    address internal constant FLAGGER_B = address(0xF1A6);
 
     Token internal token;
     IProcessor internal processor;
@@ -63,9 +64,10 @@ abstract contract TestSupport {
         factory = new VaultFactory(pool);
         registry = new CertificateRegistry(processor, address(this), 0);
         cover = new CoverDesk(registry, factory, pool, TREASURY, price);
-        address[] memory flaggers = new address[](1);
+        address[] memory flaggers = new address[](2);
         flaggers[0] = address(this);
-        flags = new FlagRegistry(flaggers);
+        flaggers[1] = FLAGGER_B;
+        flags = new FlagRegistry(address(this), flaggers);
         claims = new ClaimsDesk(cover, flags, claim);
         pool.configure(address(cover), address(claims));
         vault = factory.create(address(this), AGENT, processor, policy);
@@ -85,6 +87,12 @@ abstract contract TestSupport {
             }),
             ""
         );
+    }
+
+    function flagPayee(address who, bytes32 evidence) internal {
+        flags.flag(who, 1, evidence);
+        vm.prank(FLAGGER_B);
+        flags.flag(who, 1, evidence);
     }
 
     function pay(address payee, uint256 cents) internal returns (uint256) {

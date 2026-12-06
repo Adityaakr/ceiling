@@ -55,6 +55,7 @@ contract Deploy is LocalScript {
         address treasury;
         address prover;
         address flagger;
+        address flagger2;
         uint256 bounty;
     }
 
@@ -67,6 +68,7 @@ contract Deploy is LocalScript {
             treasury: vm.envAddress("CEILING_TREASURY"),
             prover: vm.envAddress("CEILING_PROVER"),
             flagger: vm.envAddress("CEILING_FLAGGER"),
+            flagger2: vm.envAddress("CEILING_FLAGGER_2"),
             bounty: vm.envOr("CEILING_CERT_BOND", uint256(0))
         });
         checkShape(settings.processor, settings.pricingChip, 22, 16);
@@ -84,7 +86,8 @@ contract Deploy is LocalScript {
                     && claims.cover() == cover && cover.registry().processor() == settings.processor
                     && cover.registry().prover() == settings.prover && cover.registry().bounty() == settings.bounty
                     && cover.treasury() == settings.treasury && cover.pricingChip() == settings.pricingChip
-                    && claims.claimsChip() == settings.claimsChip && claims.flags().flaggers(settings.flagger),
+                    && claims.claimsChip() == settings.claimsChip && claims.flags().flaggers(settings.flagger)
+                    && claims.flags().flaggers(settings.flagger2) && claims.flags().owner() == deployer,
                 "Existing deployment configuration differs"
             );
             return (pool, cover, claims);
@@ -94,9 +97,10 @@ contract Deploy is LocalScript {
         VaultFactory factory = new VaultFactory(pool);
         CertificateRegistry registry = new CertificateRegistry(settings.processor, settings.prover, settings.bounty);
         cover = new CoverDesk(registry, factory, pool, settings.treasury, settings.pricingChip);
-        address[] memory flaggers = new address[](1);
+        address[] memory flaggers = new address[](2);
         flaggers[0] = settings.flagger;
-        FlagRegistry flags = new FlagRegistry(flaggers);
+        flaggers[1] = settings.flagger2;
+        FlagRegistry flags = new FlagRegistry(deployer, flaggers);
         claims = new ClaimsDesk(cover, flags, settings.claimsChip);
         pool.configure(address(cover), address(claims));
         vm.stopBroadcast();
