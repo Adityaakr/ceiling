@@ -56,6 +56,9 @@ contract Deploy is LocalScript {
         address prover;
         address flagger;
         address flagger2;
+        address reviewerA;
+        address reviewerB;
+        address reviewerC;
         uint256 bounty;
     }
 
@@ -69,6 +72,9 @@ contract Deploy is LocalScript {
             prover: vm.envAddress("CEILING_PROVER"),
             flagger: vm.envAddress("CEILING_FLAGGER"),
             flagger2: vm.envAddress("CEILING_FLAGGER_2"),
+            reviewerA: vm.envAddress("CEILING_REVIEWER_A"),
+            reviewerB: vm.envAddress("CEILING_REVIEWER_B"),
+            reviewerC: vm.envAddress("CEILING_REVIEWER_C"),
             bounty: vm.envOr("CEILING_CERT_BOND", uint256(0))
         });
         checkShape(settings.processor, settings.pricingChip, 22, 16);
@@ -87,7 +93,9 @@ contract Deploy is LocalScript {
                     && cover.registry().prover() == settings.prover && cover.registry().bounty() == settings.bounty
                     && cover.treasury() == settings.treasury && cover.pricingChip() == settings.pricingChip
                     && claims.claimsChip() == settings.claimsChip && claims.flags().flaggers(settings.flagger)
-                    && claims.flags().flaggers(settings.flagger2) && claims.flags().owner() == deployer,
+                    && claims.flags().flaggers(settings.flagger2) && claims.flags().owner() == deployer
+                    && claims.reviewerA() == settings.reviewerA && claims.reviewerB() == settings.reviewerB
+                    && claims.reviewerC() == settings.reviewerC,
                 "Existing deployment configuration differs"
             );
             return (pool, cover, claims);
@@ -101,7 +109,9 @@ contract Deploy is LocalScript {
         flaggers[0] = settings.flagger;
         flaggers[1] = settings.flagger2;
         FlagRegistry flags = new FlagRegistry(deployer, flaggers);
-        claims = new ClaimsDesk(cover, flags, settings.claimsChip);
+        claims = new ClaimsDesk(
+            cover, flags, settings.claimsChip, settings.reviewerA, settings.reviewerB, settings.reviewerC
+        );
         pool.configure(address(cover), address(claims));
         vm.stopBroadcast();
     }

@@ -41,7 +41,7 @@ config.selectors = Object.fromEntries(Object.entries(signatures).map(([key, sign
 config.events = {
   vault: id("VaultCreated(address,address,address,uint256)"),
   policy: id("Bought(uint256,address,bytes32,uint32,uint256)"),
-  claim: id("Filed(uint256,uint256,uint256)"),
+  claim: id("Filed(uint256,uint256,uint256,bytes32)"),
 };
 
 const source = await readFile(new URL("index.html", import.meta.url), "utf8");

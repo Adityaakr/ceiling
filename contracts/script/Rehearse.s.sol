@@ -58,11 +58,15 @@ contract Rehearse is LocalScript {
         (address owner, uint256 ownerKey) = actor("OWNER");
         bytes32 evidence = vm.envBytes32("CEILING_DEMO_EVIDENCE");
         broadcast(owner, ownerKey);
-        if (!claims.flags().confirmed(payee, owner)) claims.flags().flag(payee, 1, evidence);
+        if (!claims.flags().confirmed(payee, owner)) {
+            claims.flags().flag(payee, claims.flags().SOURCE_DESK(), evidence);
+        }
         vm.stopBroadcast();
         (address flagger2, uint256 flagger2Key) = actor("FLAGGER_2");
         broadcast(flagger2, flagger2Key);
-        if (!claims.flags().confirmed(payee, flagger2)) claims.flags().flag(payee, 1, evidence);
+        if (!claims.flags().confirmed(payee, flagger2)) {
+            claims.flags().flag(payee, claims.flags().SOURCE_DESK(), evidence);
+        }
         vm.stopBroadcast();
         require(claims.flags().flaggedAt(payee) != 0, "Flag not confirmed");
     }

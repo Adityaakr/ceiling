@@ -3,9 +3,11 @@ pragma solidity ^0.8.30;
 
 /// Listed flaggers confirm an address. A flag is visible to claims only after two confirmations.
 /// The recorded time is the first confirmation, not the one that crossed the threshold.
-/// Source codes are 0 GoPlus, 1 team, 2 OKX Onchain OS. The owner is expected to be a multisig;
-/// adding or removing a flagger waits out a timelock.
+/// The owner is expected to be a multisig; adding or removing a flagger waits out a timelock.
 contract FlagRegistry {
+    uint8 public constant SOURCE_GOPLUS = 1;
+    uint8 public constant SOURCE_OKX = 2;
+    uint8 public constant SOURCE_DESK = 3;
     struct Flag {
         uint64 firstAt;
         uint8 source;
@@ -46,7 +48,11 @@ contract FlagRegistry {
     }
 
     function flag(address who, uint8 source, bytes32 evidence) external {
-        require(flaggers[msg.sender] && who != address(0) && source <= 2 && evidence != bytes32(0), "Invalid flag");
+        require(
+            flaggers[msg.sender] && who != address(0) && source >= SOURCE_GOPLUS && source <= SOURCE_DESK
+                && evidence != bytes32(0),
+            "Invalid flag"
+        );
         require(!confirmed[who][msg.sender], "Already flagged");
         confirmed[who][msg.sender] = true;
         Flag storage item = flags[who];

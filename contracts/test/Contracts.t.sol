@@ -74,9 +74,15 @@ contract ModelChip is IProcessor {
         } else {
             uint256 loss = uint16(input);
             uint256 remaining = input >> 17 & 0xfffff;
-            if (input >> 37 & 7 == 7 && loss > 100) {
-                result = loss - 100;
-                if (result > remaining) result = remaining;
+            bool triggerB = input & (1 << 16) != 0;
+            uint256 facts = input >> 37;
+            bool eligible = (facts & 3) == 3 && (triggerB ? (facts & 120) == 120 : (facts & 4) != 0);
+            if (eligible) {
+                uint256 base = triggerB ? loss >> 1 : loss;
+                if (base > 100) {
+                    result = base - 100;
+                    if (result > remaining) result = remaining;
+                }
             }
         }
         return abi.encodePacked(uint8(result), uint8(result >> 8));
@@ -174,20 +180,21 @@ contract ContractsTest is TestSupport {
     function testFlagDeskNeedsTwoConfirmationsAndATimelock() external {
         uint256 policyId = fundAndBuy(14000);
         uint256 payId = pay(PAYEE, 500);
-        flags.flag(PAYEE, 0, keccak256("goplus"));
+        uint8 goplus = flags.SOURCE_GOPLUS();
+        flags.flag(PAYEE, goplus, keccak256("goplus"));
         assert(flags.flaggedAt(PAYEE) == 0);
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "Already flagged"));
-        flags.flag(PAYEE, 0, keccak256("goplus"));
+        flags.flag(PAYEE, goplus, keccak256("goplus"));
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "Invalid flag"));
-        vm.prank(FLAGGER_B);
-        flags.flag(PAYEE, 3, keccak256("goplus"));
+        flags.flag(PAYEE, 0, keccak256("goplus"));
         uint256 first = block.timestamp;
+        uint8 desk = flags.SOURCE_DESK();
         vm.warp(first + 2 days);
         vm.prank(FLAGGER_B);
-        flags.flag(PAYEE, 2, keccak256("later"));
+        flags.flag(PAYEE, desk, keccak256("later"));
         assert(flags.flaggedAt(PAYEE) == first);
         (uint64 recorded, uint8 source,,) = flags.flags(PAYEE);
-        assert(recorded == first && source == 0);
+        assert(recorded == first && source == goplus);
         claims.settle(claims.file(policyId, payId, 0));
 
         address added = address(0xBEEF);
@@ -205,6 +212,86 @@ contract ContractsTest is TestSupport {
         vm.warp(block.timestamp + 48 hours);
         flags.executeFlagger(added);
         assert(!flags.flaggers(added));
+    }
+
+    function testTriggerBPaysHalfAfterTwoReviews() external {
+        uint256 policyId = fundAndBuy(14000);
+        uint256 payId = pay(PAYEE, 500);
+        bytes32 commitment = keccak256("tap12-promise");
+        uint256 claimId = claims.file(policyId, payId, 1, commitment);
+        (,,,,,,, bytes32 stored) = claims.claims(claimId);
+        assert(stored == commitment);
+        (,,,, uint8 trigger,,,) = claims.claims(claimId);
+        assert(trigger == 1);
+        vm.prank(REVIEWER_A);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Review window closed"));
+        claims.review(claimId, true);
+        vm.warp(block.timestamp + 3 days);
+        vm.prank(PAYEE);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Reviewer required"));
+        claims.review(claimId, true);
+        vm.prank(REVIEWER_A);
+        claims.review(claimId, true);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "No payable loss"));
+        claims.settle(claimId);
+        vm.prank(REVIEWER_A);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Already reviewed"));
+        claims.review(claimId, true);
+        vm.prank(REVIEWER_B);
+        claims.review(claimId, true);
+        uint256 payout = claims.settle(claimId);
+        assert(payout == 150 * CENT && payout <= 14000 * CENT);
+        assert(pool.locked() <= pool.totalAssets() && claims.settledInTerm(policyId) == 1);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Claim already paid or expired"));
+        claims.settle(claimId);
+    }
+
+    function testTriggerBExcludesAllowlistLateFilingAndRefunds() external {
+        uint256 policyId = fundAndBuy(14000);
+        vault.setAllowed(PAYEE, true);
+        uint256 allowedPay = pay(PAYEE, 500);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Allowlisted payee excluded"));
+        claims.file(policyId, allowedPay, 1);
+        vault.setAllowed(PAYEE, false);
+        vm.warp(block.timestamp + 1 days);
+        uint256 payId = pay(PAYEE, 500);
+        vm.warp(block.timestamp + 1 days + 1);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Filing window closed"));
+        claims.file(policyId, payId, 1);
+        vm.warp(block.timestamp + 1 days);
+        uint256 refundedPay = pay(PAYEE, 500);
+        uint256 claimId = claims.file(policyId, refundedPay, 1, bytes32(0));
+        vm.prank(PAYEE);
+        require(token.approve(address(vault), 5e6));
+        vm.prank(PAYEE);
+        vault.refund(refundedPay, 5e6);
+        vm.warp(block.timestamp + 3 days);
+        vm.prank(REVIEWER_A);
+        claims.review(claimId, true);
+        vm.prank(REVIEWER_B);
+        claims.review(claimId, true);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "No payable loss"));
+        claims.settle(claimId);
+        assert(pool.locked() == 14000 * CENT);
+    }
+
+    function testReviewClosesSeventyTwoHoursAfterTheRefundWindow() external {
+        uint256 policyId = fundAndBuy(14000);
+        uint256 payId = pay(PAYEE, 500);
+        uint256 claimId = claims.file(policyId, payId, 1);
+        uint256 opens = block.timestamp + 3 days;
+        vm.warp(opens + claims.REVIEW_WINDOW());
+        vm.prank(REVIEWER_A);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Review window closed"));
+        claims.review(claimId, true);
+        vm.warp(opens + claims.REVIEW_WINDOW() - 1);
+        vm.prank(REVIEWER_A);
+        claims.review(claimId, false);
+        vm.prank(REVIEWER_C);
+        claims.review(claimId, false);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "No payable loss"));
+        claims.settle(claimId);
+        assert(claims.settledInTerm(policyId) == 0);
     }
 
     function testPricingChipTimelockDoesNotRepriceLiveCover() external {

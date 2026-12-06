@@ -43,6 +43,9 @@ abstract contract TestSupport {
     address internal constant TREASURY = address(0x6378);
     address internal constant GUARDIAN = address(0x6a11);
     address internal constant FLAGGER_B = address(0xF1A6);
+    address internal constant REVIEWER_A = address(0xA11);
+    address internal constant REVIEWER_B = address(0xA12);
+    address internal constant REVIEWER_C = address(0xA13);
 
     Token internal token;
     IProcessor internal processor;
@@ -68,7 +71,7 @@ abstract contract TestSupport {
         flaggers[0] = address(this);
         flaggers[1] = FLAGGER_B;
         flags = new FlagRegistry(address(this), flaggers);
-        claims = new ClaimsDesk(cover, flags, claim);
+        claims = new ClaimsDesk(cover, flags, claim, REVIEWER_A, REVIEWER_B, REVIEWER_C);
         pool.configure(address(cover), address(claims));
         vault = factory.create(address(this), AGENT, processor, policy);
     }
