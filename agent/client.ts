@@ -64,6 +64,14 @@ export interface SendOptions {
   confirm?: string;
 }
 
+export interface BuyOptions extends SendOptions {
+  /**
+   * Highest premium, in cents, the caller will pay.
+   * Enforced in this client. Not passed to CoverDesk.buy until PR #4's ABI is final.
+   */
+  maxPremiumCents?: number;
+}
+
 export interface PayResult {
   simulated: true;
   sent: boolean;
@@ -92,6 +100,8 @@ export interface BuyResult {
   sent: boolean;
   policyId?: bigint;
   quote: CoverQuote;
+  /** Set when the caller passed one. Held locally until CoverDesk.buy accepts it. */
+  maxPremiumCents?: number;
   approvalNeeded: boolean;
   dryRunHash: string;
   transactionHash?: string;
@@ -200,6 +210,7 @@ export function loadConfig(path: string): CeilingConfig {
   if (rpc.protocol !== "http:" && rpc.protocol !== "https:") throw new Error("Config rpc must be an HTTP URL");
   const chainId = asInt(raw.chainId, "chainId");
   if (chainId < 1) throw new Error("Invalid config field: chainId");
+  assertMainnetRpc(chainId, rpc.toString());
   const addresses = Object.fromEntries(ADDRESS_FIELDS.map(field => [field, asAddress(raw[field], field)]));
   const certId = asBytes32(raw.certId, "certId");
   const config: CeilingConfig = {
@@ -234,6 +245,28 @@ export function agentAddress(): string {
 
 export function toJson(value: unknown): unknown {
   return JSON.parse(JSON.stringify(value, (_key, item) => typeof item === "bigint" ? item.toString() : item));
+}
+
+/**
+ * Chain 196 is mainnet unless the RPC is loopback HTTP for an Anvil fork.
+ * Any other chain 196 URL must be https. Other chain ids are unchanged.
+ */
+export function assertMainnetRpc(chainId: number, rpc: string): void {
+  if (chainId !== 196) return;
+  const url = new URL(rpc);
+  if (url.protocol === "http:" && url.hostname === "127.0.0.1") return;
+  if (url.protocol !== "https:") {
+    throw new Error("Mainnet RPC must use https. Loopback http is only for an Anvil fork.");
+  }
+}
+
+/** Local slippage check. The contract call does not receive this value yet. */
+export function assertPremiumAtMost(premiumCents: number, maxPremiumCents: number | undefined): void {
+  if (maxPremiumCents === undefined) return;
+  if (!Number.isSafeInteger(maxPremiumCents) || maxPremiumCents < 0) {
+    throw new RangeError("maxPremiumCents must be a whole number of cents");
+  }
+  if (premiumCents > maxPremiumCents) throw new Error("Premium exceeds maxPremiumCents");
 }
 
 /**
@@ -306,6 +339,7 @@ export class Ceiling {
   }
 
   static async connect(config: CeilingConfig): Promise<Ceiling> {
+    assertMainnetRpc(config.chainId, config.rpc);
     const provider = new JsonRpcProvider(config.rpc, config.chainId, { staticNetwork: true, cacheTimeout: -1 });
     try {
       const network = await provider.getNetwork();
@@ -399,8 +433,9 @@ export class Ceiling {
     };
   }
 
-  async buyCover(limitCents: number, options?: SendOptions): Promise<BuyResult> {
+  async buyCover(limitCents: number, options?: BuyOptions): Promise<BuyResult> {
     const quote = await this.quoteCover(limitCents);
+    assertPremiumAtMost(quote.premiumCents, options?.maxPremiumCents);
     const block = await this.block();
     const agent = getAddress(String(await call(this.vaultContract, "agent", [], block.number)));
     const [balance, allowance, free] = await Promise.all([
@@ -427,10 +462,11 @@ export class Ceiling {
     }
     const dryRunHash = actionHash([
       "ceiling-buy/1", this.chainId, this.config.cover, this.config.vault,
-      this.config.certId, limitCents, quote.premiumCents,
+      this.config.certId, limitCents, quote.premiumCents, options?.maxPremiumCents ?? "",
     ]);
+    const held = { maxPremiumCents: options?.maxPremiumCents };
     if (!options?.send) {
-      return { simulated: true, sent: false, policyId, quote, approvalNeeded, dryRunHash };
+      return { simulated: true, sent: false, policyId, quote, approvalNeeded, dryRunHash, ...held };
     }
     const signer = agentWallet().connect(this.provider);
     await this.guardSend(options, dryRunHash);
@@ -444,6 +480,11 @@ export class Ceiling {
       const approvalReceipt = await approval.wait();
       if (!approvalReceipt || approvalReceipt.status !== 1) throw new Error("USDT0 approval failed");
     }
+    // TODO(PR #4): CoverDesk.buy here is buy(vault, certId, limit). The final ABI is
+    // buy(address,bytes32,uint32,uint256), selector 0xe83fd198, with maxPremium in
+    // USDT0 base units. A higher premium reverts with "Premium too high".
+    // maxPremiumCents is enforced above and returned on the result. Do not pass
+    // it into this call until that ABI is deployed at config.cover.
     const buy = await this.coverContract.connect(signer).getFunction("buy")
       .send(this.config.vault, this.config.certId, limitCents);
     const receipt = await buy.wait();
@@ -461,6 +502,7 @@ export class Ceiling {
       approvalNeeded,
       dryRunHash,
       transactionHash: receipt.hash,
+      ...held,
     };
   }
 

@@ -35,7 +35,9 @@ The caller passes a JSON file. The client does not fill in an RPC, a chain id, o
 }
 ```
 
-`localLimitCents` is for the MCP tool (a later change). Amounts above it need `confirm: true` there. The client itself does not apply that limit.
+A chain 196 RPC must be `https`, except `http://127.0.0.1` for a local Anvil fork. `localLimitCents` is read by the MCP server. This client does not apply it.
+
+`buyCover(limitCents, { maxPremiumCents })` refuses a quote above that many cents. The value is not sent to `CoverDesk.buy` until PR #4's ABI (`buy(address,bytes32,uint32,uint256)`) is the deployed one. Until then the check is local only.
 
 ## Calls
 
@@ -44,7 +46,7 @@ The caller passes a JSON file. The client does not fill in an RPC, a chain id, o
 | `ceiling.vault.pay(payee, amountCents, memo)` | Simulates `Vault.pay`. Returns `Paid`, `Held`, or `Refused`, plus the packed chip inputs. |
 | `ceiling.status()` | Balance, today's counters, pool, and policies on this vault. |
 | `ceiling.quoteCover(limitCents)` | Weekly premium in cents from the pricing chip. |
-| `ceiling.buyCover(limitCents)` | Simulates a cover purchase paid by the agent key. A send also approves USDT0 when the allowance is short. |
+| `ceiling.buyCover(limitCents, options?)` | Simulates a cover purchase paid by the agent key. `maxPremiumCents` is held locally and is not a contract argument yet. A send also approves USDT0 when the allowance is short. |
 | `ceiling.readCertificate()` | On-chain certificate for `certId`. |
 | `ceiling.listPayments()` | Every vault payment, oldest first. |
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
@@ -7,7 +7,9 @@ import { Wallet, getAddress } from "ethers";
 import { packPolicy } from "../chips/index.js";
 import {
   agentAddress,
+  assertMainnetRpc,
   assertMayBroadcast,
+  assertPremiumAtMost,
   loadConfig,
   toJson,
 } from "./client.js";
@@ -81,6 +83,14 @@ test("loadConfig requires the caller to supply the RPC and deployments", () => {
     assert.equal(config.vault, address(9));
     assert.equal(config.localLimitCents, 25);
     assert.equal(JSON.stringify(toJson(config)).includes("779Ded0c9e1022225f8E0630b35a9b54bE713736"), false);
+    const mainnet = join(dir, "mainnet.json");
+    writeFileSync(mainnet, JSON.stringify({ ...JSON.parse(readFileSync(full, "utf8")), rpc: "http://rpc.example" }));
+    assert.throws(() => loadConfig(mainnet), /Mainnet RPC must use https/);
+    const https = join(dir, "https.json");
+    writeFileSync(https, JSON.stringify({ ...JSON.parse(readFileSync(full, "utf8")), rpc: "https://rpc.example" }));
+    assert.equal(loadConfig(https).rpc, "https://rpc.example/");
+    assert.doesNotThrow(() => assertMainnetRpc(1, "http://rpc.example"));
+    assert.throws(() => assertMainnetRpc(196, "http://localhost:8545"), /https/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -127,6 +137,13 @@ test("agent key errors do not include the environment value", () => {
     assert.match(error.message, /not a valid private key/);
     return true;
   });
+});
+
+test("maxPremium is a local ceiling and is not required", () => {
+  assert.doesNotThrow(() => assertPremiumAtMost(50, undefined));
+  assert.doesNotThrow(() => assertPremiumAtMost(50, 50));
+  assert.throws(() => assertPremiumAtMost(51, 50), /Premium exceeds maxPremiumCents/);
+  assert.throws(() => assertPremiumAtMost(1, -1), /maxPremiumCents/);
 });
 
 test("toJson renders bigints as decimal strings", () => {
