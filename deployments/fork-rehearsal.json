@@ -1,0 +1,184 @@
+{
+  "chainId": 196,
+  "fork": true,
+  "forkUrl": "https://rpc.xlayer.tech",
+  "forkBlock": 77763195,
+  "forkBlockHash": "0x1c4f957c1d872a96b0d1fdb64d6c4f9f620a80ddbf73d3b57383281499059069",
+  "anvilRpc": "http://127.0.0.1:18547",
+  "token": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+  "bem": "0x60e62Efa9405d6873C5deaBD4E6CC91c25363952",
+  "processor": "0x776D3B3dF2567cA631f3c48b22442B5d608775F0",
+  "pricingChip": "1",
+  "claimsChip": "2",
+  "policyChip": "3",
+  "factory": "0x8cDbD76bB6Cf0293e07deEEEd460cf579873aF44",
+  "implementation": "0x224E7340f3DE8719F2058cb5aa69095EB63b6E1a",
+  "registry": "0xE7C2a73131dd48D8AC46dCD7Ab80C8cbeE5b410A",
+  "cover": "0x6cffa31dd31cF649fb24AC7cEfE87579324bD89c",
+  "claims": "0x4F41b941940005aE25D5ecB0F01BaDbc7065E2dD",
+  "pool": "0x13D69Cf7d6CE4218F646B759Dcf334D82c023d8e",
+  "flags": "0x0124189Fc71496f8660dB5189F296055ED757632",
+  "vault": "0xf01f3cDf0521ED079F6478f0a20758DEf99961c4",
+  "actors": {
+    "deployer": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+    "owner": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+    "agent": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+    "prover": "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
+    "flagger": "0x14dC79964da2C08b23698B3D3cc7Ca32193d9955",
+    "treasury": "0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f",
+    "payee": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720"
+  },
+  "certificate": {
+    "id": "0x3b71bc16d585468cc0d3c601c183c5cc6592fad3a15bc5039f5d052238708bb3",
+    "jsonHash": "0xeb1d53bb882b8083069b547e01317e10f1774a2bc07ed4db38fb39eddce58ff7",
+    "file": "deployments/fork-rehearsal-cert.json",
+    "block": 77763209,
+    "registration": "cast"
+  },
+  "policyId": 1,
+  "payments": [
+    {
+      "payId": 1,
+      "amount": "5010000",
+      "outcome": "Refused"
+    },
+    {
+      "payId": 2,
+      "amount": "12000000",
+      "outcome": "Held"
+    },
+    {
+      "payId": 3,
+      "amount": "5000000",
+      "outcome": "Paid",
+      "payee": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720"
+    }
+  ],
+  "claimId": 1,
+  "payoutBaseUnits": "4000000",
+  "quoteCents": 109,
+  "checks": {
+    "payeeBalance": "5000000",
+    "vaultBalance": "19000000",
+    "treasuryBalance": "163500",
+    "poolAssets": "196926500",
+    "poolLocked": "136000000",
+    "claimsPaid": "4000000"
+  },
+  "transactions": [
+    {
+      "label": "bem-approve-factory",
+      "hash": "0x7aee4c100e74fcc3242ce01645a83aa17a7bf9423ff02487c588903df6e95be5"
+    },
+    {
+      "label": "createCPU",
+      "hash": "0x0b047a5f878d784a1db4e5415bb7e03a8b46efbb2588ced7191d6d157268e8a2"
+    },
+    {
+      "label": "bem-approve-transistors",
+      "hash": "0xc9900dae6ae3c8862bab3efe380f2d5915c76aac57a991280b3d15a736d050ca"
+    },
+    {
+      "label": "mint-nand",
+      "hash": "0x82b5153a1d2321f91e4625e31cf2581aaf9e77576792067e13742e16929f9c59"
+    },
+    {
+      "label": "tapeout-pricing",
+      "hash": "0xfe96d2091639489584fc292494e241aa1fb011aba81248aa80d579ab80303394"
+    },
+    {
+      "label": "tapeout-claims",
+      "hash": "0xd37c6d7bf47abd56a775991df6c5058fd83eb538cc627cca41a0b9868b282360"
+    },
+    {
+      "label": "tapeout-policy",
+      "hash": "0x3375f60d6618fa06a096c5b1f2db0b6fa24beceaf68db527a303da5607a62395"
+    },
+    {
+      "label": "deploy-CoverPool",
+      "hash": "0x6d1b9dab2f6f898d194f32009877b24b472030a9380c0382c24c4ff2e2f79a25"
+    },
+    {
+      "label": "deploy-VaultFactory",
+      "hash": "0xb89b33b26f13107f66a2f3ca8341d83e9d14b22c3d7a62946cb8e274d2d24655"
+    },
+    {
+      "label": "deploy-CertificateRegistry",
+      "hash": "0xe719b202cd9d6f2071ecdbdef5071e8896f7164f3c756ecf8c825c43151f703c"
+    },
+    {
+      "label": "deploy-CoverDesk",
+      "hash": "0x802ce482b22a969669c0bb4b783f398071438970af8a06f20a175c62f16449ee"
+    },
+    {
+      "label": "deploy-FlagRegistry",
+      "hash": "0xa7461b27b4d397819d290de6236270521bc85aa8eb3e74e7feb91acac70d1593"
+    },
+    {
+      "label": "deploy-ClaimsDesk",
+      "hash": "0xde41bcab3e723dd4756dd9620272e0a776f2559a7d1566ee772bbfc9eb8408ed"
+    },
+    {
+      "label": "deploy-configure",
+      "hash": "0xfaff4d21c941b78669ae6921154be77531348b84e2cceea665de6dcac616feba"
+    },
+    {
+      "label": "register-certificate",
+      "hash": "0x112056a431f52e4a77cfe2cac9b9cd7625dd1272b272986dcb2273adecb0c6ba"
+    },
+    {
+      "label": "approve-pool",
+      "hash": "0x293aed3f65035471b8911b4b1e2e250c44e20f2c54033ae3e53a6c08f49866e7"
+    },
+    {
+      "label": "deposit-pool",
+      "hash": "0xe22e0de2e9e9a5895dda371974bf4474d01c24ce8bc5ca35e4ed762b6e001059"
+    },
+    {
+      "label": "create-vault",
+      "hash": "0xac8b572bc5de1afac8e34891c37e4afd0928f33670bd68d09c27755a1e594713"
+    },
+    {
+      "label": "fund-vault",
+      "hash": "0x09cf6ef91c2d33fefe2ecffc5e9d4b764c713e70dd2ed66285b005755485b302"
+    },
+    {
+      "label": "approve-premium",
+      "hash": "0x46f0d20537f9c55990ff1ed4d18f17b60238278074dfd75223af6039b2f58fff"
+    },
+    {
+      "label": "buy-cover",
+      "hash": "0x69a4e3f8019d707bb8e368a60ebe59dfe395b38f75bdc6e30b4f4ed169beb7af"
+    },
+    {
+      "label": "pay-over-cap",
+      "hash": "0xe4097de8549c8c2a38ae4359ed488acacd71eceb3af64c74d202b03ce8b47e48"
+    },
+    {
+      "label": "pay-over-hold",
+      "hash": "0x265febce79f5c0f910d14567ae5cc354487f3dd288f4f19e53e12c9987030bd9"
+    },
+    {
+      "label": "pay-flagged-payee",
+      "hash": "0xc1754be41ffeb1561c5a151e37eb5d236b33bb9bc83f2f0e56ed82602e00466b"
+    },
+    {
+      "label": "flag-payee",
+      "hash": "0x0eb2398c62bb41ffeed2fb712bb5818bcfdb7ac70596efbb4caedd21b222d70c"
+    },
+    {
+      "label": "file-claim",
+      "hash": "0x25316d0f8c8a83380027aa4f8914380e15c8a1dae5646bd7c3b10990282ff1cf"
+    },
+    {
+      "label": "settle-claim",
+      "hash": "0x24ed4dc39c1c2eb63a158eb646bd48012de745abd34f14ab7dd909712f562533"
+    }
+  ],
+  "notes": [
+    "TODO(CE-02): ceiling register is not on this branch. CertificateRegistry.register was sent with cast from the prover. Switch to: ceiling register --cert deployments/fork-rehearsal-cert.json --registry 0xE7C2a73131dd48D8AC46dCD7Ab80C8cbeE5b410A --rpc http://127.0.0.1:18547 --broadcast",
+    "CE-03 is not on this branch. CoverPool has no payout breaker and ClaimsDesk has no per-term claim cap. This run settled one in-limit Trigger A claim and did not stub that payout.",
+    "Funding used anvil_setBalance for OKB and anvil_setStorageAt for BEM and USDT0. Those writes are not transactions.",
+    "Eval samples per chip: 32."
+  ]
+}
