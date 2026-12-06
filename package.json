@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test chips/*.test.ts prover/*.test.ts",
+    "test": "tsx --test chips/*.test.ts prover/*.test.ts api/x402/test/*.test.ts",
     "ceiling": "tsx prover/cli.ts",
+    "x402": "tsx api/x402/src/main.ts",
     "typecheck": "tsc --noEmit",
     "tapeout": "tsx chips/tapeout.ts"
   },
