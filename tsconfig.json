@@ -2,9 +2,10 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "strict": true,
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["chips/**/*.ts", "prover/**/*.ts"]
+  "include": ["chips/**/*.ts", "prover/**/*.ts", "app/**/*.ts"]
 }
