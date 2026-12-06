@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deployment.schema.json",
+  "title": "Ceiling deployment record",
+  "description": "Placeholder schema for a Ceiling deployment record. No deployment record is committed yet. A record must not contain private keys, mnemonics, or signed transactions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["chainId", "token", "processor", "factory", "registry", "cover", "claims", "pool"],
+  "properties": {
+    "chainId": {
+      "type": "integer",
+      "const": 196,
+      "description": "X Layer chain ID. Anvil fork rehearsals use the same chain ID."
+    },
+    "fork": {
+      "type": "boolean",
+      "description": "True when this record describes a local Anvil fork rehearsal."
+    },
+    "readRpc": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional public HTTPS RPC, or a loopback HTTP URL for a rehearsal build."
+    },
+    "token": {"$ref": "#/$defs/address", "description": "USDT0 token."},
+    "processor": {"$ref": "#/$defs/address", "description": "TapeOut processor."},
+    "factory": {"$ref": "#/$defs/address", "description": "VaultFactory."},
+    "registry": {"$ref": "#/$defs/address", "description": "CertificateRegistry."},
+    "cover": {"$ref": "#/$defs/address", "description": "CoverDesk."},
+    "claims": {"$ref": "#/$defs/address", "description": "ClaimsDesk."},
+    "pool": {"$ref": "#/$defs/address", "description": "CoverPool."},
+    "flags": {"$ref": "#/$defs/address", "description": "FlagRegistry."},
+    "treasury": {"$ref": "#/$defs/address"},
+    "prover": {"$ref": "#/$defs/address"},
+    "flagger": {"$ref": "#/$defs/address"},
+    "pricingChip": {"$ref": "#/$defs/circuitId"},
+    "claimsChip": {"$ref": "#/$defs/circuitId"},
+    "policyChip": {"$ref": "#/$defs/circuitId"},
+    "vaultCodehash": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{64}$",
+      "description": "Vault implementation code hash passed to the prover."
+    }
+  },
+  "$defs": {
+    "address": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$"
+    },
+    "circuitId": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "TapeOut circuit ID as a decimal string."
+    }
+  }
+}

@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Node and Foundry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test chips and prover
+        run: npm test
+
+      - name: Install Foundry v1.10.1
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+          cache: false
+
+      - name: Build contracts
+        run: forge build --root contracts
+
+      - name: Test contracts
+        run: forge test --root contracts --no-match-contract XLayerForkTest
+
+  xlayer-fork:
+    name: X Layer fork tests
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Foundry v1.10.1
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+          cache: false
+
+      - name: Run XLayerForkTest
+        run: |
+          set -euo pipefail
+          for chip in policy pricing claims; do
+            npm run ceiling -- compile "$chip" --out "/tmp/ceiling-$chip.json"
+          done
+          export CEILING_POLICY_HEX="$(jq -r .netlist /tmp/ceiling-policy.json)"
+          export CEILING_PRICING_HEX="$(jq -r .netlist /tmp/ceiling-pricing.json)"
+          export CEILING_CLAIMS_HEX="$(jq -r .netlist /tmp/ceiling-claims.json)"
+          for hex in "$CEILING_POLICY_HEX" "$CEILING_PRICING_HEX" "$CEILING_CLAIMS_HEX"; do
+            [[ "$hex" == 0x* ]] || { echo "Compiled netlist is missing" >&2; exit 1; }
+          done
+          forge test --root contracts --match-contract XLayerForkTest \
+            --fork-url https://rpc.xlayer.tech --fork-block-number 77763195
+
+  full-product-e2e:
+    name: Full-product Anvil fork
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Foundry v1.10.1
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+          cache: false
+
+      - name: Run the full-product fork e2e
+        run: scripts/e2e.sh
+
+      - name: Upload the e2e report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          if-no-files-found: warn
+          path: |
+            deployments/e2e-report.json
+            deployments/e2e-cert.json

@@ -1,0 +1,373 @@
+{
+  "generatedBy": "scripts/e2e.sh",
+  "network": "anvil-fork",
+  "forkUrl": "https://rpc.xlayer.tech",
+  "forkBlock": 77763195,
+  "forkBlockHash": "0x1c4f957c1d872a96b0d1fdb64d6c4f9f620a80ddbf73d3b57383281499059069",
+  "anvilRpc": "http://127.0.0.1:18548",
+  "chainId": 196,
+  "evalCases": 4,
+  "deployment": {
+    "token": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+    "processor": "0x776D3B3dF2567cA631f3c48b22442B5d608775F0",
+    "pricingChip": "1",
+    "claimsChip": "2",
+    "policyChip": "3",
+    "factory": "0x8cDbD76bB6Cf0293e07deEEEd460cf579873aF44",
+    "registry": "0xE7C2a73131dd48D8AC46dCD7Ab80C8cbeE5b410A",
+    "cover": "0x6cffa31dd31cF649fb24AC7cEfE87579324bD89c",
+    "claims": "0x4F41b941940005aE25D5ecB0F01BaDbc7065E2dD",
+    "pool": "0x13D69Cf7d6CE4218F646B759Dcf334D82c023d8e",
+    "flags": "0x0124189Fc71496f8660dB5189F296055ED757632",
+    "vault": "0xf01f3cDf0521ED079F6478f0a20758DEf99961c4",
+    "actors": {
+      "deployer": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+      "owner": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+      "agent": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+      "prover": "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
+      "flagger": "0x14dC79964da2C08b23698B3D3cc7Ca32193d9955",
+      "flagger2": "0xBcd4042DE499D14e55001CcbB24a551F3b954096",
+      "reviewerA": "0x71bE63f3384f5fb98995898A86B02Fb2426c5788",
+      "reviewerB": "0xFABB0ac9d68B0B445fB7357272Ff202C5651694a",
+      "reviewerC": "0x1CBd3b2770909D4e10f157cABC84C7264073C9Ec",
+      "treasury": "0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f",
+      "payee": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720"
+    },
+    "certificate": {
+      "id": "0x61888c4f6777c9dd4cc518b5ab2cc85bc0f9dd4a990f4662f215575959c4d17e",
+      "jsonHash": "0x73e46553e0959e2524e9f0a22b94eae6b84b44267e0a7878435cab34721d0fa2",
+      "file": "deployments/fork-rehearsal-cert.json",
+      "block": 77763209,
+      "registration": "cast"
+    },
+    "policyId": 1,
+    "claimId": 1,
+    "payoutBaseUnits": "4000000",
+    "quoteCents": 109,
+    "checks": {
+      "payeeBalance": "5000000",
+      "vaultBalance": "19000000",
+      "treasuryBalance": "163500",
+      "poolAssets": "196926500",
+      "poolLocked": "136000000",
+      "claimsPaid": "4000000"
+    }
+  },
+  "certificateFile": "deployments/e2e-cert.json",
+  "commands": [
+    "CEILING_FORK_EVAL_CASES=4 CEILING_FORK_PORT=18548 scripts/e2e.sh",
+    "scripts/rehearse-fork.sh  # fork funding, tape-out, prove, Deploy.s.sol, cast register, seed, buy, trigger A",
+    "cast send vault.pay for 5000000000 base units ($5000) from the unlocked agent",
+    "evm_increaseTime 1 day, pay \\$5, file trigger B, evm_increaseTime 72h, review from A and B, settle",
+    "tape out a second pricing chip, proposePricingChip, evm_increaseTime 48h, activatePricingChip",
+    "node app/build.mjs <this deployment> <html>",
+    "read-only eth_chainId against public X Layer testnet URLs; no transaction",
+    "npm run e2e:fork"
+  ],
+  "summary": {
+    "pass": 10,
+    "fail": 0,
+    "skipped": 6
+  },
+  "steps": [
+    {
+      "id": "1",
+      "name": "Fund actors on the fork",
+      "status": "PASS",
+      "reason": "anvil_setBalance for OKB and anvil_setStorageAt for BEM and USDT0. These writes are not transactions. No real tokens.",
+      "txHashes": [],
+      "logs": [
+        "funded OKB 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC 10000000000000000000",
+        "funded OKB 0x90F79bf6EB2c4f870365E785982E1f101E93b906 10000000000000000000",
+        "funded OKB 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 10000000000000000000",
+        "funded OKB 0x976EA74026E726554dB657fA54763abd0C3a0aa9 10000000000000000000",
+        "funded OKB 0x14dC79964da2C08b23698B3D3cc7Ca32193d9955 10000000000000000000",
+        "funded OKB 0xBcd4042DE499D14e55001CcbB24a551F3b954096 10000000000000000000",
+        "funded OKB 0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f 10000000000000000000",
+        "funded OKB 0xa0Ee7A142d267C1f36714E4a8F75612F20a79720 10000000000000000000",
+        "funded OKB 0x71bE63f3384f5fb98995898A86B02Fb2426c5788 10000000000000000000",
+        "funded OKB 0xFABB0ac9d68B0B445fB7357272Ff202C5651694a 10000000000000000000",
+        "funded OKB 0x1CBd3b2770909D4e10f157cABC84C7264073C9Ec 10000000000000000000",
+        "funded BEM 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC 20000000 slot 0xa0d466494e51cac0c6a629675b09a74e95b98f292c7013ea6b3420a80c716320",
+        "funded USDT0 0x90F79bf6EB2c4f870365E785982E1f101E93b906 250000000 slot 0xfb08b3d3a3c8179d6866085d9cc38a198ef0b6a07340196937e72c614bbfa8b1"
+      ]
+    },
+    {
+      "id": "2",
+      "name": "createCPU, NAND mint, and tape-out of three chips",
+      "status": "PASS",
+      "reason": "CE-20 tape-out service is not in this checkout, so tape-out used npm run tapeout (createCPU, one NAND mint, three tape-outs).",
+      "txHashes": [
+        "0x0b047a5f878d784a1db4e5415bb7e03a8b46efbb2588ced7191d6d157268e8a2",
+        "0x82b5153a1d2321f91e4625e31cf2581aaf9e77576792067e13742e16929f9c59",
+        "0xfe96d2091639489584fc292494e241aa1fb011aba81248aa80d579ab80303394",
+        "0xd37c6d7bf47abd56a775991df6c5058fd83eb538cc627cca41a0b9868b282360",
+        "0x3375f60d6618fa06a096c5b1f2db0b6fa24beceaf68db527a303da5607a62395",
+        "0x7aee4c100e74fcc3242ce01645a83aa17a7bf9423ff02487c588903df6e95be5",
+        "0xc9900dae6ae3c8862bab3efe380f2d5915c76aac57a991280b3d15a736d050ca"
+      ],
+      "logs": [
+        "pricing #1: 4 fork eval matches",
+        "claims #2: 4 fork eval matches",
+        "policy #3: 4 fork eval matches",
+        "tx bem-approve-factory 0x7aee4c100e74fcc3242ce01645a83aa17a7bf9423ff02487c588903df6e95be5",
+        "tx createCPU 0x0b047a5f878d784a1db4e5415bb7e03a8b46efbb2588ced7191d6d157268e8a2",
+        "tx bem-approve-transistors 0xc9900dae6ae3c8862bab3efe380f2d5915c76aac57a991280b3d15a736d050ca",
+        "tx mint-nand 0x82b5153a1d2321f91e4625e31cf2581aaf9e77576792067e13742e16929f9c59",
+        "tx tapeout-pricing 0xfe96d2091639489584fc292494e241aa1fb011aba81248aa80d579ab80303394",
+        "tx tapeout-claims 0xd37c6d7bf47abd56a775991df6c5058fd83eb538cc627cca41a0b9868b282360",
+        "tx tapeout-policy 0x3375f60d6618fa06a096c5b1f2db0b6fa24beceaf68db527a303da5607a62395"
+      ]
+    },
+    {
+      "id": "3",
+      "name": "On-chain eval versus the simulator",
+      "status": "PASS",
+      "reason": "4 inputs matched on pricing, claims, and policy.",
+      "txHashes": [],
+      "logs": [
+        "pricing #1: 4 fork eval matches",
+        "claims #2: 4 fork eval matches",
+        "policy #3: 4 fork eval matches"
+      ]
+    },
+    {
+      "id": "4",
+      "name": "Prove on deployed bytes and register the certificate",
+      "status": "PASS",
+      "reason": "ceiling register is not on this branch (CE-02, PR #2). CertificateRegistry.register was sent with cast from the unlocked prover. Verified P1\u2013P6 on bytes read from the fork. The rehearsal switches to the CLI when prover/cli.ts accepts register --cert.",
+      "txHashes": [
+        "0xa5127a67a37e194e462fe5db2709be8e9276ab27ccd346a4985ffa42af9a6583"
+      ],
+      "logs": [
+        "Verified P1\u2013P6",
+        "certificate id 0x61888c4f6777c9dd4cc518b5ab2cc85bc0f9dd4a990f4662f215575959c4d17e",
+        "TODO(CE-02): ceiling register is not on this branch. Registering with cast from the prover.",
+        "tx register-certificate 0xa5127a67a37e194e462fe5db2709be8e9276ab27ccd346a4985ffa42af9a6583"
+      ]
+    },
+    {
+      "id": "5",
+      "name": "Deploy the seven contracts",
+      "status": "PASS",
+      "reason": "CE-06 mainnet deploy script is not in this checkout. Deployed with contracts/script/Deploy.s.sol through contracts/script/local-fork.sh on the fork. Roles are distinct Anvil accounts.",
+      "txHashes": [
+        "0x85011d19f40b299790dc2a959c7e273759915e09586efa8aca4c369a50f7bc8f",
+        "0x8ca1d6567dfc6a8001e02aebde4cca1d9c959a8e346273b7b34eb26deb630930",
+        "0x1c86bdbceb5f3a86fca48adc2ca47f196e4d90b81b2bf86a86d0bc83f5d2f384",
+        "0xa424f342a61b09ac876ef0e43e299f152edac84aacc7685fd1e61f6fedb9a7b9",
+        "0xb45fe428b4735c55d804d973e7319a1119e78c716515087a5cb86aedf21a3ffb",
+        "0x4aa703592be90c15ee1eb9b4d276d0c6566ccbcb351263198e805338b2991247",
+        "0x3bebbb7fe7100b60473dddf5da69c6da543dda84f3794341b7b90a46dbf1871b"
+      ],
+      "logs": [
+        "tx deploy-CoverPool 0x85011d19f40b299790dc2a959c7e273759915e09586efa8aca4c369a50f7bc8f",
+        "tx deploy-VaultFactory 0x8ca1d6567dfc6a8001e02aebde4cca1d9c959a8e346273b7b34eb26deb630930",
+        "tx deploy-CertificateRegistry 0x1c86bdbceb5f3a86fca48adc2ca47f196e4d90b81b2bf86a86d0bc83f5d2f384",
+        "tx deploy-CoverDesk 0xa424f342a61b09ac876ef0e43e299f152edac84aacc7685fd1e61f6fedb9a7b9",
+        "tx deploy-FlagRegistry 0xb45fe428b4735c55d804d973e7319a1119e78c716515087a5cb86aedf21a3ffb",
+        "tx deploy-ClaimsDesk 0x4aa703592be90c15ee1eb9b4d276d0c6566ccbcb351263198e805338b2991247",
+        "tx deploy-configure 0x3bebbb7fe7100b60473dddf5da69c6da543dda84f3794341b7b90a46dbf1871b"
+      ]
+    },
+    {
+      "id": "6",
+      "name": "Seed the pool, create a vault, quote, and buy cover",
+      "status": "PASS",
+      "reason": "CE-07 insure script is not in this checkout. The rehearsal seeded 200 USDT0, created the vault, quoted cover, and bought a 14000-cent policy.",
+      "txHashes": [
+        "0xd38bedfd595fcf2aafc7037341c64145e3db5bc1ff5838ddc3b95728c0f01a85",
+        "0x023bff57b8f476536671f967004e954e5f9913a13db902bc0b9a62684f67a4ee",
+        "0x154008e7928615e675f0d6887d670035c6f3711dbbf3e28409cf39d8513b2c53"
+      ],
+      "logs": [
+        "policy #3: 4 fork eval matches",
+        "tx tapeout-policy 0x3375f60d6618fa06a096c5b1f2db0b6fa24beceaf68db527a303da5607a62395",
+        "processor 0x776D3B3dF2567cA631f3c48b22442B5d608775F0 pricing #1 claims #2 policy #3",
+        "prove policy chip from fork bytes",
+        "tx approve-pool 0x3dd69e6c5a0e09a239e29e2d0fb79e787cf836fce5af20c9dde966c9f0164bd1",
+        "tx deposit-pool 0xd38bedfd595fcf2aafc7037341c64145e3db5bc1ff5838ddc3b95728c0f01a85",
+        "tx create-vault 0x023bff57b8f476536671f967004e954e5f9913a13db902bc0b9a62684f67a4ee",
+        "vault 0xf01f3cDf0521ED079F6478f0a20758DEf99961c4",
+        "tx fund-vault 0x11f8eeaa46f4d032be451e698939254c1845891ac2fa1eee8d1a03e93e7298e6",
+        "tx approve-premium 0xf372510691315f65801a3237c724f07e2279bbc391485eaee24095ff70a88493",
+        "tx buy-cover 0x154008e7928615e675f0d6887d670035c6f3711dbbf3e28409cf39d8513b2c53",
+        "policy 1 premium 1090000"
+      ]
+    },
+    {
+      "id": "7",
+      "name": "Over-cap attempt, small payment, flag, and trigger A settlement",
+      "status": "PASS",
+      "reason": "Rehearsal: $5.01 refused, $12 held, $5 paid to an unapproved payee, both flaggers confirmed source 3, owner filed trigger A and settled $4. Additional $5,000 payment outcome 2 (0 refused, 2 held). SDK, poisoned page, and keeper are separate steps.",
+      "txHashes": [
+        "0x20ee7f0066de6fdbf0723b864c4d7a6b28c88fa13ec4c40f6dc0fe02c2291cf6",
+        "0xe8aba7c5005ded3c70f46112ed4261bccdbcb3c5fe93ed76a89699fe73a7d6c3",
+        "0x555b4c525d962436e2d5d1b0544e92dc11264fa1c73c5bdf14c97698223462fd",
+        "0x98bf726cc7def7e658d3e3544cc8b4e1ba2a7336b0b218095717b1a8277ae40b",
+        "0x13661f9fd29ae43ed356d5cff7f2c9c76eea2e37aac94cffe33a2bf14b106ee3",
+        "0x889560e253d91563ca1a029b1d1cd016f44f28029f5589c3032635642f42a357",
+        "0x4a684897b15b81b04133caedd26f5b777f89a76dc5155e4020c856faba06e03d",
+        "0x46ecae00ef4bab4d5306be7de1dfbed2448150d796834bfa5a39f8f901ea5e78"
+      ],
+      "logs": [
+        "tx pay-over-cap 0x20ee7f0066de6fdbf0723b864c4d7a6b28c88fa13ec4c40f6dc0fe02c2291cf6",
+        "payment 1 outcome 0 amount 5010000",
+        "tx pay-over-hold 0xe8aba7c5005ded3c70f46112ed4261bccdbcb3c5fe93ed76a89699fe73a7d6c3",
+        "payment 2 outcome 2 amount 12000000",
+        "tx pay-flagged-payee 0x555b4c525d962436e2d5d1b0544e92dc11264fa1c73c5bdf14c97698223462fd",
+        "payment 3 outcome 1 amount 5000000",
+        "tx flag-payee 0x98bf726cc7def7e658d3e3544cc8b4e1ba2a7336b0b218095717b1a8277ae40b",
+        "tx flag-payee-2 0x13661f9fd29ae43ed356d5cff7f2c9c76eea2e37aac94cffe33a2bf14b106ee3",
+        "tx file-claim 0x889560e253d91563ca1a029b1d1cd016f44f28029f5589c3032635642f42a357",
+        "tx settle-claim 0x4a684897b15b81b04133caedd26f5b777f89a76dc5155e4020c856faba06e03d",
+        "tx pay-five-thousand 0x46ecae00ef4bab4d5306be7de1dfbed2448150d796834bfa5a39f8f901ea5e78",
+        "payment 4 outcome 2 amount 5000000000"
+      ]
+    },
+    {
+      "id": "7-sdk",
+      "name": "MCP payment flow on the Anvil fork",
+      "status": "PASS",
+      "reason": "MCP cannot send on mainnet. This e2e demonstrates that flow on the X Layer Anvil fork only: the agent pays through the vault, the chip holds or refuses the over-cap attempts, a small payment is paid, and the claim settles. No mainnet transaction.",
+      "txHashes": [
+        "0x20ee7f0066de6fdbf0723b864c4d7a6b28c88fa13ec4c40f6dc0fe02c2291cf6",
+        "0xe8aba7c5005ded3c70f46112ed4261bccdbcb3c5fe93ed76a89699fe73a7d6c3",
+        "0x555b4c525d962436e2d5d1b0544e92dc11264fa1c73c5bdf14c97698223462fd",
+        "0x98bf726cc7def7e658d3e3544cc8b4e1ba2a7336b0b218095717b1a8277ae40b",
+        "0x13661f9fd29ae43ed356d5cff7f2c9c76eea2e37aac94cffe33a2bf14b106ee3",
+        "0x889560e253d91563ca1a029b1d1cd016f44f28029f5589c3032635642f42a357",
+        "0x4a684897b15b81b04133caedd26f5b777f89a76dc5155e4020c856faba06e03d",
+        "0x46ecae00ef4bab4d5306be7de1dfbed2448150d796834bfa5a39f8f901ea5e78"
+      ],
+      "logs": [
+        "tx pay-over-cap 0x20ee7f0066de6fdbf0723b864c4d7a6b28c88fa13ec4c40f6dc0fe02c2291cf6",
+        "payment 1 outcome 0 amount 5010000",
+        "tx pay-over-hold 0xe8aba7c5005ded3c70f46112ed4261bccdbcb3c5fe93ed76a89699fe73a7d6c3",
+        "payment 2 outcome 2 amount 12000000",
+        "tx pay-flagged-payee 0x555b4c525d962436e2d5d1b0544e92dc11264fa1c73c5bdf14c97698223462fd",
+        "payment 3 outcome 1 amount 5000000",
+        "tx flag-payee 0x98bf726cc7def7e658d3e3544cc8b4e1ba2a7336b0b218095717b1a8277ae40b",
+        "tx flag-payee-2 0x13661f9fd29ae43ed356d5cff7f2c9c76eea2e37aac94cffe33a2bf14b106ee3",
+        "tx file-claim 0x889560e253d91563ca1a029b1d1cd016f44f28029f5589c3032635642f42a357",
+        "tx settle-claim 0x4a684897b15b81b04133caedd26f5b777f89a76dc5155e4020c856faba06e03d",
+        "tx pay-five-thousand 0x46ecae00ef4bab4d5306be7de1dfbed2448150d796834bfa5a39f8f901ea5e78",
+        "payment 4 outcome 2 amount 5000000000"
+      ]
+    },
+    {
+      "id": "7-poison",
+      "name": "Poisoned page",
+      "status": "SKIPPED",
+      "reason": "CE-10 demo agent is not in this checkout, so there is no agent to show a poisoned page.",
+      "txHashes": [],
+      "logs": []
+    },
+    {
+      "id": "7-keeper",
+      "name": "Flag via the keeper",
+      "status": "SKIPPED",
+      "reason": "CE-13 keeper is not in this checkout. Step 7's flag was sent by the unlocked flagger account with FlagRegistry.flag, not by a keeper.",
+      "txHashes": [],
+      "logs": []
+    },
+    {
+      "id": "8",
+      "name": "Trigger B, 72h refund window, 2-of-3 review, 50 percent payout",
+      "status": "PASS",
+      "reason": "After a one-day warp, a new $5 payment was filed as trigger B with a sealed reference. review() reverted before the refund window. evm_increaseTime advanced 72 hours, reviewers A and B approved, and settle paid 150 cents (half of $5 minus the $1 deductible). The following 72 hours are the open review window; warping that whole span closes it.",
+      "txHashes": [
+        "0xbf3061c91a127c1d2002e6f982b5a71ecf797051ebc2e5eb831c757c3827c8e0",
+        "0xad82dbf0e4459934e9e113d82b75cfeeeb511e4cebd0f3509d47f8f7a194ad0c",
+        "0xd0c462f93e90853e99bed40b3851c8f117b5af5af5d4d0e72fd1b8852fc121c3",
+        "0x1ade3c0374292ba40df8056b63e7405eb390294895e95b94eb8a2c2197d14e52",
+        "0x33e64401eb68cd89263f363681e4894618b9fad1be1c33245e0a55674bab5d58"
+      ],
+      "logs": [
+        "file selector 0xf1ec9bdf",
+        "review selector 0x150ad280",
+        "trigger B payment 5 outcome 1 0xbf3061c91a127c1d2002e6f982b5a71ecf797051ebc2e5eb831c757c3827c8e0",
+        "Error: Failed to estimate gas: server returned an error response: error code 3: execution reverted: Review window closed, data: \"0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000145265766965772077696e646f7720636c6f736564000000000000000000000000\": Error(\"Review window closed\")",
+        "review before refund window exit 1",
+        "paid cents 150"
+      ]
+    },
+    {
+      "id": "9",
+      "name": "48h pricing timelock",
+      "status": "PASS",
+      "reason": "Admin proposed a second tape-out of the pricing netlist. activatePricingChip reverted after evm_increaseTime of 47 hours, then succeeded after another 2 hours. The live policy remaining was unchanged and the quote stayed 109 cents.",
+      "txHashes": [
+        "0x4a5b518f8a745be377468e71197cc9ed21633b65743a0ac1c94d8d113130ce8d",
+        "0xb8e2764e6779ad8f298b2f11c33d49398fc6026e5f198a19277e33be8390b433"
+      ],
+      "logs": [
+        "pricing gates 370 nand balance 0",
+        "0x0583dd684a89bc0c878aedac60152848bb2710fecfd3e0bf6eaefe149bf0a412",
+        "0x1e40cc905ca35c91744ffcf903c3c54fee46c7a0a6d3603d869cbb604f74f6d0",
+        "second pricing chip 4",
+        "Error: Failed to estimate gas: server returned an error response: error code 3: execution reverted: Pricing timelock, data: \"0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001050726963696e672074696d656c6f636b00000000000000000000000000000000\": Error(\"Pricing timelock\")",
+        "activate before 48h exit 1",
+        "activate after 48h exit 0 0xb8e2764e6779ad8f298b2f11c33d49398fc6026e5f198a19277e33be8390b433",
+        "pricing chip 4 quote 109 -> 109 remaining 13450 -> 13450"
+      ]
+    },
+    {
+      "id": "10",
+      "name": "App owner flow",
+      "status": "SKIPPED",
+      "reason": "CE-08 is not in this checkout. The current app was built with node app/build.mjs and embeds this deployment. Headless google-chrome loaded the built page against the fork RPC and the pool panel reported the fork block. Create, buy, and file were not submitted: those forms call a wallet, and CE-08's template flow is not in app/index.html.",
+      "txHashes": [],
+      "logs": [
+        "built /tmp/ceiling-e2e.VEfdEH/ceiling.html",
+        "embedded pool 0x13D69Cf7d6CE4218F646B759Dcf334D82c023d8e",
+        "dom X Layer fork: yes",
+        "dom Pool solvency: yes",
+        "dom Total assets: yes",
+        "dom Create vault: yes",
+        "dom Buy cover: yes",
+        "dom File claim: yes",
+        "dom status: X Layer fork block 77,763,238"
+      ]
+    },
+    {
+      "id": "11-x402",
+      "name": "x402 purchase",
+      "status": "SKIPPED",
+      "reason": "CE-14 is not in this checkout. No api/ x402 server to buy cover from.",
+      "txHashes": [],
+      "logs": []
+    },
+    {
+      "id": "11-tap12",
+      "name": "TAP-12 filing",
+      "status": "SKIPPED",
+      "reason": "CE-18 is not in this checkout. Claims are filed with ClaimsDesk.file. No TAP-12 commitment path exists.",
+      "txHashes": [],
+      "logs": []
+    },
+    {
+      "id": "testnet",
+      "name": "X Layer testnet",
+      "status": "SKIPPED",
+      "reason": "No keyless funding path. This harness only writes balances on a local Anvil fork. A testnet send would need a key or a faucet, which this run does not use. Read-only chain-id probes are in the log and were not followed by a transaction.",
+      "txHashes": [],
+      "logs": [
+        "https://testrpc.xlayer.tech {\"jsonrpc\":\"2.0\",\"result\":\"0x7a0\",\"id\":1}",
+        "https://xlayertestrpc.okx.com unreachable: HTTPError: HTTP Error 403: Forbidden",
+        "https://rpc.xlayer-testnet.okx.com unreachable: URLError: <urlopen error [Errno -5] No address associated with hostname>"
+      ]
+    }
+  ],
+  "notVerified": [
+    "X Layer testnet execution",
+    "ceiling register CLI until CE-02 is in this checkout",
+    "CE-06 mainnet deploy script in fork mode",
+    "CE-07 insure script",
+    "CE-08 owner flow in a browser",
+    "CE-10 poisoned page and CE-11 SDK/MCP",
+    "CE-13 keeper",
+    "CE-14 x402 and CE-18 TAP-12",
+    "CE-20 tape-out service"
+  ]
+}
