@@ -6,10 +6,9 @@
 // and remaining is still above zero. Anyone can send expire. CEILING_KEEPER_KEY is the sender.
 import { basename } from "node:path";
 import { parseArgs } from "node:util";
-import { Contract, Interface, getAddress } from "ethers";
+import { Contract, getAddress } from "ethers";
+import { encode } from "./abi.js";
 import { connect, emit, execute, rememberKeyEnv, resolveMode, revertReason, rpcUrl, scrub } from "./gate.js";
-
-const expireInterface = new Interface(["function expire(uint256 policyId)"]);
 const coverAbi = [
   "function policyCount() view returns (uint256)",
   "function CLAIM_WINDOW() view returns (uint256)",
@@ -75,7 +74,7 @@ export async function expire(options: {
   }
   const calls = found.policies.map(policy => ({
     to: getAddress(coverAddress),
-    data: expireInterface.encodeFunctionData("expire", [BigInt(policy.policyId)]),
+    data: encode("expire", [BigInt(policy.policyId)]),
     label: `expire ${policy.policyId}`,
   }));
   return execute(calls, {

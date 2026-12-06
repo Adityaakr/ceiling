@@ -9,7 +9,10 @@
     "tapeout": "tsx chips/tapeout.ts",
     "keeper:flag": "tsx api/keeper/flag.ts",
     "keeper:expire": "tsx api/keeper/expire.ts",
-    "keeper:watch": "tsx api/keeper/watch.ts"
+    "keeper:watch": "tsx api/keeper/watch.ts",
+    "keeper:review": "tsx api/keeper/review.ts",
+    "keeper:reward": "tsx api/keeper/reward.ts",
+    "keeper:flagger": "tsx api/keeper/flagger.ts"
   },
   "dependencies": {
     "ethers": "^6.17.0",

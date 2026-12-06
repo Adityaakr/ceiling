@@ -23,11 +23,10 @@ for tool in anvil cast forge node npm python3 git; do
   command -v "$tool" >/dev/null 2>&1 || { echo "missing ${tool}" >&2; exit 1; }
 done
 
-if [[ -n "${CEILING_DEPLOYER_KEY:-}${CEILING_OWNER_KEY:-}${CEILING_AGENT_KEY:-}${CEILING_PROVER_KEY:-}${CEILING_FLAGGER_KEY:-}${CEILING_KEEPER_KEY:-}" ]]; then
+if env | grep -q '^CEILING_.*_KEY='; then
   echo "Refusing to run with a CEILING_*_KEY set. This rehearsal uses unlocked Anvil accounts only." >&2
   exit 1
 fi
-unset CEILING_DEPLOYER_KEY CEILING_OWNER_KEY CEILING_AGENT_KEY CEILING_PROVER_KEY CEILING_FLAGGER_KEY CEILING_KEEPER_KEY || true
 
 root=$(git rev-parse --show-toplevel)
 cd "$root"
@@ -44,6 +43,10 @@ OWNER=0x90F79bf6EB2c4f870365E785982E1f101E93b906
 AGENT=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65
 PROVER=0x976EA74026E726554dB657fA54763abd0C3a0aa9
 FLAGGER=0x14dC79964da2C08b23698B3D3cc7Ca32193d9955
+FLAGGER_2=0xBcd4042DE499D14e55001CcbB24a551F3b954096
+REVIEWER_A=0x71bE63f3384f5fb98995898A86B02Fb2426c5788
+REVIEWER_B=0xFABB0ac9d68B0B445fB7357272Ff202C5651694a
+REVIEWER_C=0x1CBd3b2770909D4e10f157cABC84C7264073C9Ec
 TREASURY=0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f
 PAYEE=0xa0Ee7A142d267C1f36714E4a8F75612F20a79720
 USDT0=0x779Ded0c9e1022225f8E0630b35a9b54bE713736
@@ -104,7 +107,8 @@ done
 [[ "$(cast chain-id --rpc-url "$RPC")" == 196 ]] || { echo "expected chain id 196" >&2; exit 1; }
 [[ "$(cast block-number --rpc-url "$RPC")" == "$FORK_BLOCK" ]] || { echo "unexpected fork head" >&2; exit 1; }
 
-for account in "$DEPLOYER" "$OWNER" "$AGENT" "$PROVER" "$FLAGGER" "$TREASURY" "$PAYEE"; do
+for account in "$DEPLOYER" "$OWNER" "$AGENT" "$PROVER" "$FLAGGER" "$FLAGGER_2" \
+  "$REVIEWER_A" "$REVIEWER_B" "$REVIEWER_C" "$TREASURY" "$PAYEE"; do
   code=$(cast code "$account" --rpc-url "$RPC")
   [[ "$code" == "0x" ]] || { echo "${account} has code on this fork" >&2; exit 1; }
   cast rpc anvil_impersonateAccount "$account" --rpc-url "$RPC" >/dev/null
@@ -291,14 +295,21 @@ OUTCOME=$(call_one "$(cast call --json --rpc-url "$RPC" "$VAULT" "payment(uint25
 LOCKED_BEFORE=$(call_one "$(cast call --json --rpc-url "$RPC" "$POOL" "locked()(uint256)")" 0)
 echo "paid unapproved ${PAY_HASH} block ${PAY_BLOCK} locked ${LOCKED_BEFORE}"
 
-export XLAYER_RPC_URL="$RPC" CEILING_FLAGS="$FLAGS" CEILING_FLAGGER="$FLAGGER" \
-  CEILING_COVER="$COVER" CEILING_KEEPER="$FLAGGER" CEILING_FACTORY="$FACTORY"
+export XLAYER_RPC_URL="$RPC" CEILING_FLAGS="$FLAGS" CEILING_FLAGGER="$FLAGGER" CEILING_FLAGGER_2="$FLAGGER_2" \
+  CEILING_REVIEWER_A="$REVIEWER_A" CEILING_REVIEWER_B="$REVIEWER_B" CEILING_REVIEWER_C="$REVIEWER_C" \
+  CEILING_COVER="$COVER" CEILING_CLAIMS="$CLAIMS" CEILING_REGISTRY="$REGISTRY" \
+  CEILING_KEEPER="$FLAGGER" CEILING_FACTORY="$FACTORY"
 unset CEILING_FORK_SEND CEILING_MAINNET_SEND || true
+CONFIRMATIONS=1
+if got=$(cast call "$FLAGS" "CONFIRMATIONS()(uint256)" --rpc-url "$RPC" 2>/dev/null); then
+  CONFIRMATIONS=$got
+fi
+echo "flag confirmations required: ${CONFIRMATIONS}"
 
 EVIDENCE_DIR="${WORK}/evidence"
 mkdir -p "$EVIDENCE_DIR"
 echo "watch one poll from the vault creation block"
-tsx api/keeper/watch.ts --once --from-block "$CREATE_BLOCK" --factory "$FACTORY" \
+tsx api/keeper/watch.ts --once --from-block "$CREATE_BLOCK" --factory "$FACTORY" --claims "$CLAIMS" \
   --goplus --evidence-dir "$EVIDENCE_DIR" >"${WORK}/watch.out"
 python3 - "$WORK/watch.out" "$PAYEE" "$VAULT" "$PAY_HASH" <<'PY'
 import json, pathlib, sys
@@ -396,7 +407,23 @@ PY
 FLAGGED=$(call_one "$(cast call --json --rpc-url "$RPC" "$FLAGS" "flags(address)(uint64,uint8,bytes32)" "$PAYEE")" 0)
 SOURCE=$(call_one "$(cast call --json --rpc-url "$RPC" "$FLAGS" "flags(address)(uint64,uint8,bytes32)" "$PAYEE")" 1)
 STORED=$(call_one "$(cast call --json --rpc-url "$RPC" "$FLAGS" "flags(address)(uint64,uint8,bytes32)" "$PAYEE")" 2)
-[[ "$FLAGGED" != 0 && "$SOURCE" == 1 ]] || { echo "flag storage ${FLAGGED} source ${SOURCE}" >&2; exit 1; }
+VISIBLE=$(call_one "$(cast call --json --rpc-url "$RPC" "$FLAGS" "flaggedAt(address)(uint64)" "$PAYEE")" 0)
+if [[ "$CONFIRMATIONS" == 1 ]]; then
+  [[ "$FLAGGED" != 0 && "$VISIBLE" == "$FLAGGED" && "$SOURCE" == 1 ]] || {
+    echo "flag storage ${FLAGGED} visible ${VISIBLE} source ${SOURCE}" >&2
+    exit 1
+  }
+else
+  # firstAt is recorded immediately. flaggedAt stays zero until the second flagger confirms.
+  [[ "$FLAGGED" != 0 && "$VISIBLE" == 0 && "$SOURCE" == 1 ]] || {
+    echo "first confirmation visible ${VISIBLE} firstAt ${FLAGGED} source ${SOURCE}" >&2
+    exit 1
+  }
+  echo "second flagger confirmation"
+  CEILING_FORK_SEND=1 tsx api/keeper/flag.ts "$PAYEE" 1 "$FLAG_FILE" --flagger 2 --send >"${WORK}/flag-second.out"
+  VISIBLE=$(call_one "$(cast call --json --rpc-url "$RPC" "$FLAGS" "flaggedAt(address)(uint64)" "$PAYEE")" 0)
+  [[ "$VISIBLE" == "$FLAGGED" ]] || { echo "flaggedAt ${VISIBLE} firstAt ${FLAGGED}" >&2; exit 1; }
+fi
 EXPECTED=$(node --input-type=module -e 'import {readFileSync} from "node:fs"; import {keccak256} from "ethers"; process.stdout.write(keccak256(readFileSync(process.argv[1])));' "$FLAG_FILE")
 [[ "${STORED,,}" == "${EXPECTED,,}" ]] || { echo "stored evidence ${STORED} != ${EXPECTED}" >&2; exit 1; }
 

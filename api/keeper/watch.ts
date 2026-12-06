@@ -6,15 +6,9 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import { basename, isAbsolute } from "node:path";
 import { parseArgs } from "node:util";
 import { Contract, getAddress, type JsonRpcProvider } from "ethers";
+import { fragments } from "./abi.js";
 import { connect, emit, rememberKeyEnv, revertReason, rpcUrl, scrub } from "./gate.js";
 import { writeGoplusEvidence } from "./goplus.js";
-
-const paymentAbi = [
-  "event Payment(uint256 indexed payId, address indexed payee, uint256 amount, bool approved, uint8 outcome, uint256 inputs, uint256 indexed chip)",
-];
-const factoryAbi = [
-  "event VaultCreated(address indexed vault, address indexed owner, address indexed processor, uint256 circuitId)",
-];
 const outcomes = ["Refused", "Paid", "Held", "Released"];
 
 export function paymentNotice(vault: string, parsed: {
@@ -69,7 +63,7 @@ function assertStatePath(file: string) {
 async function vaultsFrom(provider: JsonRpcProvider, configured: string[], factory: string | undefined, fromBlock: number, toBlock: number) {
   const found = new Set(configured.map(vault => getAddress(vault)));
   if (factory) {
-    const contract = new Contract(getAddress(factory), factoryAbi, provider);
+    const contract = new Contract(getAddress(factory), [fragments.vaultCreated], provider);
     const logs = await contract.queryFilter(contract.filters.VaultCreated(), fromBlock, toBlock);
     for (const log of logs) {
       if ("args" in log) found.add(getAddress(log.args.vault));
@@ -82,7 +76,7 @@ async function vaultsFrom(provider: JsonRpcProvider, configured: string[], facto
 export async function pollPayments(provider: JsonRpcProvider, vaults: string[], fromBlock: number, toBlock: number) {
   const notices = [];
   for (const vault of vaults) {
-    const contract = new Contract(vault, paymentAbi, provider);
+    const contract = new Contract(vault, [fragments.payment], provider);
     const logs = await contract.queryFilter(contract.filters.Payment(), fromBlock, toBlock);
     for (const log of logs) {
       if (!("args" in log) || log.blockNumber == null || !log.transactionHash) continue;
@@ -99,6 +93,26 @@ export async function pollPayments(provider: JsonRpcProvider, vaults: string[], 
   return notices;
 }
 
+export async function pollClaims(provider: JsonRpcProvider, claims: string, fromBlock: number, toBlock: number) {
+  const contract = new Contract(getAddress(claims), [fragments.filed], provider);
+  const logs = await contract.queryFilter(contract.filters.Filed(), fromBlock, toBlock);
+  const notices = [];
+  for (const log of logs) {
+    if (!("args" in log) || log.blockNumber == null || !log.transactionHash) continue;
+    notices.push({
+      type: "filed",
+      claims: getAddress(claims),
+      claimId: (log.args.claimId as bigint).toString(),
+      policyId: (log.args.policyId as bigint).toString(),
+      payId: (log.args.payId as bigint).toString(),
+      sealedRef: String(log.args.sealedRef),
+      blockNumber: log.blockNumber,
+      transactionHash: log.transactionHash,
+    });
+  }
+  return notices;
+}
+
 export async function watch(options: {
   once?: boolean;
   fromBlock?: number;
@@ -108,6 +122,7 @@ export async function watch(options: {
   rpc?: string;
   vaults?: string[];
   factory?: string;
+  claims?: string;
   state?: string;
   fetchImpl?: typeof fetch;
 } = {}) {
@@ -128,6 +143,9 @@ export async function watch(options: {
         const notices = await pollPayments(provider, vaults, fromBlock, latest);
         const seen = new Set<string>();
         for (const notice of notices) emit(notice);
+        if (options.claims) {
+          for (const notice of await pollClaims(provider, options.claims, fromBlock, latest)) emit(notice);
+        }
         if (options.goplus && options.evidenceDir) {
           for (const notice of notices) {
             const payee = String(notice.payee);
@@ -169,6 +187,7 @@ async function main() {
       rpc: {type: "string"},
       vaults: {type: "string"},
       factory: {type: "string"},
+      claims: {type: "string"},
       state: {type: "string"},
     },
   });
@@ -188,6 +207,7 @@ async function main() {
     rpc: values.rpc,
     vaults: addressList(values.vaults ?? process.env.CEILING_VAULTS),
     factory: values.factory ?? process.env.CEILING_FACTORY,
+    claims: values.claims ?? process.env.CEILING_CLAIMS,
     state: values.state ?? process.env.CEILING_KEEPER_STATE,
   });
 }

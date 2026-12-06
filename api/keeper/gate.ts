@@ -4,11 +4,16 @@ import { AbiCoder, JsonRpcProvider, JsonRpcSigner, Wallet, getAddress, keccak256
 // Dry-run is the default: --send is required before either path can broadcast.
 const KEY_ENV = [
   "CEILING_FLAGGER_KEY",
+  "CEILING_FLAGGER_2_KEY",
   "CEILING_KEEPER_KEY",
   "CEILING_DEPLOYER_KEY",
   "CEILING_OWNER_KEY",
   "CEILING_AGENT_KEY",
   "CEILING_PROVER_KEY",
+  "CEILING_REVIEWER_A_KEY",
+  "CEILING_REVIEWER_B_KEY",
+  "CEILING_REVIEWER_C_KEY",
+  "CEILING_CHALLENGER_KEY",
 ];
 
 const secrets: string[] = [];

@@ -7,8 +7,10 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { Wallet, ZeroAddress, keccak256 } from "ethers";
-import { evidenceHash, flag } from "./flag.js";
+import { encode, eventTopic, fragments, selector, topic } from "./abi.js";
+import { evidenceHash, flag, flaggerAccount } from "./flag.js";
 import { assertConfirm, planHash, rememberSecret, resolveMode, scrub, type Call } from "./gate.js";
+import { reviewerAccount } from "./review.js";
 import { goplusUrl, writeGoplusEvidence } from "./goplus.js";
 import { isExpirable } from "./expire.js";
 import { paymentNotice, readWatchState, writeWatchState } from "./watch.js";
@@ -61,6 +63,38 @@ test("expire selection uses end + claim window and remaining cover", () => {
 
 test("flag rejects a zero source before any network call", async () => {
   await assert.rejects(() => flag(ZeroAddress, 0, "missing"), /source/);
+  await assert.rejects(() => flag(ZeroAddress, 4, "missing"), /source/);
+});
+
+test("hardened selectors and event topics match the desk", () => {
+  assert.equal(selector("review(uint256,bool)"), "0x150ad280");
+  assert.equal(selector("withdrawReward()"), "0xc885bc58");
+  assert.equal(selector("pausePayouts()"), "0x5ce95030");
+  assert.equal(selector("proposeFlagger(address,bool)"), "0x015dc507");
+  assert.equal(selector("executeFlagger(address)"), "0xefdefcc4");
+  assert.equal(selector("file(uint256,uint256,uint8,bytes32)"), "0xf1ec9bdf");
+  assert.equal(topic("Filed(uint256,uint256,uint256,bytes32)"),
+    "0x75090862ade8959eb57469f3ec51000530eaa2a472f83ecc299a2e6262a7267d");
+  assert.equal(topic("Reviewed(uint256,address,bool)"),
+    "0x34b252470d160e3b25833130be5ac30198d5bf4dbe3109b7c1096434d8e8550b");
+  assert.equal(topic("RewardPaid(address,uint256)"),
+    "0xe2403640ba68fed3a2f88b7557551d1993f84b99bb10ff833f0cf8db0c5e0486");
+  assert.equal(topic("PayoutsHalted(address)"),
+    "0xd7a221850d305b988b425d5c0850b218ba81e4089bb817b112712a35851e3f50");
+  assert.equal(topic("FlaggerProposed(address,bool,uint64)"),
+    "0xc89b1bb73477b70484b687f96280e2b1a4f726c560da755c261dedc40905d3f6");
+  assert.equal(topic("FlaggerUpdated(address,bool)"),
+    "0x4b81945594bb71dd638e5b6f006ede622f8a20e9f08eac5c93137e6026a5e3c7");
+  assert.equal(eventTopic("Filed"), topic("Filed(uint256,uint256,uint256,bytes32)"));
+  assert.equal(eventTopic("Payment"), topic("Payment(uint256,address,uint256,bool,uint8,uint256,uint256)"));
+  assert.equal(eventTopic("VaultCreated"), topic("VaultCreated(address,address,address,uint256)"));
+  assert.equal(encode("review", [1n, true]).slice(0, 10), "0x150ad280");
+  assert.equal(encode("withdrawReward").slice(0, 10), "0xc885bc58");
+  assert.equal(encode("pausePayouts").slice(0, 10), "0x5ce95030");
+  assert.equal(fragments.filed.includes("bytes32 sealedRef"), true);
+  assert.equal(flaggerAccount(2).addressEnv, "CEILING_FLAGGER_2");
+  assert.equal(reviewerAccount("c").addressEnv, "CEILING_REVIEWER_C");
+  assert.throws(() => reviewerAccount("d"), /reviewer/);
 });
 
 test("output scrubber removes a private key and its bare hex", () => {
