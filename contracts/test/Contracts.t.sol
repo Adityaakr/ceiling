@@ -89,6 +89,17 @@ contract ModelChip is IProcessor {
     }
 }
 
+interface LogVm {
+    struct Log {
+        bytes32[] topics;
+        bytes data;
+        address emitter;
+    }
+
+    function recordLogs() external;
+    function getRecordedLogs() external returns (Log[] memory);
+}
+
 contract ContractsTest is TestSupport {
     function setUp() external {
         vm.warp(3 days);
@@ -244,6 +255,32 @@ contract ContractsTest is TestSupport {
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "No payable loss"));
         claims.settle(claimId);
         assert(pool.locked() == 2000 * CENT && token.balanceOf(address(vault)) == 30e6 - 5e6);
+    }
+
+    function testSetAllowedWithdrawAndRecordPayoutEmit() external {
+        LogVm logs = LogVm(address(vm));
+        logs.recordLogs();
+        vault.setAllowed(PAYEE, true);
+        LogVm.Log[] memory entries = logs.getRecordedLogs();
+        assert(entries[entries.length - 1].topics[0] == keccak256("Allowed(address,bool)"));
+        require(token.transfer(address(vault), CENT));
+        logs.recordLogs();
+        vault.withdraw(address(this), CENT);
+        entries = logs.getRecordedLogs();
+        assert(_saw(entries, keccak256("VaultWithdrawal(address,uint256)")));
+        logs.recordLogs();
+        vm.prank(address(claims));
+        vault.recordPayout(1, CENT);
+        entries = logs.getRecordedLogs();
+        assert(_saw(entries, keccak256("PayoutRecorded(uint256,uint256)")));
+        assert(vault.reimbursement(1) == CENT);
+    }
+
+    function _saw(LogVm.Log[] memory entries, bytes32 topic) private pure returns (bool) {
+        for (uint256 i; i < entries.length; ++i) {
+            if (entries[i].topics[0] == topic) return true;
+        }
+        return false;
     }
 
     function testAllowlistedPayeeCannotFileEitherTrigger() external {

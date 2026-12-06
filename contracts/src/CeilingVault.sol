@@ -50,6 +50,9 @@ contract CeilingVault is NonReentrant {
     event Released(uint256 indexed payId);
     event Recovered(uint256 indexed payId, uint256 amount);
     event AgentUpdated(address agent);
+    event Allowed(address indexed payee, bool on);
+    event VaultWithdrawal(address indexed to, uint256 amount);
+    event PayoutRecorded(uint256 indexed payId, uint256 amount);
 
     constructor(CoverPool pool_) {
         pool = pool_;
@@ -76,6 +79,7 @@ contract CeilingVault is NonReentrant {
 
     function setAllowed(address payee, bool on) external onlyOwner {
         allowed[payee] = on;
+        emit Allowed(payee, on);
     }
 
     function setAgent(address key) external onlyOwner {
@@ -126,12 +130,14 @@ contract CeilingVault is NonReentrant {
 
     function withdraw(address to, uint256 amount) external nonReentrant onlyOwner {
         require(to != address(0), "Invalid recipient");
+        emit VaultWithdrawal(to, amount);
         Stablecoin.send(token, to, amount);
     }
 
     function recordPayout(uint256 payId, uint256 amount) external {
         require(msg.sender == pool.claimsDesk(), "Claims desk required");
         reimbursement[payId] = amount;
+        emit PayoutRecorded(payId, amount);
     }
 
     function refund(uint256 payId, uint256 amount) external nonReentrant {
