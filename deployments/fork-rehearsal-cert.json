@@ -1,0 +1,41 @@
+{
+  "format": "ceiling-cert/1",
+  "tap02": "draft 2026-09-28",
+  "chainId": 196,
+  "block": 77763209,
+  "processor": "0x776D3B3dF2567cA631f3c48b22442B5d608775F0",
+  "circuitId": 3,
+  "circuitImplementation": "0x977f217887E085D298Cb3819cDAD5A0ee35F29B2",
+  "refClosure": [],
+  "netlistKeccak": "0xb15e91c317bddbc5171904d8d7fadf1cbe444fa70ae88781f12e2ab4849866a7",
+  "nIn": 54,
+  "nOut": 2,
+  "nState": 0,
+  "gates": 539,
+  "vaultCodehash": "0x9e552f4a1e3caca751638da54c822f58e725b9e5f0c54b803d4db1be7d8c486e",
+  "params": {
+    "capTx": 1500,
+    "capTxNew": 500,
+    "capDay": 2000,
+    "capDayNew": 500,
+    "holdAbove": 1000,
+    "hourStart": 0,
+    "hourEnd": 24
+  },
+  "properties": {
+    "P1": "proven",
+    "P2": "proven",
+    "P3": "proven",
+    "P4": "proven",
+    "P5": "proven",
+    "P6": "proven"
+  },
+  "ceilingPerDay": 2000,
+  "ceilingPerWeek": 14000,
+  "riskFlags": {
+    "A": false,
+    "B": false
+  },
+  "solver": "z3 5.5.0",
+  "provedAt": "2026-12-06T15:18:07.343Z"
+}
