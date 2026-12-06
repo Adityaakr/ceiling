@@ -127,6 +127,8 @@ footer { border-top:1px solid var(--line); color:var(--muted); padding:20px 0; f
       <form id="file">
         <label>Policy ID<input name="policy" required inputmode="numeric" placeholder="1"></label>
         <label>Payment ID<input name="payment" required inputmode="numeric" placeholder="2"></label>
+        <label>TAP-12 commitment id, optional<input name="sealed" placeholder="0x…" autocomplete="off"></label>
+        <p>A not-intended claim can carry a sealed commitment id. Build it with <code>npm run tapesend -- commit</code>. Sealing stays out of this page.</p>
         <div><button type="submit">File claim</button></div>
         <output role="status"></output>
       </form>
@@ -391,7 +393,13 @@ form("deposit", async (fields, output) => {
 });
 
 form("file", async (fields, output) => {
-  const receipt = await send(deployment.claims,"file",[integer(fields.policy),integer(fields.payment),0n],output);
+  const sealed = fields.sealed;
+  if (sealed && !/^0x[0-9a-fA-F]{64}$/.test(sealed)) throw new Error("Commitment id must be 32 bytes.");
+  const method = sealed ? "fileSealed" : "file";
+  const args = sealed
+    ? [integer(fields.policy), integer(fields.payment), 1n, sealed]
+    : [integer(fields.policy), integer(fields.payment), 0n];
+  const receipt = await send(deployment.claims, method, args, output);
   const claim = BigInt(eventTopic(receipt,"claims","claim"));
   $("settle").elements.claim.value = claim;
   status(output, "Claim " + claim + " filed.");

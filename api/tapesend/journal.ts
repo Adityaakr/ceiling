@@ -9,10 +9,11 @@ export interface JournalNotice {
   ref: string;
   to: string;
   payloadHash: string;
-  status: "sent" | "fallback";
+  status: "sent" | "fallback" | "sealed";
   txHash?: string;
   inboxIndex?: string;
   label?: string;
+  contentKey?: string;
   at: string;
 }
 

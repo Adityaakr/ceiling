@@ -1,7 +1,9 @@
-import {getAddress} from "ethers";
+import {getAddress, getBytes, hexlify} from "ethers";
+import {sealCommitment} from "./commit.js";
 import {noticesChip, noticesChipHash, noticesXor} from "./chip.js";
 import {DOCUMENTED_OPEN_FEE_WEI, FALLBACK_LABEL} from "./constants.js";
 import {findExampleCircuit, providerFor} from "./hub.js";
+import {readJournal, writeJournal} from "./journal.js";
 import {scanKeeper} from "./keeper.js";
 import {explain, publicResult, sendNotice, type NoticeRequest} from "./notify.js";
 import type {NoticeType} from "./constants.js";
@@ -75,6 +77,41 @@ async function main() {
       openFeeWei: DOCUMENTED_OPEN_FEE_WEI.toString(10),
       note: "Optional 4-NAND notices chip. Default is the site container. Opening costs the opener FEE, documented at 0.08 OKB. This command does not tape out or send.",
     }));
+    return;
+  }
+
+  if (command === "commit") {
+    const path = process.env.CEILING_NOTICE_OUTBOX;
+    if (!path) throw new Error("Set CEILING_NOTICE_OUTBOX. The content key is written there and is not printed.");
+    const sealed = sealCommitment({
+      payId: BigInt(text(values, "pay-id")),
+      vault: text(values, "vault"),
+      payee: text(values, "payee"),
+      openTime: BigInt(text(values, "open")),
+      to: text(values, "to"),
+      from: text(values, "from"),
+      judgeKey: getBytes(text(values, "judge-key")),
+      authorKey: getBytes(text(values, "author-key")),
+    });
+    const journal = await readJournal(path);
+    const key = `commitment:${sealed.ref}`;
+    journal.notices[key] = {
+      key, type: "commitment", id: sealed.openTime.toString(10), ref: sealed.ref,
+      to: text(values, "to"), payloadHash: hexlify(sealed.payload), status: "sealed",
+      contentKey: hexlify(sealed.contentKey), at: new Date(0).toISOString(),
+    };
+    await writeJournal(path, journal);
+    const printed = publicResult({
+      ref: sealed.ref,
+      openTime: sealed.openTime.toString(10),
+      payloadBytes: sealed.payload.length,
+      journal: path,
+      note: "The content key is in the journal. It is not printed. This command does not send.",
+    });
+    if (printed.toLowerCase().includes(hexlify(sealed.contentKey).slice(2).toLowerCase())) {
+      throw new Error("Refusing to print the content key");
+    }
+    console.log(printed);
     return;
   }
 

@@ -42,6 +42,18 @@ Sends are dry-run unless asked. A fork send needs `CEILING_FORK_SEND=1`, `--send
 
 The deployer key is read only when a send is authorized and `CEILING_DEPLOYER_KEY` is set. A dry-run uses the public `CEILING_DEPLOYER` address for `eth_estimateGas` and does not read a key. Output is refused if it contains that key.
 
+## Sealed commitments
+
+This is a Ceiling profile of TAP-12, not a TAP-12 claim kind. The kind byte is promise (`0x01`). The open time is the filing time plus the 72 hour refund window. The body is `payment <payId> from vault <v> to <payee> was not intended by the owner`. `scv.claim` and `scv.slot` are unused. `scv.nonce` is random so identical sentences do not share a payload.
+
+The author seals to the judge's published key and to the author's own key, and sends with an `SCV1` commitment `ref`. The commitment id is the TAP-10 message id. `ClaimsDesk.file(policyId, payId, 1, commitmentId)` stores that id. The four-argument selector is `0xf1ec9bdf`, from the unmerged claims branch this stack includes. The on-chain claim is what pays. The hub record is the sealed clock.
+
+After two reviewers call `review(claimId, true)`, the keeper opens the commitment with the judge key and sends a public verdict to the author. `scv.outcome` is `hit` or `miss`, `scv.sources` names ClaimsDesk, and `scv.key` is included so a reader can decrypt. Fewer than two matching votes produce `undecidable` and do not reveal the key. A reader that rebuilds the record marks a revealed designated verdict `judged`.
+
+The judge key is derived with `deriveKeyPair` from two identical holder signatures. A non-deterministic wallet is refused. The content key is kept in the mode-0600 journal and is not printed. It becomes public only inside the verdict, which is what TAP-12 requires for an approval.
+
+Sealing is not in the DeWEB page. The single-file size limit from CE-09 is still unknown, so `npm run tapesend -- commit` writes the sealed payload's content key into `CEILING_NOTICE_OUTBOX` and prints only the `ref`. The page's claim form passes that commitment id to `file` when it is present.
+
 ## Fallback, not chosen
 
 `CEILING_NOTICES_MODE=json` writes the same notices into the journal and labels them "TapeSend notices unavailable on X Layer's current hub". The app shows that label when the build's `notices.mode` is `json`. The default remains TapeSend. Choosing the fallback, if the hub send fails or the dedicated container is too expensive, waits until Monday 12:00 IST.

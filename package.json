@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "tapeout": "tsx chips/tapeout.ts",
     "tapesend": "tsx api/tapesend/cli.ts",
-    "tapesend:fork": "tsx api/tapesend/fork-run.ts"
+    "tapesend:fork": "tsx api/tapesend/fork-run.ts",
+    "tapesend:commit-fork": "tsx api/tapesend/fork-commit.ts"
   },
   "dependencies": {
     "@noble/ciphers": "2.4.0",
