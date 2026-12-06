@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test chips/*.test.ts prover/*.test.ts",
+    "test": "tsx --test chips/*.test.ts prover/*.test.ts api/tapeout/*.test.ts",
+    "test:tapeout-fork": "CEILING_TAPEOUT_FORK=1 tsx --test api/tapeout/fork.test.ts",
     "ceiling": "tsx prover/cli.ts",
     "typecheck": "tsc --noEmit",
-    "tapeout": "tsx chips/tapeout.ts"
+    "tapeout": "tsx chips/tapeout.ts",
+    "tapeout-serve": "tsx api/tapeout/server.ts",
+    "tapeout-request": "tsx api/tapeout/cli.ts"
   },
   "dependencies": {
     "ethers": "^6.17.0",
