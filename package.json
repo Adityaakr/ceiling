@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test chips/*.test.ts prover/*.test.ts",
+    "test": "tsx --test chips/*.test.ts prover/*.test.ts scripts/*.test.ts",
     "ceiling": "tsx prover/cli.ts",
     "typecheck": "tsc --noEmit",
-    "tapeout": "tsx chips/tapeout.ts"
+    "tapeout": "tsx chips/tapeout.ts",
+    "preflight": "tsx scripts/preflight.ts",
+    "insure": "tsx scripts/insure.ts",
+    "status": "tsx scripts/status.ts"
   },
   "dependencies": {
     "ethers": "^6.17.0",
