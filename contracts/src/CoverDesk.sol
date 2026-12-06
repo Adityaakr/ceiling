@@ -20,11 +20,15 @@ contract CoverDesk is NonReentrant {
 
     uint256 public constant TERM = 7 days;
     uint256 public constant CLAIM_WINDOW = 7 days;
+    uint256 public constant PRICING_TIMELOCK = 48 hours;
     CertificateRegistry public immutable registry;
     VaultFactory public immutable factory;
     CoverPool public immutable pool;
     address public immutable treasury;
-    uint256 public immutable pricingChip;
+    address public immutable admin;
+    uint256 public pricingChip;
+    uint256 public proposedPricingChip;
+    uint64 public pricingChipReadyAt;
     uint256 public policyCount;
     mapping(uint256 => Policy) private policies;
 
@@ -32,6 +36,8 @@ contract CoverDesk is NonReentrant {
         uint256 indexed policyId, address indexed vault, bytes32 indexed certId, uint32 limit, uint256 premium
     );
     event Expired(uint256 indexed policyId, uint32 unlocked);
+    event PricingChipProposed(uint256 indexed pricingChip, uint64 readyAt);
+    event PricingChipActivated(uint256 indexed pricingChip);
 
     constructor(
         CertificateRegistry registry_,
@@ -40,12 +46,31 @@ contract CoverDesk is NonReentrant {
         address treasury_,
         uint256 pricingChip_
     ) {
-        require(treasury_ != address(0) && factory_.implementation().pool() == pool_, "Invalid cover desk");
+        require(treasury_ != address(0) && pricingChip_ != 0 && factory_.implementation().pool() == pool_, "Invalid cover desk");
         registry = registry_;
         factory = factory_;
         pool = pool_;
         treasury = treasury_;
+        admin = msg.sender;
         pricingChip = pricingChip_;
+    }
+
+    /// Queue a replacement pricing chip. Live policies are unaffected; quote uses it only after activation.
+    function proposePricingChip(uint256 id) external {
+        require(msg.sender == admin, "Admin required");
+        (uint32 nIn, uint32 nOut, uint32 nState,) = registry.processor().circuitInfo(id);
+        require(id != pricingChip && nIn == 22 && nOut == 16 && nState == 0, "Invalid pricing chip");
+        proposedPricingChip = id;
+        pricingChipReadyAt = uint64(block.timestamp + PRICING_TIMELOCK);
+        emit PricingChipProposed(id, pricingChipReadyAt);
+    }
+
+    function activatePricingChip() external {
+        require(proposedPricingChip != 0 && block.timestamp >= pricingChipReadyAt, "Pricing timelock");
+        pricingChip = proposedPricingChip;
+        proposedPricingChip = 0;
+        pricingChipReadyAt = 0;
+        emit PricingChipActivated(pricingChip);
     }
 
     function policy(uint256 policyId) external view returns (Policy memory) {

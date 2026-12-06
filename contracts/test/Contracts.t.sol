@@ -39,7 +39,9 @@ contract ModelChip is IProcessor {
         return hex"00";
     }
 
-    function circuitInfo(uint256) external pure returns (uint32, uint32, uint32, uint32) {
+    function circuitInfo(uint256 id) external pure returns (uint32, uint32, uint32, uint32) {
+        if (id == 2 || id == 4) return (22, 16, 0, 1);
+        if (id == 3) return (44, 16, 0, 1);
         return (54, 2, 0, 1);
     }
 
@@ -61,10 +63,14 @@ contract ModelChip is IProcessor {
             return hex"00";
         }
         uint256 result;
-        if (id == 2) {
-            uint256 limit = input & 0xfffff;
-            result = (limit >> 7) + ((input >> 20 & 1) + (input >> 21 & 1)) * (limit >> 8);
-            if (result < 50) result = 50;
+        if (id == 2 || id == 4) {
+            if (id == 4) {
+                result = 80;
+            } else {
+                uint256 limit = input & 0xfffff;
+                result = (limit >> 7) + ((input >> 20 & 1) + (input >> 21 & 1)) * (limit >> 8);
+                if (result < 50) result = 50;
+            }
         } else {
             uint256 loss = uint16(input);
             uint256 remaining = input >> 17 & 0xfffff;
@@ -163,6 +169,24 @@ contract ContractsTest is TestSupport {
         signed.register(cert, abi.encodePacked(r, highS, flipped));
         signed.register(cert, abi.encodePacked(r, s, v));
         assert(signed.isValid(id));
+    }
+
+    function testPricingChipTimelockDoesNotRepriceLiveCover() external {
+        uint256 policyId = fundAndBuy(14000);
+        uint32 remaining = cover.policy(policyId).remaining;
+        uint256 premium = cover.quote(certificate, 14000);
+        vm.prank(PAYEE);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Admin required"));
+        cover.proposePricingChip(4);
+        cover.proposePricingChip(4);
+        vm.warp(block.timestamp + 48 hours - 1);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Pricing timelock"));
+        cover.activatePricingChip();
+        vm.warp(block.timestamp + 1);
+        cover.activatePricingChip();
+        assert(cover.pricingChip() == 4);
+        assert(cover.quote(certificate, 14000) == 80 && cover.quote(certificate, 14000) != premium);
+        assert(cover.policy(policyId).remaining == remaining && cover.policy(policyId).limit == 14000);
     }
 
     function testGuardianPauseIsPermanentAndPayoutsOnly() external {
