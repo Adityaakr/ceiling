@@ -45,6 +45,16 @@ XLAYER_RPC_URL=http://127.0.0.1:18547 CEILING_FORK_SEND=1 CEILING_FORK_EVAL_CASE
 
 Use one process per fork account. Keep Anvil running when resuming. The runner simulates each transaction and recovers completed steps from fork events and balances. It writes the processor and circuit IDs to the state file after verification. The default processor name is Ceiling and the default fork check is 32 inputs per chip.
 
+## Keeper
+
+Flag payees, expire finished policies, and print payments to unapproved payees from a laptop. The scripts dry-run unless you pass `--send`. See [api/keeper/README.md](api/keeper/README.md).
+
+```sh
+npm run keeper:flag -- <who> <source> <evidenceFile>
+npm run keeper:expire
+npm run keeper:watch -- --once
+```
+
 ## Contracts, fork rehearsal and DeWEB app
 
 See [the deployment and rehearsal runbook](contracts/README.md) for Foundry tests, the guarded local-fork deployment and demo, and the single-file app build.
