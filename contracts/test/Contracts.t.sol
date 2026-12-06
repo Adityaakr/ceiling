@@ -334,7 +334,7 @@ contract ContractsTest is TestSupport {
         assert(cover.policy(policyId).remaining == remaining && cover.policy(policyId).limit == 14000);
     }
 
-    function testGuardianPauseIsPermanentAndPayoutsOnly() external {
+    function testGuardianPauseExpiresAfterSevenDaysAndCanBeRenewed() external {
         uint256 policyId = fundAndBuy(14000);
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "Guardian required"));
         pool.pausePayouts();
@@ -354,6 +354,11 @@ contract ContractsTest is TestSupport {
         vm.warp(block.timestamp + 2 days);
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "Payouts paused"));
         claims.settle(claimId);
+        vm.warp(pool.payoutsHaltedUntil());
+        assert(!pool.payoutsHalted());
+        assert(claims.settle(claimId) == 4e6);
+        vm.prank(GUARDIAN);
+        pool.pausePayouts();
         assert(pool.payoutsHalted() && pool.locked() <= pool.totalAssets());
     }
 

@@ -7,9 +7,10 @@ contract CoverPool is NonReentrant {
     /// Payouts pause once today's claims reach this fraction of the assets held at the day's first payout.
     uint256 public constant DAILY_PAYOUT_DIVISOR = 7;
     address public immutable token;
+    uint256 public constant PAUSE_DURATION = 7 days;
     address public immutable guardian;
     address private immutable deployer;
-    bool public payoutsHalted;
+    uint256 public payoutsHaltedUntil;
     address public coverDesk;
     address public claimsDesk;
     uint256 public locked;
@@ -28,20 +29,27 @@ contract CoverPool is NonReentrant {
     event CoverUnlocked(uint256 locked, uint256 assets);
     event PayoutWindow(uint256 payoutDay, uint256 paidToday, uint256 payoutBaseline);
     event ClaimPaid(address indexed vault, uint256 assets, uint256 locked, uint256 paidToday);
-    event PayoutsHalted(address indexed guardian);
+    event PayoutsHalted(address indexed guardian, uint256 until);
 
     constructor(address token_, address guardian_) {
-        require(token_ != address(0) && token_.code.length != 0 && guardian_ != address(0), "Missing token");
+        require(
+            token_ != address(0) && token_.code.length != 0 && guardian_ != address(0) && guardian_ != msg.sender,
+            "Missing token"
+        );
         token = token_;
         guardian = guardian_;
         deployer = msg.sender;
     }
 
-    /// Permanent pause. The guardian cannot unpause, withdraw, or move the daily window forward.
+    function payoutsHalted() public view returns (bool) {
+        return block.timestamp < payoutsHaltedUntil;
+    }
+
+    /// Pause claim payouts for seven days. The guardian can pause again, and cannot unpause early or move funds.
     function pausePayouts() external {
         require(msg.sender == guardian, "Guardian required");
-        payoutsHalted = true;
-        emit PayoutsHalted(msg.sender);
+        payoutsHaltedUntil = block.timestamp + PAUSE_DURATION;
+        emit PayoutsHalted(msg.sender, payoutsHaltedUntil);
     }
 
     function configure(address cover, address claims) external {
@@ -106,7 +114,7 @@ contract CoverPool is NonReentrant {
 
     function payClaim(address vault, uint256 assets) external nonReentrant {
         require(msg.sender == claimsDesk, "Claims desk required");
-        require(!payoutsHalted, "Payouts paused");
+        require(!payoutsHalted(), "Payouts paused");
         require(vault != address(0) && assets != 0, "Invalid payout");
         uint256 today = block.timestamp / 1 days;
         if (payoutDay != today) {
