@@ -297,6 +297,23 @@ contract ContractsTest is TestSupport {
         assert(pool.locked() == 14000 * CENT);
     }
 
+    function testPartialRefundReducesTriggerBInsteadOfKillingIt() external {
+        uint256 policyId = fundAndBuy(14000);
+        uint256 payId = pay(PAYEE, 500);
+        uint256 claimId = claims.file(policyId, payId, 1);
+        vm.warp(block.timestamp + 3 days);
+        vm.prank(REVIEWER_A);
+        claims.review(claimId, true);
+        vm.prank(REVIEWER_B);
+        claims.review(claimId, true);
+        vm.prank(PAYEE);
+        require(token.approve(address(vault), CENT));
+        vm.prank(PAYEE);
+        vault.refund(payId, CENT);
+        assert(claims.settle(claimId) == 149 * CENT);
+        assert(pool.locked() <= pool.totalAssets());
+    }
+
     function testReviewClosesSeventyTwoHoursAfterTheRefundWindow() external {
         uint256 policyId = fundAndBuy(14000);
         uint256 payId = pay(PAYEE, 500);

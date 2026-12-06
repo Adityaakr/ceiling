@@ -148,7 +148,9 @@ contract ClaimsDesk is NonReentrant {
         if (flagged > uint256(record.timestamp) && flagged <= uint256(record.timestamp) + 7 days) inputs |= 1 << 39;
         if (!record.approved) inputs |= 1 << 40;
         if (uint256(claim.filedAt) <= uint256(record.timestamp) + FILING_WINDOW) inputs |= 1 << 41;
-        if (block.timestamp >= uint256(record.timestamp) + REFUND_WINDOW && record.refunded == 0) inputs |= 1 << 42;
+        if (block.timestamp >= uint256(record.timestamp) + REFUND_WINDOW && record.refunded < record.amount) {
+            inputs |= 1 << 42;
+        }
         if (claim.approvals >= 2) inputs |= 1 << 43;
         if (claim.trigger == 0) require(inputs & (7 << 37) == 7 << 37, "No payable loss");
         if (claim.trigger == 1) {
