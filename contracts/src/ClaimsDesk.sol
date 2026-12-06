@@ -34,6 +34,7 @@ contract ClaimsDesk is NonReentrant {
     mapping(uint256 => mapping(uint256 => uint256)) public filed;
     mapping(uint256 => uint256) public settledInTerm;
     mapping(uint256 => mapping(address => bool)) public voted;
+    mapping(uint256 => uint256[]) private claimsByPolicy;
 
     event Filed(uint256 indexed claimId, uint256 indexed policyId, uint256 indexed payId, bytes32 sealedRef);
     event Reviewed(uint256 indexed claimId, address indexed reviewer, bool approved);
@@ -92,6 +93,7 @@ contract ClaimsDesk is NonReentrant {
         claimId = ++claimCount;
         claims[claimId] = Claim(policyId, payId, uint64(block.timestamp), 0, trigger, 0, 0, sealedRef);
         filed[policyId][payId] = claimId;
+        claimsByPolicy[policyId].push(claimId);
         emit Filed(claimId, policyId, payId, sealedRef);
     }
 
@@ -115,10 +117,7 @@ contract ClaimsDesk is NonReentrant {
         require(claim.policyId != 0, "Unknown claim");
         CoverDesk.Policy memory policy = cover.policy(claim.policyId);
         address vault = address(policy.vault);
-        require(
-            !paid[vault][claim.payId] && block.timestamp < policy.end + cover.CLAIM_WINDOW(),
-            "Claim already paid or expired"
-        );
+        require(!paid[vault][claim.payId], "Claim already paid or expired");
         require(settledInTerm[claim.policyId] < MAX_CLAIMS_PER_TERM, "Term claim cap");
         CeilingVault.Record memory record = policy.vault.payment(claim.payId);
         uint256 cents = TapeOut.eval(cover.registry().processor(), claimsChip, chipInput(claim, policy, record), 6, 16);
@@ -133,6 +132,32 @@ contract ClaimsDesk is NonReentrant {
         cover.consume(claim.policyId, uint32(cents));
         policy.vault.recordPayout(claim.payId, payout);
         cover.pool().payClaim(vault, payout);
+    }
+
+    /// A filed claim that can still be paid. Filing is the only deadline; settlement can be retried later.
+    function hasOpenClaim(uint256 policyId) external view returns (bool) {
+        uint256[] storage ids = claimsByPolicy[policyId];
+        for (uint256 i; i < ids.length; ++i) {
+            if (_open(ids[i])) return true;
+        }
+        return false;
+    }
+
+    function _open(uint256 claimId) private view returns (bool) {
+        Claim storage claim = claims[claimId];
+        if (claim.paidCents != 0) return false;
+        CoverDesk.Policy memory policy = cover.policy(claim.policyId);
+        if (paid[address(policy.vault)][claim.payId]) return false;
+        CeilingVault.Record memory record = policy.vault.payment(claim.payId);
+        if (record.refunded >= record.amount) return false;
+        if (claim.trigger == 1) {
+            if (claim.rejections >= 2) return false;
+            if (claim.approvals >= 2) return true;
+            return block.timestamp < uint256(record.timestamp) + REFUND_WINDOW + REVIEW_WINDOW;
+        }
+        uint256 flagged = flags.flaggedAt(record.payee);
+        if (flagged > uint256(record.timestamp) && flagged <= uint256(record.timestamp) + 7 days) return true;
+        return block.timestamp <= uint256(record.timestamp) + 7 days;
     }
 
     function chipInput(Claim storage claim, CoverDesk.Policy memory policy, CeilingVault.Record memory record)

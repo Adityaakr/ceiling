@@ -297,6 +297,33 @@ contract ContractsTest is TestSupport {
         assert(pool.locked() == 14000 * CENT);
     }
 
+    function testFiledClaimSurvivesTheBreakerAndBlocksExpire() external {
+        require(token.approve(address(pool), 30e6));
+        pool.deposit(20e6);
+        require(token.transfer(address(vault), 20e6));
+        require(token.approve(address(cover), cover.quote(certificate, 2000) * CENT));
+        uint256 policyId = cover.buy(vault, certificate, 2000);
+        uint256 firstPay = pay(PAYEE, 400);
+        vm.warp(block.timestamp + 1 days);
+        uint256 secondPay = pay(PAYEE, 400);
+        vm.warp(block.timestamp + 1);
+        flagPayee(PAYEE, keccak256("late"));
+        uint256 firstClaim = claims.file(policyId, firstPay, 0);
+        uint256 secondClaim = claims.file(policyId, secondPay, 0);
+        vm.warp(17 days - 1 hours);
+        assert(claims.settle(firstClaim) == 300 * CENT);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Payout breaker"));
+        claims.settle(secondClaim);
+        vm.warp(17 days);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Unsettled claims"));
+        cover.expire(policyId);
+        vm.warp(block.timestamp + 1 days);
+        assert(claims.settle(secondClaim) == 300 * CENT);
+        assert(cover.policy(policyId).remaining == 1400);
+        cover.expire(policyId);
+        assert(cover.policy(policyId).remaining == 0 && pool.locked() == 0);
+    }
+
     function testPartialRefundReducesTriggerBInsteadOfKillingIt() external {
         uint256 policyId = fundAndBuy(14000);
         uint256 payId = pay(PAYEE, 500);

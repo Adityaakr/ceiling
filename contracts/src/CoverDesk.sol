@@ -7,6 +7,10 @@ import {CeilingVault} from "./CeilingVault.sol";
 import {VaultFactory} from "./VaultFactory.sol";
 import {CoverPool} from "./CoverPool.sol";
 
+interface IOpenClaims {
+    function hasOpenClaim(uint256 policyId) external view returns (bool);
+}
+
 contract CoverDesk is NonReentrant {
     struct Policy {
         CeilingVault vault;
@@ -119,6 +123,7 @@ contract CoverDesk is NonReentrant {
     function expire(uint256 policyId) external {
         Policy storage item = policies[policyId];
         require(item.end != 0 && block.timestamp >= item.end + CLAIM_WINDOW, "Policy reserve still active");
+        require(!IOpenClaims(pool.claimsDesk()).hasOpenClaim(policyId), "Unsettled claims");
         uint32 remaining = item.remaining;
         require(remaining != 0, "No reserve to release");
         item.remaining = 0;
@@ -128,8 +133,6 @@ contract CoverDesk is NonReentrant {
 
     function consume(uint256 policyId, uint32 cents) external {
         require(msg.sender == pool.claimsDesk(), "Claims desk required");
-        Policy storage item = policies[policyId];
-        require(block.timestamp < item.end + CLAIM_WINDOW, "Claim window closed");
-        item.remaining -= cents;
+        policies[policyId].remaining -= cents;
     }
 }
