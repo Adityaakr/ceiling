@@ -276,6 +276,23 @@ contract ContractsTest is TestSupport {
         assert(vault.reimbursement(1) == CENT);
     }
 
+    function pricedBuy(uint32 limit) private returns (uint256) {
+        uint256 premium = cover.quote(certificate, limit) * CENT;
+        require(token.approve(address(cover), premium));
+        return cover.buy(vault, certificate, limit, premium);
+    }
+
+    function testBuyRevertsAboveMaxPremium() external {
+        require(token.approve(address(pool), 200e6));
+        pool.deposit(200e6);
+        require(token.transfer(address(vault), 10e6));
+        uint256 premium = cover.quote(certificate, 2000) * CENT;
+        require(token.approve(address(cover), premium));
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Premium too high"));
+        cover.buy(vault, certificate, 2000, premium - 1);
+        assert(cover.buy(vault, certificate, 2000, premium) == 1);
+    }
+
     function _saw(LogVm.Log[] memory entries, bytes32 topic) private pure returns (bool) {
         for (uint256 i; i < entries.length; ++i) {
             if (entries[i].topics[0] == topic) return true;
@@ -359,8 +376,7 @@ contract ContractsTest is TestSupport {
         require(token.approve(address(pool), 30e6));
         pool.deposit(20e6);
         require(token.transfer(address(vault), 20e6));
-        require(token.approve(address(cover), cover.quote(certificate, 2000) * CENT));
-        uint256 policyId = cover.buy(vault, certificate, 2000);
+        uint256 policyId = pricedBuy(2000);
         uint256 firstPay = pay(PAYEE, 400);
         vm.warp(block.timestamp + 1 days);
         uint256 secondPay = pay(PAYEE, 400);
@@ -446,10 +462,10 @@ contract ContractsTest is TestSupport {
         require(token.approve(address(cover), premium));
         uint256 treasuryBefore = token.balanceOf(TREASURY);
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "Payouts paused"));
-        cover.buy(vault, certificate, 2000);
+        cover.buy(vault, certificate, 2000, premium);
         assert(token.balanceOf(TREASURY) == treasuryBefore && cover.policyCount() == 0);
         vm.warp(pool.payoutsHaltedUntil());
-        assert(cover.buy(vault, certificate, 2000) == 1);
+        assert(cover.buy(vault, certificate, 2000, premium) == 1);
     }
 
     function testGuardianPauseExpiresAfterSevenDaysAndCanBeRenewed() external {
@@ -562,10 +578,11 @@ contract ContractsTest is TestSupport {
 
     function testDuplicateAcrossPoliciesAndReserveOverbooking() external {
         uint256 first = fundAndBuy(14000);
-        require(token.approve(address(cover), 20e6));
+        uint256 repeatPremium = cover.quote(certificate, 14000) * CENT;
+        require(token.approve(address(cover), repeatPremium));
         vm.expectRevert();
-        cover.buy(vault, certificate, 14000);
-        uint256 overlapping = cover.buy(vault, certificate, 6000);
+        cover.buy(vault, certificate, 14000, repeatPremium);
+        uint256 overlapping = pricedBuy(6000);
         uint256 payId = pay(PAYEE, 500);
         uint256 primary = claims.file(first, payId, 0);
         uint256 duplicate = claims.file(overlapping, payId, 0);
@@ -625,7 +642,7 @@ contract ContractsTest is TestSupport {
         if (uint256(limit) * CENT <= pool.freeAssets()) {
             require(token.transfer(address(vault), 10e6));
             require(token.approve(address(cover), cover.quote(certificate, limit) * CENT));
-            uint256 policyId = cover.buy(vault, certificate, limit);
+            uint256 policyId = pricedBuy(limit);
             assert(pool.locked() == uint256(limit) * CENT);
             assert(pool.locked() <= pool.totalAssets());
             vm.warp(block.timestamp + 14 days);
@@ -752,8 +769,7 @@ contract ContractsTest is TestSupport {
         require(token.approve(address(pool), 30e6));
         pool.deposit(20e6);
         require(token.transfer(address(vault), 20e6));
-        require(token.approve(address(cover), cover.quote(certificate, 2000) * CENT));
-        uint256 policyId = cover.buy(vault, certificate, 2000);
+        uint256 policyId = pricedBuy(2000);
         uint256 firstPay = pay(PAYEE, 500);
         vm.warp(block.timestamp + 1 days);
         uint256 secondPay = pay(PAYEE, 500);
@@ -773,8 +789,7 @@ contract ContractsTest is TestSupport {
         uint256 shares = pool.sharesOf(address(this));
         pool.withdraw(shares / 20);
         assert(pool.locked() == lockedBefore && pool.locked() <= pool.totalAssets());
-        require(token.approve(address(cover), cover.quote(certificate, 100) * CENT));
-        cover.buy(vault, certificate, 100);
+        pricedBuy(100);
         assert(pool.locked() == lockedBefore + 100 * CENT);
 
         uint256 second = claims.file(policyId, secondPay, 0);

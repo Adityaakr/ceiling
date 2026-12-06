@@ -92,7 +92,11 @@ contract CoverDesk is NonReentrant {
         require(premiumCents != 0, "Invalid premium");
     }
 
-    function buy(CeilingVault vault, bytes32 certId, uint32 limit) external nonReentrant returns (uint256 policyId) {
+    function buy(CeilingVault vault, bytes32 certId, uint32 limit, uint256 maxPremium)
+        external
+        nonReentrant
+        returns (uint256 policyId)
+    {
         require(!pool.payoutsHalted(), "Payouts paused");
         CertificateRegistry.Certificate memory cert = registry.get(certId);
         require(
@@ -101,6 +105,7 @@ contract CoverDesk is NonReentrant {
             "Vault mismatch"
         );
         uint256 premium = quote(certId, limit) * Stablecoin.CENT;
+        require(premium <= maxPremium, "Premium too high");
         uint256 reserve = uint256(limit) * Stablecoin.CENT;
         require(reserve <= pool.freeAssets(), "Insufficient capital");
         policyId = ++policyCount;

@@ -28,7 +28,7 @@ const signatures = {
   approve: "approve(address,uint256)",
   allowance: "allowance(address,address)",
   transfer: "transfer(address,uint256)",
-  buy: "buy(address,bytes32,uint32)",
+  buy: "buy(address,bytes32,uint32,uint256)",
   deposit: "deposit(uint256)",
   file: "file(uint256,uint256,uint8)",
   settle: "settle(uint256)",

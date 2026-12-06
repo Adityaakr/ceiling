@@ -503,7 +503,7 @@ Prover key: <code>register</code>. Anyone: <code>challenge</code>
 
 Every policy: vault, certificate, cover limit, term, cover remaining
 
-<code>quote(certId, limit)</code>, <code>buy(vault, certId, limit)</code>, <code>expire(policyId)</code>
+<code>quote(certId, limit)</code>, <code>buy(vault, certId, limit, maxPremium)</code>, <code>expire(policyId)</code>
 
 Anyone pays a premium; anyone expires a finished policy
 

@@ -115,8 +115,9 @@ contract Rehearse is LocalScript {
             if (token.balanceOf(address(vault)) == 0) {
                 require(token.transfer(address(vault), 20e6), "Vault seed failed");
             }
-            require(token.approve(address(cover), cover.quote(certId, LIMIT) * CENT), "Premium approval failed");
-            policyId = cover.buy(vault, certId, LIMIT);
+            uint256 premium = cover.quote(certId, LIMIT) * CENT;
+            require(token.approve(address(cover), premium), "Premium approval failed");
+            policyId = cover.buy(vault, certId, LIMIT, premium);
         } else {
             CoverDesk.Policy memory policy = cover.policy(policyId);
             require(

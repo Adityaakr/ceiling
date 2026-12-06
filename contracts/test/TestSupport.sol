@@ -107,7 +107,8 @@ abstract contract TestSupport {
         require(token.approve(address(pool), 200e6));
         pool.deposit(200e6);
         require(token.transfer(address(vault), 30e6));
-        require(token.approve(address(cover), cover.quote(certificate, limit) * CENT));
-        return cover.buy(vault, certificate, limit);
+        uint256 premium = cover.quote(certificate, limit) * CENT;
+        require(token.approve(address(cover), premium));
+        return cover.buy(vault, certificate, limit, premium);
     }
 }
