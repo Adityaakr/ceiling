@@ -59,7 +59,7 @@ A mainnet send needs all three of `--send`, `CEILING_MAINNET_SEND=1`, and `--con
 CEILING_MAINNET_SEND=1 CEILING_DEPLOYER_KEY=... npm run tapeout:mainnet -- --send --confirm <planHash>
 ```
 
-Set `CEILING_TAPEOUT_STATE` to a path outside this repo. The file is mode 0600 and records public addresses, transaction hashes, and circuit ids. It never contains the key. Completed steps are recovered from the factory and the processor, so a resumed run does not send them again. After the sends, the runner checks `circuitInfo` and compares on-chain `eval` with the local simulator on 10,000 inputs per chip (20 at a time). It then writes `deployments/xlayer-mainnet.json` with `processor`, `circuits`, `netlistHashes`, `txs`, and `block`.
+Set `CEILING_TAPEOUT_STATE` to a path outside this repo. The file is mode 0600 and records public addresses, transaction hashes, and circuit ids. It never contains the key. Completed steps are recovered from the factory and the processor, so a resumed run does not send them again. After the sends, the runner checks `circuitInfo` and compares on-chain `eval` with the local simulator on 10,000 inputs per chip (20 at a time). It then writes `deployments/xlayer-mainnet.json` with `processor`, `circuits`, `netlistHashes`, `txs`, `block`, and the JSON numbers `pricingChip`, `claimsChip`, and `policyChip`. That chip-id record is `deployments/chips.ts` and `deployments/chips.schema.json`. Deploy imports `tapeoutToDeployInput` from `deployments/chips.ts`.
 
 `--fork` runs the same planner against a pinned loopback Anvil fork. A fork send uses the existing guard, `CEILING_FORK_SEND=1` and `http://127.0.0.1`, and writes `deployments/xlayer-fork.json` unless `CEILING_DEPLOYMENTS_FILE` is set. Do not pass `--send` on a fork.
 

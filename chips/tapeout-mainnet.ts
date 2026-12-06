@@ -6,6 +6,7 @@ import { AbiCoder, Contract, Interface, JsonRpcProvider, JsonRpcSigner, Wallet, 
   keccak256, toBeHex, zeroPadValue, type Signer } from "ethers";
 import { compileClaims, compilePolicy, compilePricing, demoPolicy, type Chip } from "./index.js";
 import { checkEval, bemAddress } from "./tapeout.js";
+import { parseTapeoutChips, tapeoutChipRecord } from "../deployments/chips.js";
 import { accountFromEnv, assertDistinctPaths, assertOutsideWorktree, buildPlan, canonicalJson, chipKey, decide,
   defaultDeploymentsPath, fallbackGas, loadPolicyParams, mergeDeployment, parseArgs, parseEvalCases,
   pinnedFactory, planHash, redact, renderPlan, type PlanInput, type PlanStep, type StepSimulation,
@@ -271,7 +272,7 @@ export async function writeJournal(path: string, secret: string | undefined, jou
   if (((await stat(abs)).mode & 0o777) !== 0o600) throw new Error("State file must be mode 0600");
 }
 
-async function writeDeployment(path: string, next: Parameters<typeof mergeDeployment>[1]) {
+async function writeDeployment(path: string, next: Parameters<typeof mergeDeployment>[1], fork: boolean) {
   let existing: unknown = null;
   try {
     existing = JSON.parse(await readFile(path, "utf8"));
@@ -279,10 +280,20 @@ async function writeDeployment(path: string, next: Parameters<typeof mergeDeploy
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
   const merged = mergeDeployment(existing, next);
-  if (existing && canonicalJson(existing) === canonicalJson(merged)) return;
+  const chips = tapeoutChipRecord({
+    processor: merged.processor,
+    circuits: merged.circuits,
+    netlistHashes: merged.netlistHashes,
+    txs: merged.txs,
+    block: merged.block,
+    fork,
+  });
+  const file = {...merged, ...chips};
+  parseTapeoutChips(file);
+  if (existing && canonicalJson(existing) === canonicalJson(file)) return;
   await mkdir(dirname(path), {recursive: true});
   const tmp = `${path}.tmp`;
-  await writeFile(tmp, JSON.stringify(merged, null, 2) + "\n");
+  await writeFile(tmp, JSON.stringify(file, null, 2) + "\n");
   await rename(tmp, path);
 }
 
@@ -542,7 +553,7 @@ async function broadcast(provider: JsonRpcProvider, env: NodeJS.ProcessEnv, acco
     netlistHashes: Object.fromEntries(designs.map(design => [design.name, design.hash])),
     txs: journal.txs,
     block: journal.block,
-  });
+  }, plan.mode === "fork");
   console.log(`Recorded ${deployment}`);
 }
 

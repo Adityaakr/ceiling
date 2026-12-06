@@ -8,6 +8,8 @@ import { Wallet, keccak256, toUtf8Bytes } from "ethers";
 import { compileClaims, compilePolicy, compilePricing, demoPolicy } from "./index.js";
 import { checkEval } from "./tapeout.js";
 import { writeJournal } from "./tapeout-mainnet.js";
+import { parseTapeoutChips, tapeoutChipFields, tapeoutChipRecord, tapeoutChipSchemaId,
+  tapeoutToDeployInput } from "../deployments/chips.js";
 import { accountFromEnv, assertCanSend, assertDistinctPaths, assertOutsideWorktree, buildPlan, canonicalJson, decide,
   loadPolicyParams, maxDeployFeeUnits, mergeDeployment, parseArgs, parseEvalCases, pinnedFactory,
   planHash, renderPlan, renderReport, type PlanInput, type SendContext } from "./tapeout-plan.js";
@@ -208,6 +210,43 @@ test("templates use the app's provisional limits and stay pending confirmation",
   expectParams("social-tipper", [1000, 1000, 1000, 1000, 500, 0, 24]);
   expectParams("shopper", [10000, 5000, 10000, 5000, 65534, 0, 24]);
   assert.equal(JSON.stringify(file).includes("TODO(aditya)"), false);
+});
+
+test("tape-out file validates and is the deploy chip input with no hand edits", () => {
+  const hash = (byte: string) => `0x${byte.repeat(32)}`;
+  const tx = hash("ab");
+  const written = tapeoutChipRecord({
+    processor: "0x776d3b3df2567ca631f3c48b22442b5d608775f0",
+    circuits: {pricing: "1", claims: "2", policy: "3", "api-buyer": "4"},
+    netlistHashes: {
+      pricing: hash("11"), claims: hash("22"), policy: hash("33"), "api-buyer": hash("44"),
+    },
+    txs: {createCPU: tx, pricing: hash("cd"), claims: hash("ce"), policy: hash("cf")},
+    block: 77763209,
+    fork: true,
+  });
+  const file = JSON.parse(JSON.stringify(written)) as Record<string, unknown>;
+  const parsed = parseTapeoutChips(file);
+  const deploy = tapeoutToDeployInput(parsed);
+  // CE-06 (#11) is not on this branch. It must import tapeoutToDeployInput from
+  // deployments/chips.ts and pass this object to deploy unchanged.
+  assert.deepEqual(deploy, {
+    chainId: 196,
+    processor: parsed.processor,
+    policyChip: 3,
+    pricingChip: 1,
+    claimsChip: 2,
+  });
+  assert.equal(typeof file.pricingChip, "number");
+  assert.equal(file.pricingChip, Number(parsed.circuits.pricing));
+  assert.equal(file.claimsChip, Number(parsed.circuits.claims));
+  assert.equal(file.policyChip, Number(parsed.circuits.policy));
+  assert.equal(parsed.fork, true);
+  const schema = JSON.parse(readFileSync(new URL("../deployments/chips.schema.json", import.meta.url), "utf8"));
+  assert.equal(schema.$id, tapeoutChipSchemaId);
+  assert.deepEqual(schema.required, [...tapeoutChipFields]);
+  assert.throws(() => parseTapeoutChips({...file, pricingChip: 9}), /pricingChip does not match/);
+  assert.throws(() => parseTapeoutChips({...file, pricingChip: "1"}), /Invalid pricingChip/);
 });
 
 test("deployment merge keeps existing fields and adds tape-out records", () => {
