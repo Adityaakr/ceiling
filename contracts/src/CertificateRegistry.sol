@@ -102,7 +102,8 @@ contract CertificateRegistry {
         require(
             amount > limits.capTx || spent + amount > limits.capDay
                 || (!approved && (spentNew + amount > limits.capDayNew || amount > limits.capTxNew))
-                || hour < limits.hourStart || hour >= limits.hourEnd || output == 3,
+                || hour < limits.hourStart || hour >= limits.hourEnd || output == 3
+                || amount > limits.holdAbove,
             "No counterexample"
         );
         revoked[certId] = true;

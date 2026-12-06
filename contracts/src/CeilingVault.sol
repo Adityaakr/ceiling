@@ -36,6 +36,7 @@ contract CeilingVault is NonReentrant {
     mapping(address => bool) public allowed;
     mapping(uint256 => Record) public payments;
     mapping(uint256 => uint256) public reimbursement;
+    mapping(uint256 => bool) public halvedReimbursement;
 
     event Payment(
         uint256 indexed payId,
@@ -134,9 +135,10 @@ contract CeilingVault is NonReentrant {
         Stablecoin.send(token, to, amount);
     }
 
-    function recordPayout(uint256 payId, uint256 amount) external {
+    function recordPayout(uint256 payId, uint256 amount, bool halved) external {
         require(msg.sender == pool.claimsDesk(), "Claims desk required");
         reimbursement[payId] = amount;
+        halvedReimbursement[payId] = halved;
         emit PayoutRecorded(payId, amount);
     }
 
@@ -153,8 +155,10 @@ contract CeilingVault is NonReentrant {
         uint256 recovery = 0;
         uint256 paid = reimbursement[payId];
         if (paid != 0) {
-            uint256 loss = (record.amount - record.refunded) / Stablecoin.CENT * Stablecoin.CENT;
-            uint256 compensable = loss > DEDUCTIBLE ? loss - DEDUCTIBLE : 0;
+            uint256 cents = (record.amount - record.refunded) / Stablecoin.CENT;
+            uint256 base = halvedReimbursement[payId] ? cents >> 1 : cents;
+            uint256 gross = base * Stablecoin.CENT;
+            uint256 compensable = gross > DEDUCTIBLE ? gross - DEDUCTIBLE : 0;
             if (paid > compensable) {
                 reimbursement[payId] = compensable;
                 recovery = paid - compensable;

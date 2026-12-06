@@ -302,7 +302,7 @@ contract ContractsTest is TestSupport {
         assert(_saw(entries, keccak256("VaultWithdrawal(address,uint256)")));
         logs.recordLogs();
         vm.prank(address(claims));
-        vault.recordPayout(1, CENT);
+        vault.recordPayout(1, CENT, false);
         entries = logs.getRecordedLogs();
         assert(_saw(entries, keccak256("PayoutRecorded(uint256,uint256)")));
         assert(vault.reimbursement(1) == CENT);
@@ -468,6 +468,42 @@ contract ContractsTest is TestSupport {
         assert(cover.policy(policyId).remaining == 1400);
         cover.expire(policyId);
         assert(cover.policy(policyId).remaining == 0 && pool.locked() == 0);
+    }
+
+    function testHoldAboveCounterexampleRevokesAndSlashes() external {
+        uint256 bond = 0.01 ether;
+        vm.deal(address(this), bond);
+        CertificateRegistry bonded = new CertificateRegistry(processor, address(this), bond);
+        CertificateRegistry.Certificate memory cert = registry.get(certificate);
+        cert.limits.holdAbove = 100;
+        bytes32 id = bonded.register{value: bond}(cert, "");
+        uint256 honest = TapeOut.packPolicy(50, 0, 0, true, 0);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "No counterexample"));
+        bonded.challenge(id, honest);
+        assert(bonded.isValid(id) && bonded.rewards(PAYEE) == 0);
+        uint256 breaking = TapeOut.packPolicy(500, 0, 0, true, 0);
+        vm.prank(PAYEE);
+        bonded.challenge(id, breaking);
+        assert(!bonded.isValid(id) && bonded.rewards(PAYEE) == bond);
+    }
+
+    function testTriggerBRefundAfterSettleUsesHalfFormula() external {
+        uint256 policyId = fundAndBuy(14000);
+        uint256 payId = pay(PAYEE, 500);
+        uint256 claimId = claims.file(policyId, payId, 1);
+        vm.warp(block.timestamp + 3 days);
+        vm.prank(REVIEWER_A);
+        claims.review(claimId, true);
+        vm.prank(REVIEWER_B);
+        claims.review(claimId, true);
+        assert(claims.settle(claimId) == 150 * CENT);
+        uint256 assets = pool.totalAssets();
+        vm.prank(PAYEE);
+        require(token.approve(address(vault), 200 * CENT));
+        vm.prank(PAYEE);
+        vault.refund(payId, 200 * CENT);
+        assert(pool.totalAssets() == assets + 100 * CENT);
+        assert(vault.reimbursement(payId) == 50 * CENT);
     }
 
     function testPartialRefundReducesTriggerBInsteadOfKillingIt() external {

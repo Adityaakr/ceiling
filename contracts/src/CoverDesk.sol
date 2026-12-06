@@ -111,9 +111,20 @@ contract CoverDesk is NonReentrant {
         require(premiumCents != 0, "Invalid premium");
     }
 
+    function buy(CeilingVault vault, bytes32 certId, uint32 limit) external nonReentrant returns (uint256 policyId) {
+        return _buy(vault, certId, limit, type(uint256).max);
+    }
+
     function buy(CeilingVault vault, bytes32 certId, uint32 limit, uint256 maxPremium)
         external
         nonReentrant
+        returns (uint256 policyId)
+    {
+        return _buy(vault, certId, limit, maxPremium);
+    }
+
+    function _buy(CeilingVault vault, bytes32 certId, uint32 limit, uint256 maxPremium)
+        private
         returns (uint256 policyId)
     {
         require(!pool.payoutsHalted(), "Payouts paused");

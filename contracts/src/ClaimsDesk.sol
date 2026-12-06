@@ -130,7 +130,7 @@ contract ClaimsDesk is NonReentrant {
         payout = cents * Stablecoin.CENT;
         emit Settled(claimId, payout);
         cover.consume(claim.policyId, uint32(cents));
-        policy.vault.recordPayout(claim.payId, payout);
+        policy.vault.recordPayout(claim.payId, payout, claim.trigger == 1);
         cover.pool().payClaim(vault, payout);
     }
 
