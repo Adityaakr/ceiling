@@ -23,7 +23,7 @@ contract CoverPool is NonReentrant {
     mapping(address => uint256) public sharesOf;
 
     event Deposited(address indexed provider, uint256 assets, uint256 shares);
-    event Withdrawn(address indexed provider, uint256 assets, uint256 sharesOf);
+    event Withdrawn(address indexed provider, uint256 assets, uint256 shares);
     event Configured(address coverDesk, address claimsDesk);
     event CoverLocked(uint256 locked, uint256 assets);
     event CoverUnlocked(uint256 locked, uint256 assets);
