@@ -20,6 +20,7 @@ interface ScriptVm {
     function startBroadcast(address) external;
     function stopBroadcast() external;
     function rpc(string calldata, string calldata) external returns (bytes memory);
+    function warp(uint256) external;
 }
 
 abstract contract LocalScript {

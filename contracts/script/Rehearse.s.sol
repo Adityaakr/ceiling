@@ -46,6 +46,7 @@ contract Rehearse is LocalScript {
             "Demo payment failed"
         );
 
+        vm.warp(block.timestamp + 1);
         confirmFlag(claims, payee);
         broadcast(owner, ownerKey);
         claimId = claims.filed(policyId, payId);

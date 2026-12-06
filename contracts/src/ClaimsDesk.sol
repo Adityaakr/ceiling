@@ -84,8 +84,8 @@ contract ClaimsDesk is NonReentrant {
                 && block.timestamp < policy.end + cover.CLAIM_WINDOW(),
             "Payment outside cover"
         );
+        require(!record.approved, "Allowlisted payee excluded");
         if (trigger == 1) {
-            require(!record.approved, "Allowlisted payee excluded");
             require(block.timestamp <= uint256(record.timestamp) + FILING_WINDOW, "Filing window closed");
         }
         require(filed[policyId][payId] == 0 && !paid[address(policy.vault)][payId], "Claim already filed or paid");
@@ -145,7 +145,7 @@ contract ClaimsDesk is NonReentrant {
         inputs = loss | (uint256(claim.trigger) << 16) | (uint256(policy.remaining) << 17);
         if (record.outcome == CeilingVault.Outcome.Paid) inputs |= 1 << 37;
         if (inTerm(policy, record, claim.payId)) inputs |= 1 << 38;
-        if (flagged != 0 && flagged <= uint256(record.timestamp) + 7 days) inputs |= 1 << 39;
+        if (flagged > uint256(record.timestamp) && flagged <= uint256(record.timestamp) + 7 days) inputs |= 1 << 39;
         if (!record.approved) inputs |= 1 << 40;
         if (uint256(claim.filedAt) <= uint256(record.timestamp) + FILING_WINDOW) inputs |= 1 << 41;
         if (block.timestamp >= uint256(record.timestamp) + REFUND_WINDOW && record.refunded == 0) inputs |= 1 << 42;
