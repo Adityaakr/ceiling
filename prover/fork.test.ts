@@ -184,14 +184,14 @@ test("register --broadcast refuses chain 196 unless every mainnet gate is set", 
     await writeFile(cert, "{}\n");
     const before = await provider.getBlockNumber();
     const missing: Array<{args: string[]; send: string; pattern: RegExp}> = [
-      {args: ["--broadcast"], send: "", pattern: /without --allow-mainnet/},
-      {args: ["--broadcast", "--allow-mainnet"], send: "", pattern: /CEILING_MAINNET_SEND/},
-      {args: ["--broadcast", "--confirm", "0xabc"], send: "", pattern: /without --allow-mainnet/},
-      {args: ["--broadcast"], send: "1", pattern: /without --allow-mainnet/},
-      {args: ["--broadcast", "--allow-mainnet", "--confirm", "0xabc"], send: "", pattern: /CEILING_MAINNET_SEND/},
-      {args: ["--broadcast", "--allow-mainnet"], send: "1", pattern: /without --confirm/},
-      {args: ["--broadcast", "--confirm", "0xabc"], send: "1", pattern: /without --allow-mainnet/},
-      {args: ["--broadcast", "--allow-mainnet"], send: "true", pattern: /CEILING_MAINNET_SEND/},
+      {args: ["--broadcast"], send: "", pattern: /without --send/},
+      {args: ["--broadcast", "--send"], send: "", pattern: /CEILING_MAINNET_SEND/},
+      {args: ["--broadcast", "--confirm", "0xabc"], send: "", pattern: /without --send/},
+      {args: ["--broadcast"], send: "1", pattern: /without --send/},
+      {args: ["--broadcast", "--send", "--confirm", "0xabc"], send: "", pattern: /CEILING_MAINNET_SEND/},
+      {args: ["--broadcast", "--send"], send: "1", pattern: /without --confirm/},
+      {args: ["--broadcast", "--confirm", "0xabc"], send: "1", pattern: /without --send/},
+      {args: ["--broadcast", "--send"], send: "true", pattern: /CEILING_MAINNET_SEND/},
     ];
     for (const {args, send, pattern} of missing) {
       await assert.rejects(ceiling([
@@ -309,7 +309,7 @@ test("fork tape-out, prove, register, and challenge", {
     await writeFile(tamperedPath, JSON.stringify(tampered, null, 2) + "\n");
     const sent = JSON.parse(await ceiling([
       "register", "--cert", tamperedPath, "--registry", registryAddress, "--rpc", rpc, "--broadcast",
-    ], {CEILING_PROVER_KEY: PROVER_KEY})) as {dryRun: boolean; valid: boolean; tx: string; certId: string};
+    ], {CEILING_PROVER_KEY: "", CEILING_PROVER: prover.address})) as {dryRun: boolean; valid: boolean; tx: string; certId: string};
     assert.equal(sent.dryRun, false);
     assert.equal(sent.valid, true);
     assert.equal((await provider.getTransactionReceipt(sent.tx))?.status, 1);

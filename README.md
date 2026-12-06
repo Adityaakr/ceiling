@@ -30,7 +30,7 @@ Use `--rpc` or `XLAYER_RPC_URL` for an archive RPC or a fork. The certificate pr
 
 `register` signs `CertificateRegistry.certificateId` for the file. The digest is the EIP-191 prefix `\x19Ethereum Signed Message:\n32` followed by that 32-byte id, which is what `register` recovers. Set `CEILING_PROVER_KEY` to the registry prover's key. The calldata stores the Keccak-256 of the certificate file's exact bytes as `jsonHash`, and the transaction value is the registry `bounty` in native OKB. The default is a dry run that prints the calldata. `--broadcast` sends it. The signed calldata is valid from the prover or from any other account.
 
-A broadcast on chain ID 196 is refused unless `--rpc` is a pinned loopback Anvil fork (`http://127.0.0.1`, with a fork block). A mainnet send needs all three of `--allow-mainnet`, `CEILING_MAINNET_SEND=1`, and `--confirm` set to the `certId` printed by the dry run. Any one of those alone does not send.
+A broadcast is refused for every RPC that is not a pinned loopback Anvil fork. That exception is `http://127.0.0.1` or `http://localhost`, chain ID 196, and an Anvil fork block. On chain ID 196 otherwise, a send needs all three of `--send`, `CEILING_MAINNET_SEND=1`, and `--confirm` set to the `certId` printed by the dry run. Any one of those alone does not send. The transaction value is the registry bond; a larger value is refused. On that fork, `register` can send from the unlocked registry prover without `CEILING_PROVER_KEY`. Set `CEILING_PROVER` to that address to check it.
 
 ```sh
 npm run ceiling -- register --cert /tmp/ceiling-cert.json --registry "$REGISTRY" --rpc http://127.0.0.1:18547

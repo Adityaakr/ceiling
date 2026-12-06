@@ -20,17 +20,22 @@ export const registryAbi = [
   "function challenge(bytes32 certId, uint256 inputs)",
 ];
 
+export const forkChainId = 196n;
+
 export interface RegisterRequest {
   certPath: string;
   registry: string;
   rpc: string;
   broadcast: boolean;
-  allowMainnet: boolean;
+  send: boolean;
   confirm?: string;
 }
 
-export interface MainnetGates {
-  allowMainnet: boolean;
+export interface BroadcastContext {
+  chainId: bigint;
+  loopback: boolean;
+  pinnedFork: boolean;
+  send: boolean;
   mainnetSend: boolean;
   confirm?: string;
   certId?: string;
@@ -40,30 +45,44 @@ export function mainnetSendEnabled(value = process.env.CEILING_MAINNET_SEND) {
   return value === "1";
 }
 
-export function assertBroadcastAllowed(chainId: bigint, localFork: boolean, gates: MainnetGates) {
-  if (chainId !== 196n || localFork) return;
-  if (!gates.allowMainnet) {
-    throw new Error("Refusing to broadcast on chain ID 196 without --allow-mainnet. Also set CEILING_MAINNET_SEND=1 and pass --confirm <certId> from the dry run.");
-  }
-  if (!gates.mainnetSend) {
-    throw new Error("Refusing to broadcast on chain ID 196 without CEILING_MAINNET_SEND=1. Also pass --allow-mainnet and --confirm <certId> from the dry run.");
-  }
-  if (!gates.confirm) {
-    throw new Error("Refusing to broadcast on chain ID 196 without --confirm <certId>. Also pass --allow-mainnet and set CEILING_MAINNET_SEND=1.");
-  }
-  if (gates.certId !== undefined && gates.confirm !== gates.certId) {
-    throw new Error("Refusing to broadcast on chain ID 196. --confirm does not match the certId printed by the dry run.");
-  }
-}
-
-export async function isPinnedLoopbackFork(rpc: string, provider: JsonRpcProvider) {
+export function loopbackRpc(rpc: string) {
   let url: URL;
   try {
     url = new URL(rpc);
   } catch {
     return false;
   }
-  if (url.protocol !== "http:" || url.hostname !== "127.0.0.1") return false;
+  return url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost");
+}
+
+export function assertBroadcastAllowed(ctx: BroadcastContext) {
+  const rehearsal = ctx.loopback && ctx.pinnedFork && ctx.chainId === forkChainId;
+  if (rehearsal) return;
+  if (!ctx.loopback && ctx.chainId !== forkChainId) {
+    throw new Error("Refusing to broadcast to a non-loopback RPC. A chain ID 196 send needs --send, CEILING_MAINNET_SEND=1, and --confirm <certId> from the dry run.");
+  }
+  if (ctx.chainId !== forkChainId) return;
+  if (!ctx.send) {
+    throw new Error("Refusing to broadcast on chain ID 196 without --send. Also set CEILING_MAINNET_SEND=1 and pass --confirm <certId> from the dry run.");
+  }
+  if (!ctx.mainnetSend) {
+    throw new Error("Refusing to broadcast on chain ID 196 without CEILING_MAINNET_SEND=1. Also pass --send and --confirm <certId> from the dry run.");
+  }
+  if (!ctx.confirm) {
+    throw new Error("Refusing to broadcast on chain ID 196 without --confirm <certId>. Also pass --send and set CEILING_MAINNET_SEND=1.");
+  }
+  if (ctx.certId !== undefined && ctx.confirm !== ctx.certId) {
+    throw new Error("Refusing to broadcast on chain ID 196. --confirm does not match the certId printed by the dry run.");
+  }
+}
+
+export function cappedRegistrationValue(value: bigint, bond: bigint) {
+  if (value > bond) throw new Error("Refusing a registration value above the registry bond");
+  return value;
+}
+
+export async function isPinnedLoopbackFork(rpc: string, provider: JsonRpcProvider) {
+  if (!loopbackRpc(rpc)) return false;
   try {
     const info = await provider.send("anvil_nodeInfo", []) as {forkConfig?: {forkBlockNumber?: unknown}};
     const forkBlock = Number(info?.forkConfig?.forkBlockNumber);
@@ -73,9 +92,10 @@ export async function isPinnedLoopbackFork(rpc: string, provider: JsonRpcProvide
   }
 }
 
-function proverKey() {
+function optionalProverKey() {
   const key = process.env.CEILING_PROVER_KEY ?? "";
-  if (!/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error("Set CEILING_PROVER_KEY to the registry prover's hex key");
+  if (!key) return undefined;
+  if (!/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error("CEILING_PROVER_KEY must be a 32-byte hex key");
   return key;
 }
 
@@ -120,6 +140,12 @@ function certificateFile(value: unknown, chainId: bigint) {
   };
 }
 
+async function impersonatedSend(provider: JsonRpcProvider, from: string, to: string, data: string, value: bigint) {
+  await provider.send("anvil_impersonateAccount", [from]);
+  const signer = await provider.getSigner(from);
+  return signer.sendTransaction({to, data, value});
+}
+
 function revertMessage(error: unknown) {
   if (error && typeof error === "object") {
     if ("reason" in error && typeof error.reason === "string" && error.reason) return error.reason;
@@ -129,7 +155,6 @@ function revertMessage(error: unknown) {
 }
 
 export async function registerCertificate(request: RegisterRequest) {
-  const key = proverKey();
   const bytes = await readFile(request.certPath);
   let parsed: unknown;
   try {
@@ -143,17 +168,18 @@ export async function registerCertificate(request: RegisterRequest) {
   } catch {
     throw new Error("Expected a registry address");
   }
-  const wallet = new Wallet(key);
   const provider = new JsonRpcProvider(request.rpc, undefined, {cacheTimeout: -1});
   try {
     const chainId = (await provider.getNetwork()).chainId;
+    const loopback = loopbackRpc(request.rpc);
+    const pinnedFork = request.broadcast ? await isPinnedLoopbackFork(request.rpc, provider) : false;
     const gates = {
-      allowMainnet: request.allowMainnet,
+      chainId, loopback, pinnedFork,
+      send: request.send,
       mainnetSend: mainnetSendEnabled(),
       confirm: request.confirm,
     };
-    const localFork = request.broadcast ? await isPinnedLoopbackFork(request.rpc, provider) : false;
-    if (request.broadcast) assertBroadcastAllowed(chainId, localFork, gates);
+    if (request.broadcast) assertBroadcastAllowed(gates);
     const cert = certificateFile(parsed, chainId);
     if (await provider.getCode(registryAddress) === "0x") throw new Error("Registry has no code");
     const registry = new Contract(registryAddress, registryAbi, provider);
@@ -162,8 +188,10 @@ export async function registerCertificate(request: RegisterRequest) {
       registry.processor() as Promise<string>,
       registry.bounty() as Promise<bigint>,
     ]);
-    if (getAddress(onchainProver) !== wallet.address) {
-      throw new Error("CEILING_PROVER_KEY does not match the registry prover");
+    const proverAddress = getAddress(onchainProver);
+    const namedProver = process.env.CEILING_PROVER;
+    if (namedProver && getAddress(namedProver) !== proverAddress) {
+      throw new Error("CEILING_PROVER does not match the registry prover");
     }
     if (getAddress(onchainProcessor) !== cert.processor) {
       throw new Error("Certificate processor does not match the registry");
@@ -176,19 +204,31 @@ export async function registerCertificate(request: RegisterRequest) {
     if (localId !== onchainId) {
       throw new Error(`Local certificate id ${localId} does not match CertificateRegistry.certificateId ${onchainId}`);
     }
-    if (request.broadcast) assertBroadcastAllowed(chainId, localFork, {...gates, certId: onchainId});
+    if (request.broadcast) assertBroadcastAllowed({...gates, certId: onchainId});
+    const value = cappedRegistrationValue(bounty, bounty);
+    const key = optionalProverKey();
+    const rehearsal = loopback && pinnedFork && chainId === forkChainId;
     // register recovers keccak256("\x19Ethereum Signed Message:\n32" || certificateId).
     // Signing the 32 raw bytes matches that prefix. Signing the hex text would not.
-    const signature = await wallet.signMessage(getBytes(onchainId));
-    if (verifyMessage(getBytes(onchainId), signature) !== wallet.address) {
-      throw new Error("Signature does not recover the prover");
+    let signature: string;
+    let simulateFrom: string;
+    if (key) {
+      const wallet = new Wallet(key);
+      if (wallet.address !== proverAddress) throw new Error("CEILING_PROVER_KEY does not match the registry prover");
+      signature = await wallet.signMessage(getBytes(onchainId));
+      if (verifyMessage(getBytes(onchainId), signature) !== wallet.address) {
+        throw new Error("Signature does not recover the prover");
+      }
+      simulateFrom = "0x0000000000000000000000000000000000000001";
+    } else if (rehearsal) {
+      signature = "0x";
+      simulateFrom = proverAddress;
+    } else {
+      throw new Error("Set CEILING_PROVER_KEY to the registry prover's hex key");
     }
     const data = registry.interface.encodeFunctionData("register", [tuple, signature]);
     try {
-      await registry.register.staticCall(tuple, signature, {
-        value: bounty,
-        from: "0x0000000000000000000000000000000000000001",
-      });
+      await registry.register.staticCall(tuple, signature, {value, from: simulateFrom});
     } catch (error) {
       throw new Error(`Registration would revert: ${revertMessage(error)}`);
     }
@@ -197,10 +237,12 @@ export async function registerCertificate(request: RegisterRequest) {
       value: string; data: string; tx?: string; valid?: boolean;
     } = {
       dryRun: !request.broadcast, chainId: Number(chainId), registry: registryAddress,
-      prover: wallet.address, certId: onchainId, value: bounty.toString(), data,
+      prover: proverAddress, certId: onchainId, value: value.toString(), data,
     };
     if (!request.broadcast) return result;
-    const tx = await wallet.connect(provider).sendTransaction({to: registryAddress, data, value: bounty});
+    const tx = key
+      ? await new Wallet(key, provider).sendTransaction({to: registryAddress, data, value})
+      : await impersonatedSend(provider, proverAddress, registryAddress, data, value);
     const receipt = await tx.wait();
     if (!receipt || receipt.status !== 1) throw new Error("Registration transaction failed");
     const valid = await registry.isValid(onchainId) as boolean;

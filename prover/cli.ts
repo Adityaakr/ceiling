@@ -13,7 +13,7 @@ const { positionals: [command, first, second], values } = parseArgs({
     out: {type: "string"}, "vault-codehash": {type: "string"}, netlist: {type: "string"},
     cert: {type: "string"}, registry: {type: "string"},
     broadcast: {type: "boolean", default: false},
-    "allow-mainnet": {type: "boolean", default: false},
+    send: {type: "boolean", default: false},
     confirm: {type: "string"},
   },
 });
@@ -30,7 +30,7 @@ const usage = "Usage: compile policy|pricing|claims [--params FILE] [--out FILE]
   "       prove PROCESSOR ID --vault-codehash HASH [--block BLOCK] [--params FILE] [--rpc URL] [--out FILE]\n" +
   "       prove --netlist FILE [--params FILE] [--out FILE]\n" +
   "       verify CERT (--vault-codehash HASH | --netlist FILE) [--rpc URL]\n" +
-  "       register --cert FILE --registry ADDR [--rpc URL] [--broadcast] [--confirm CERT_ID]";
+  "       register --cert FILE --registry ADDR [--rpc URL] [--broadcast] [--send] [--confirm CERT_ID]";
 
 async function local(file: string) {
   const raw = await json(file);
@@ -59,7 +59,7 @@ try {
   } else if (command === "register" && values.cert && values.registry) {
     await output(await registerCertificate({
       certPath: values.cert, registry: values.registry, rpc,
-      broadcast: values.broadcast, allowMainnet: values["allow-mainnet"], confirm: values.confirm,
+      broadcast: values.broadcast, send: values.send, confirm: values.confirm,
     }));
   } else {
     console.error(usage);
