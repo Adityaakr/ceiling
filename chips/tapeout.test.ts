@@ -194,25 +194,20 @@ test("state file stays outside the worktree, mode 0600, and key-free", async () 
   rmSync(dir, {recursive: true});
 });
 
-test("template placeholders use the plan's numbers and mark gaps", () => {
+test("templates use the app's provisional limits and stay pending confirmation", () => {
   const file = JSON.parse(readFileSync(new URL("../deployments/templates.json", import.meta.url), "utf8"));
   const byId = Object.fromEntries(file.templates.map((template: {id: string}) => [template.id, template]));
-  assert.equal(byId["api-buyer"].params.capDay, 2000);
-  assert.equal(byId["api-buyer"].params.capDayNew, 500);
-  assert.equal(byId["api-buyer"].params.holdAbove, 1000);
-  assert.equal(byId["api-buyer"].exampleWeeklyPremiumCents, 109);
-  assert.equal(byId["social-tipper"].params.capDay, 1000);
-  assert.equal(byId["social-tipper"].params.capDayNew, 1000);
-  assert.equal(byId["social-tipper"].params.holdAbove, 500);
-  assert.equal(byId["social-tipper"].exampleWeeklyPremiumCents, 81);
-  assert.equal(byId.shopper.params.capDay, 10000);
-  assert.equal(byId.shopper.params.capDayNew, 5000);
-  assert.equal(byId.shopper.exampleWeeklyPremiumCents, 312);
-  assert.match(JSON.stringify(file), /TODO\(aditya\)/);
-  assert.throws(() => loadPolicyParams(byId["api-buyer"]), RangeError);
-  assert.deepEqual(loadPolicyParams({
-    capTx: 1500, capTxNew: 500, capDay: 2000, capDayNew: 500, holdAbove: 1000, hourStart: 0, hourEnd: 24,
-  }), {capTx: 1500, capTxNew: 500, capDay: 2000, capDayNew: 500, holdAbove: 1000, hourStart: 0, hourEnd: 24});
+  const keys = ["capTx", "capTxNew", "capDay", "capDayNew", "holdAbove", "hourStart", "hourEnd"];
+  const expectParams = (id: string, values: number[]) => {
+    assert.deepEqual(Object.keys(byId[id].params), keys);
+    assert.deepEqual(keys.map(key => byId[id].params[key]), values);
+    assert.equal(byId[id].status, "pending Aditya confirm");
+    assert.deepEqual(loadPolicyParams(byId[id]), Object.fromEntries(keys.map((key, i) => [key, values[i]])));
+  };
+  expectParams("api-buyer", [2000, 500, 2000, 500, 1000, 0, 24]);
+  expectParams("social-tipper", [1000, 1000, 1000, 1000, 500, 0, 24]);
+  expectParams("shopper", [10000, 5000, 10000, 5000, 65534, 0, 24]);
+  assert.equal(JSON.stringify(file).includes("TODO(aditya)"), false);
 });
 
 test("deployment merge keeps existing fields and adds tape-out records", () => {

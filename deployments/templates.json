@@ -1,83 +1,59 @@
 {
   "format": "ceiling-templates/1",
   "units": "cents",
-  "note": "Exact template limits are Aditya's decision. Numbers below are the ones stated in the product plan. Gaps are TODO(aditya). A params file for --policy must replace every TODO with an integer before it will compile.",
+  "note": "Provisional limits, copied from the app's built-in templates. Each template stays pending until Aditya confirms it. Params are capTx, capTxNew, capDay, capDayNew, holdAbove, hourStart, hourEnd.",
   "templates": [
     {
       "id": "api-buyer",
       "name": "API buyer",
-      "summary": "$5/day to new payees, hold above $10, $20/day ceiling",
+      "summary": "$5 a day to new APIs, holds payments over $10",
+      "status": "pending Aditya confirm",
       "params": {
-        "capTx": "TODO(aditya)",
-        "capTxNew": "TODO(aditya)",
+        "capTx": 2000,
+        "capTxNew": 500,
         "capDay": 2000,
         "capDayNew": 500,
         "holdAbove": 1000,
-        "hourStart": "TODO(aditya)",
-        "hourEnd": "TODO(aditya)"
+        "hourStart": 0,
+        "hourEnd": 24
       },
-      "flags": {
-        "A": false,
-        "B": "TODO(aditya)"
-      },
-      "gaps": [
-        "TODO(aditya): capTx must be above holdAbove ($10) for the plan's 'no flags' case",
-        "TODO(aditya): capTxNew",
-        "TODO(aditya): hourStart and hourEnd"
-      ],
+      "flags": {"A": false, "B": false},
       "exampleCoverCents": 14000,
       "exampleWeeklyPremiumCents": 109
     },
     {
       "id": "social-tipper",
       "name": "Social tipper",
-      "summary": "$10/day to anyone, hold above $5",
+      "summary": "$10 a day to anyone, holds tips over $5",
+      "status": "pending Aditya confirm",
       "params": {
-        "capTx": "TODO(aditya)",
-        "capTxNew": "TODO(aditya)",
+        "capTx": 1000,
+        "capTxNew": 1000,
         "capDay": 1000,
         "capDayNew": 1000,
         "holdAbove": 500,
-        "hourStart": "TODO(aditya)",
-        "hourEnd": "TODO(aditya)"
+        "hourStart": 0,
+        "hourEnd": 24
       },
-      "flags": {
-        "A": true,
-        "B": "TODO(aditya)"
-      },
-      "notes": "capDayNew equals the $10 ceiling, reading 'to anyone' as no tighter new-payee daily cap. That makes flag A true. TODO(aditya) if new payees should be tighter.",
-      "gaps": [
-        "TODO(aditya): capTx must be above holdAbove ($5) for the plan's flag-A-only case",
-        "TODO(aditya): capTxNew",
-        "TODO(aditya): hourStart and hourEnd"
-      ],
+      "flags": {"A": true, "B": false},
       "exampleCoverCents": 7000,
       "exampleWeeklyPremiumCents": 81
     },
     {
       "id": "shopper",
       "name": "Shopper",
-      "summary": "$50/day to new stores, $100/day ceiling, no hold",
+      "summary": "$50 a day to new stores, no hold",
+      "status": "pending Aditya confirm",
       "params": {
-        "capTx": "TODO(aditya)",
-        "capTxNew": "TODO(aditya)",
+        "capTx": 10000,
+        "capTxNew": 5000,
         "capDay": 10000,
         "capDayNew": 5000,
-        "holdAbove": "TODO(aditya)",
-        "hourStart": "TODO(aditya)",
-        "hourEnd": "TODO(aditya)"
+        "holdAbove": 65534,
+        "hourStart": 0,
+        "hourEnd": 24
       },
-      "flags": {
-        "A": true,
-        "B": "TODO(aditya)"
-      },
-      "notes": "The plan gives this template flags A and B and no hold. Flag B means holdAbove >= capTx. TODO(aditya): pick both so payments under the per-payment cap are not held.",
-      "gaps": [
-        "TODO(aditya): capTx",
-        "TODO(aditya): capTxNew",
-        "TODO(aditya): holdAbove for no hold, with holdAbove >= capTx",
-        "TODO(aditya): hourStart and hourEnd"
-      ],
+      "flags": {"A": true, "B": true},
       "exampleCoverCents": 20000,
       "exampleWeeklyPremiumCents": 312
     }

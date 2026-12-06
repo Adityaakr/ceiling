@@ -71,7 +71,7 @@ XLAYER_RPC_URL=http://127.0.0.1:18547 CEILING_FORK_SEND=1 \
   npm run tapeout:mainnet -- --fork
 ```
 
-`--policy <params.json> --name "API buyer"` adds one policy chip to the same run and mints only the NAND that chip still needs. `deployments/templates.json` holds the three product-plan templates. Amounts are USDT cents. Exact caps Aditya has not set are `TODO(aditya)`; fill those integers in a copy of the template before compiling it. The processor name stays `CEILING_CPU_NAME` (default `Ceiling`).
+`--policy <params.json> --name "API buyer"` adds one policy chip to the same run and mints only the NAND that chip still needs. `deployments/templates.json` holds the three templates with the app's provisional limits, each marked `pending Aditya confirm`. Amounts are USDT cents. The processor name stays `CEILING_CPU_NAME` (default `Ceiling`).
 
 Deploy fee and the per-mint protocol fee are BEM (8 decimals on X Layer) pulled by the factory and the transistor contract. `TAPEOUT_FEE` is native OKB. The live fee is about 0.1 BEM to create the processor, 0.01 BEM per mint call, and 0.0013 OKB per chip, plus gas.
 
