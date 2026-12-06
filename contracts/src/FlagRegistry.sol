@@ -21,6 +21,11 @@ contract FlagRegistry {
         bool active;
     }
 
+    struct Confirmation {
+        address flagger;
+        uint64 at;
+    }
+
     uint256 public constant CONFIRMATIONS = 2;
     uint256 public constant FLAGGER_TIMELOCK = 48 hours;
     address public immutable owner;
@@ -28,6 +33,7 @@ contract FlagRegistry {
     mapping(address => Flag) public flags;
     mapping(address => mapping(address => bool)) public confirmed;
     mapping(address => Proposal) public flaggerProposals;
+    mapping(address => Confirmation[]) private confirmationsOf;
 
     event Flagged(address indexed who, uint8 indexed source, bytes32 evidence);
     event FlaggerProposed(address indexed who, bool add, uint64 readyAt);
@@ -43,8 +49,15 @@ contract FlagRegistry {
     }
 
     function flaggedAt(address who) external view returns (uint64) {
-        Flag storage item = flags[who];
-        return item.confirmations >= CONFIRMATIONS ? item.firstAt : 0;
+        Confirmation[] storage list = confirmationsOf[who];
+        uint256 live;
+        uint64 first;
+        for (uint256 i; i < list.length; ++i) {
+            if (!flaggers[list[i].flagger]) continue;
+            if (live == 0 || list[i].at < first) first = list[i].at;
+            live++;
+        }
+        return live >= CONFIRMATIONS ? first : 0;
     }
 
     function flag(address who, uint8 source, bytes32 evidence) external {
@@ -55,6 +68,7 @@ contract FlagRegistry {
         );
         require(!confirmed[who][msg.sender], "Already flagged");
         confirmed[who][msg.sender] = true;
+        confirmationsOf[who].push(Confirmation(msg.sender, uint64(block.timestamp)));
         Flag storage item = flags[who];
         if (item.firstAt == 0) {
             item.firstAt = uint64(block.timestamp);
