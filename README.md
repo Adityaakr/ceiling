@@ -28,6 +28,14 @@ npm run ceiling -- verify /tmp/ceiling-cert.json --vault-codehash "$VAULT_CODEHA
 
 Use `--rpc` or `XLAYER_RPC_URL` for an archive RPC or a fork. The certificate proves chip properties. The daily ceiling also depends on vault packing, counter resets and the vault executing autonomous transfers only when the policy returns `pay`.
 
+## REF cells
+
+REF is opt-in. `npm run tapeout:cells` tapes out the 16-bit adder and the comparators once, and `npm run tapeout -- --policy-ref params.json` builds one policy chip from those cells. Default `compile policy` stays the flat netlist.
+
+On Ceiling's own processor the NAND mint price is 0 and the only fee is 0.01 BEM per mint call (spec), not per NAND. So REF saves almost no money. It reduces burned transistors per agent (about 540 NAND to a few dozen) and shrinks the stored netlist. It increases `pay()` eval gas: estimate for a REF policy = 2 adder16 + 5 le16 + 2 le5 = 1,082 closure gates + ~30 glue + 9 REF calls = about 47k + 2.4k*1,112 + 9*35k = ~3.0M gas vs ~1.3M for today's flat 539-NAND chip. At 0.02 gwei that is ~0.00006 OKB, still negligible. The value is composability, one-time proofs of the cells, and the TAP-02 story. Default chips stay flat; REF is opt-in per policy chip.
+
+Measured on an Anvil fork of X Layer at block 77,763,195, a successful `vault.pay` of the demo policy cost 1,466,300 gas for the flat 539-NAND chip and 3,346,907 gas for the REF chip. Both figures are the pay-call frame, including the USDT0 transfer. The built REF chip has 28 top-level NAND gates and a closure of 1,110 gates. REF stays under 4,000,000 gas, and it is not the default. See [docs/REF.md](docs/REF.md).
+
 ## Tape-out rehearsal
 
 `npm run tapeout` reads the deployer balance and fee and prints the three chip hashes. It accepts `CEILING_DEPLOYER_KEY` or a public `CEILING_DEPLOYER` address. Fork sends require `CEILING_FORK_SEND=1`, a loopback HTTP URL and a pinned Anvil fork. With a public address, Anvil impersonates the address inside the fork.

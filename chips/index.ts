@@ -1,5 +1,20 @@
-import { Builder, pack } from "./netlist.js";
+import { Builder, pack, type Chip } from "./netlist.js";
+import { cellShapes } from "./cells.js";
 export * from "./netlist.js";
+export * from "./cells.js";
+
+export interface CellRef {
+  cpu: string;
+  id: bigint;
+  nIn: number;
+  nOut: number;
+}
+
+export interface PolicyCells {
+  adder16: CellRef;
+  le16: CellRef;
+  le5: CellRef;
+}
 
 export interface Policy {
   capTx: number;
@@ -41,6 +56,39 @@ export function compilePolicy(params: Policy) {
   const active = p.hourEnd === 0 ? 0 :
     b.and(b.le(b.constant(p.hourStart, 5), hour), le(hour, p.hourEnd - 1));
   const belowHold = le(amount, p.holdAbove);
+  return b.finish([b.and(active, b.and(capOk, belowHold)), b.and(active, b.not(belowHold))]);
+}
+
+/** Same function as `compilePolicy`, with each adder and comparator called through REF. Caps are constant signals. */
+export function compilePolicyRef(params: Policy, cells: PolicyCells): Chip {
+  const p = policyParams(params);
+  const expect = (cell: CellRef, shape: {nIn: number; nOut: number}, name: string) => {
+    if (cell.nIn !== shape.nIn || cell.nOut !== shape.nOut) throw new Error(`Unexpected ${name} shape`);
+  };
+  expect(cells.adder16, cellShapes.adder16, "adder16");
+  expect(cells.le16, cellShapes.le16, "le16");
+  expect(cells.le5, cellShapes.le5, "le5");
+  const b = new Builder(54);
+  const amount = b.pins(0, 16);
+  const spent = b.pins(16, 16);
+  const spentNew = b.pins(32, 16);
+  const [approved] = b.pins(48, 1);
+  const hour = b.pins(49, 5);
+  const le16 = (left: number[], right: number[]) => b.ref(cells.le16, [...left, ...right])[0];
+  const le5 = (left: number[], right: number[]) => b.ref(cells.le5, [...left, ...right])[0];
+  const add16 = (left: number[], right: number[]) => b.ref(cells.adder16, [...left, ...right]);
+  const under = (bits: number[], cap: number) => le16(bits, b.constant(cap, 16));
+  // The adder's 17th bit is the carry. A cap fits in 16 bits, so a carry means the sum is above it.
+  const sumUnder = (left: number[], right: number[], cap: number) => {
+    const sum = add16(left, right);
+    return b.and(b.not(sum[16]), le16(sum.slice(0, 16), b.constant(cap, 16)));
+  };
+  const newOk = b.and(under(amount, p.capTxNew), sumUnder(spentNew, amount, p.capDayNew));
+  const capOk = b.and(b.and(under(amount, p.capTx), sumUnder(spent, amount, p.capDay)),
+    b.or(approved, newOk));
+  const active = p.hourEnd === 0 ? 0 :
+    b.and(le5(b.constant(p.hourStart, 5), hour), le5(hour, b.constant(p.hourEnd - 1, 5)));
+  const belowHold = under(amount, p.holdAbove);
   return b.finish([b.and(active, b.and(capOk, belowHold)), b.and(active, b.not(belowHold))]);
 }
 

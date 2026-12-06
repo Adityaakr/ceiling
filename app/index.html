@@ -100,13 +100,18 @@ footer { border-top:1px solid var(--line); color:var(--muted); padding:20px 0; f
     </article>
     <article id="proof">
       <h2>Read a certificate</h2>
-      <p>Read the policy limits and proof hash registered for a TapeOut chip.</p>
+      <p>Read the policy limits and proof hash registered for a TapeOut chip. A REF chip lists its closure here; re-check that proof in the CLI.</p>
       <form id="certificate">
         <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
         <div><button type="submit">Read certificate</button></div>
         <output role="status"></output>
       </form>
       <dl id="certificate-details" class="details"></dl>
+      <div id="ref-closure" hidden>
+        <h3>REF closure</h3>
+        <p>Re-check in CLI.</p>
+        <ul></ul>
+      </div>
     </article>
     <article id="capital">
       <h2>Supply pool capital</h2>
@@ -364,8 +369,64 @@ form("certificate", async (fields, output) => {
     details.append(name, description);
   }
   $("buy").elements.certificate.value = cert;
+  await showClosure(words[0]);
   status(output, "Certificate loaded.");
 });
+
+function decodeBytes(hex) {
+  const words = hex.slice(2).match(/.{64}/g) || [];
+  const length = Number(BigInt("0x" + (words[1] || "0")));
+  return (words.slice(2).join("") + "00").slice(0, length * 2);
+}
+
+function refTargets(bytecode) {
+  const bytes = [];
+  for (let i = 0; i < bytecode.length; i += 2) bytes.push(parseInt(bytecode.slice(i, i + 2), 16));
+  const found = [];
+  const seen = new Set();
+  let offset = 0;
+  while (offset < bytes.length) {
+    const op = bytes[offset];
+    if (op === 0) offset += 7;
+    else if (op === 2 && offset + 31 <= bytes.length) {
+      const cpu = "0x" + bytes.slice(offset + 1, offset + 21).map(byte => byte.toString(16).padStart(2, "0")).join("");
+      let id = 0n;
+      for (let i = 0; i < 8; i++) id = (id << 8n) + BigInt(bytes[offset + 21 + i]);
+      const nIns = bytes[offset + 29];
+      const key = cpu + "#" + id.toString();
+      if (!seen.has(key)) {
+        seen.add(key);
+        found.push({cpu, id});
+      }
+      offset += 31 + 3 * nIns;
+    } else break;
+  }
+  return found;
+}
+
+async function showClosure(circuitWord) {
+  const panel = $("ref-closure");
+  const list = panel.querySelector("ul");
+  list.replaceChildren();
+  panel.hidden = true;
+  if (!deployment?.processor || !deployment.selectors?.netlist) return;
+  const circuitId = BigInt(circuitWord);
+  if (circuitId === 0n) return;
+  const provider = reader();
+  const call = (to, data) => provider.request({method:"eth_call", params:[{to, data}, "latest"]});
+  const netlist = decodeBytes(await call(deployment.processor, deployment.selectors.netlist + circuitId.toString(16).padStart(64, "0")));
+  const targets = refTargets(netlist);
+  if (!targets.length) return;
+  for (const target of targets) {
+    const info = await call(target.cpu, deployment.selectors.circuitInfo + target.id.toString(16).padStart(64, "0"));
+    const words = info.slice(2).match(/.{64}/g) || [];
+    const item = document.createElement("li");
+    const gates = words[3] ? BigInt("0x" + words[3]).toString() : "unknown";
+    item.textContent = target.cpu + " #" + target.id.toString() + " · " + gates + " closure gates";
+    list.append(item);
+  }
+  panel.hidden = false;
+}
 
 form("deposit", async (fields, output) => {
   const amount = cents(fields.amount) * 10000n;
