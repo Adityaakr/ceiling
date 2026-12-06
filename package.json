@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test chips/*.test.ts prover/*.test.ts",
+    "test": "tsx --test chips/*.test.ts prover/*.test.ts agent/demo/*.test.ts",
     "ceiling": "tsx prover/cli.ts",
+    "demo": "tsx agent/demo/attack.ts",
     "typecheck": "tsc --noEmit",
     "tapeout": "tsx chips/tapeout.ts"
   },
