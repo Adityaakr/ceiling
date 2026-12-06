@@ -334,6 +334,22 @@ contract ContractsTest is TestSupport {
         assert(cover.policy(policyId).remaining == remaining && cover.policy(policyId).limit == 14000);
     }
 
+    function testBuyRevertsWhilePayoutsAreHalted() external {
+        require(token.approve(address(pool), 200e6));
+        pool.deposit(200e6);
+        vm.prank(GUARDIAN);
+        pool.pausePayouts();
+        require(token.transfer(address(vault), 20e6));
+        uint256 premium = cover.quote(certificate, 2000) * CENT;
+        require(token.approve(address(cover), premium));
+        uint256 treasuryBefore = token.balanceOf(TREASURY);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Payouts paused"));
+        cover.buy(vault, certificate, 2000);
+        assert(token.balanceOf(TREASURY) == treasuryBefore && cover.policyCount() == 0);
+        vm.warp(pool.payoutsHaltedUntil());
+        assert(cover.buy(vault, certificate, 2000) == 1);
+    }
+
     function testGuardianPauseExpiresAfterSevenDaysAndCanBeRenewed() external {
         uint256 policyId = fundAndBuy(14000);
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "Guardian required"));

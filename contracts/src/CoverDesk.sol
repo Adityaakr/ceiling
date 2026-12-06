@@ -89,6 +89,7 @@ contract CoverDesk is NonReentrant {
     }
 
     function buy(CeilingVault vault, bytes32 certId, uint32 limit) external nonReentrant returns (uint256 policyId) {
+        require(!pool.payoutsHalted(), "Payouts paused");
         CertificateRegistry.Certificate memory cert = registry.get(certId);
         require(
             factory.isVault(address(vault)) && cert.vaultCodehash == address(vault).codehash
