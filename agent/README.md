@@ -67,6 +67,16 @@ Any other chain is refused. The agent key is `CEILING_AGENT_KEY`, read at broadc
 
 `packPolicyInputs` saturates amount, spent, and spentNew at 65,535 cents. The vault pays only when the chip returns pay and the real cent amount is below 65,535. A larger amount is `Held` or `Refused`, never `Paid`. A truncated 65,536 would look like zero; the client does not truncate.
 
+## MCP server
+
+`agent/mcp.ts` speaks MCP over stdio. It exposes `ceiling_status`, `ceiling_certificate`, `ceiling_pay`, and `ceiling_buy_cover`. Each tool returns JSON. `ceiling_pay` simulates first. Set `send: true` to broadcast. If `amountCents` is above `localLimitCents`, the tool also requires `confirm: true` and does not broadcast without it.
+
+```sh
+CEILING_CONFIG=deployment.json npx tsx agent/mcp.ts
+```
+
+The Onchain OS skill is [skill/SKILL.md](skill/SKILL.md). The chip, not the prompt, bounds what you can spend.
+
 ## Fork tests
 
 `npm test` skips the fork. To run it:
