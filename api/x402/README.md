@@ -38,3 +38,5 @@ npm run x402
 ```
 
 `GET /health`, `GET /quote?vault&certId&limit`, `POST /cover`.
+
+`npm test` runs the service unit tests and does not need Foundry. `npm run test:x402-fork` is the Anvil rehearsal at block 77763195. CI installs Foundry after `npm test` and only runs the X Layer fork when the workflow is dispatched, so the rehearsal is not part of the default test command.

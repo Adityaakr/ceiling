@@ -240,7 +240,8 @@ async function trySlot(provider: JsonRpcProvider, erc: Contract, token: string, 
 
 function ensureArtifacts() {
   if (existsSync(join(root, "contracts/out/CoverDesk.sol/CoverDesk.json"))) return;
-  execFileSync(foundry("forge"), ["build", "--root", join(root, "contracts")], {stdio: "inherit"});
+  const forge = foundry("forge");
+  execFileSync(forge, ["build", "--root", join(root, "contracts")], {stdio: "pipe"});
 }
 
 function foundry(name: string) {

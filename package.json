@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test chips/*.test.ts prover/*.test.ts api/x402/test/*.test.ts",
+    "test": "tsx --test chips/*.test.ts prover/*.test.ts api/x402/test/cover.test.ts",
+    "test:x402-fork": "tsx --test api/x402/test/fork.test.ts",
     "ceiling": "tsx prover/cli.ts",
     "x402": "tsx api/x402/src/main.ts",
     "typecheck": "tsc --noEmit",
