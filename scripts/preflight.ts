@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { Contract } from "ethers";
 import {
   BEM, CHIP_NAMES, FACTORY, ROLE_NAMES, USDT0, abi, errorText, evaluatePreflight, flagString,
-  formatBalances, formatTable, makeProvider, parseDeployment, parseRolesFile, parseStage,
+  formatBalances, formatTable, makeProvider, loadRecord, parseRolesFile, parseStage,
   parseTapeoutState, preflightExit, redact, resolveRoles, resolveRpc, rolesFromEnv, takeFlags,
   type ChipName, type ChipReading, type DeploymentFile, type PreflightSnapshot,
   type Roles, type StageName, type Wiring, assertPublicAddress, circuitId, isLoopbackRpc,
@@ -15,6 +15,7 @@ const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const HELP = `Usage: npm run preflight -- [options]
 
 Read-only go/no-go for the current mainnet stage. No key is read or printed.
+Public desk addresses: CEILING_FLAGGER_2, CEILING_REVIEWER_A, CEILING_REVIEWER_B, CEILING_REVIEWER_C.
 
   --stage all|roles|fund|chips|deploy|pool|insure   default all
   --roles <file>            public role addresses, default deployments/roles.json
@@ -181,6 +182,24 @@ async function readDeployment(snapshot: PreflightSnapshot, provider: ReturnType<
     if (file.flagger && file.flags && wiring.code.flags) {
       const flags = new Contract(file.flags, abi.flags, provider);
       wiring.flaggerListed = Boolean(await flags.flaggers(file.flagger));
+      const second = snapshot.roles?.flagger2 ?? file.flagger2;
+      if (second) wiring.flagger2Listed = Boolean(await flags.flaggers(second));
+    }
+    if (wiring.code.claims && snapshot.roles) {
+      try {
+        const desk = new Contract(file.claims, [
+          "function reviewerA() view returns (address)",
+          "function reviewerB() view returns (address)",
+          "function reviewerC() view returns (address)",
+        ], provider);
+        wiring.reviewers = {
+          a: String(await desk.reviewerA()),
+          b: String(await desk.reviewerB()),
+          c: String(await desk.reviewerC()),
+        };
+      } catch {
+        wiring.reviewersUnavailable = true;
+      }
     }
     const totalAssets = BigInt(await pool.totalAssets());
     const locked = BigInt(await pool.locked());
@@ -213,6 +232,7 @@ function resolveChip(name: ChipName, deployment: DeploymentFile | undefined,
   { id?: string; note?: string } {
   const field = `${name}Chip` as "pricingChip" | "claimsChip" | "policyChip";
   const sources: { name: string; value?: string }[] = [];
+  if (deployment?.circuits?.[name]) sources.push({ name: "circuits", value: deployment.circuits[name] });
   if (deployment?.[field]) sources.push({ name: "deployment", value: deployment[field] });
   if (tapeout?.chips[name]) sources.push({ name: "tape-out state", value: tapeout.chips[name] });
   if (envValue) sources.push({ name: `CEILING_${name.toUpperCase()}_CHIP`, value: circuitId(envValue, name) });
@@ -221,6 +241,22 @@ function resolveChip(name: ChipName, deployment: DeploymentFile | undefined,
   const other = sources.slice(1).find(source => source.value !== first.value);
   if (other) return { note: `${name} id disagrees between ${first.name} and ${other.name}` };
   return { id: first.value };
+}
+
+function mergeTapeout(record: ReturnType<typeof parseTapeoutState> | undefined,
+  journal: ReturnType<typeof parseTapeoutState> | undefined):
+  { value?: ReturnType<typeof parseTapeoutState>; note?: string } {
+  if (!record) return { value: journal };
+  if (!journal) return { value: record };
+  if (record.processor && journal.processor && record.processor !== journal.processor) {
+    return { note: "processor disagrees between the deployment record and the tape-out state" };
+  }
+  for (const name of CHIP_NAMES) {
+    if (record.chips[name] && journal.chips[name] && record.chips[name] !== journal.chips[name]) {
+      return { note: `${name} id disagrees between the deployment record and the tape-out state` };
+    }
+  }
+  return { value: { processor: record.processor ?? journal.processor, chips: { ...journal.chips, ...record.chips } } };
 }
 
 async function main(): Promise<number> {
@@ -237,15 +273,24 @@ async function main(): Promise<number> {
   const explicitRoles = flagString(flags, "roles") !== undefined;
   let deployment: DeploymentFile | undefined;
   let deploymentError: string | undefined;
+  let tapeoutOnly = false;
+  let recordChips: ReturnType<typeof parseTapeoutState> | undefined;
   if (deploymentPath) {
     try {
-      deployment = parseDeployment(await readJson(deploymentPath));
+      const loaded = loadRecord(await readJson(deploymentPath));
+      deployment = loaded.deployment;
+      tapeoutOnly = loaded.tapeoutOnly;
+      if (loaded.processor || Object.keys(loaded.chips).length > 0) {
+        recordChips = { processor: loaded.processor, chips: loaded.chips };
+      }
     } catch (error) {
       deploymentError = errorText(error);
     }
   }
   const tapeoutPath = process.env.CEILING_TAPEOUT_STATE;
-  const tapeout = tapeoutPath ? parseTapeoutState(await readJson(tapeoutPath)) : undefined;
+  const journal = tapeoutPath ? parseTapeoutState(await readJson(tapeoutPath)) : undefined;
+  const mergedTape = mergeTapeout(recordChips, journal);
+  const tapeout = mergedTape.value;
   const fromEnv = rolesFromEnv(process.env);
   const merged: Partial<Roles> = explicitRoles ? { ...fromEnv, ...fileRoles } : { ...fileRoles, ...fromEnv };
   if (!merged.treasury && deployment?.treasury) merged.treasury = deployment.treasury;
@@ -253,7 +298,7 @@ async function main(): Promise<number> {
   if (!merged.flagger && deployment?.flagger) merged.flagger = deployment.flagger;
   const resolved = resolveRoles(merged);
   const processor = deploymentError ? {} : resolveProcessor(deployment, tapeout, process.env.CEILING_PROCESSOR);
-  const chipNotes: string[] = [];
+  const chipNotes: string[] = mergedTape.note ? [mergedTape.note] : [];
   const chips: ChipReading[] = [];
   if (!processor.note) {
     for (const name of CHIP_NAMES) {
@@ -281,6 +326,7 @@ async function main(): Promise<number> {
     chipNote: chipNotes.join("; ") || undefined,
     deployment,
     deploymentError,
+    tapeoutOnly,
     limitCents: limit === undefined ? 14_000n : BigInt(limit),
     forkRpc: isLoopbackRpc(rpc),
   };

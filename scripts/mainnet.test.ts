@@ -6,7 +6,7 @@ import { factoryAddress } from "../prover/chain.js";
 import {
   BEM, CENT, FACTORY, MIN_DEPLOYER_OKB, MIN_OWNER_USDT, USDT0, assertPublicAddress, authorizeSend,
   buildPlan, buildStatus, centsToBase, checkDistinctRoles, decimalToBase, evaluatePreflight,
-  formatBalances, formatCents, formatTable, formatUnits, memoText, minBem, parseDeployment,
+  formatBalances, formatCents, formatTable, formatUnits, memoText, minBem, parseDeployment, loadRecord,
   parseTapeoutState, planHash, preflightExit, premiumCents, premiumSplit, redact, remainingUsdt, resolveRoles,
   rolesFromEnv, takeFlags, type DeploymentFile, type PreflightSnapshot, type Roles, type Wiring,
 } from "./shared.js";
@@ -17,6 +17,10 @@ const deployer = getAddress("0x0000000000000000000000000000000000000003");
 const prover = getAddress("0x0000000000000000000000000000000000000004");
 const treasury = getAddress("0x0000000000000000000000000000000000000005");
 const flagger = getAddress("0x0000000000000000000000000000000000000006");
+const flagger2 = getAddress("0x0000000000000000000000000000000000000007");
+const reviewerA = getAddress("0x0000000000000000000000000000000000000008");
+const reviewerB = getAddress("0x0000000000000000000000000000000000000009");
+const reviewerC = getAddress("0x000000000000000000000000000000000000000a");
 const token = getAddress("0x0000000000000000000000000000000000000011");
 const processor = getAddress("0x0000000000000000000000000000000000000012");
 const factory = getAddress("0x0000000000000000000000000000000000000013");
@@ -27,7 +31,7 @@ const pool = getAddress("0x0000000000000000000000000000000000000017");
 const codehash = `0x${"ab".repeat(32)}`;
 
 function roles(extra: Partial<Roles> = {}): Roles {
-  return { deployer, owner, agent, prover, flagger, treasury, ...extra };
+  return { deployer, owner, agent, prover, flagger, flagger2, reviewerA, reviewerB, reviewerC, treasury, ...extra };
 }
 
 function deployment(extra: Record<string, unknown> = {}): DeploymentFile {
@@ -65,7 +69,8 @@ function readySnapshot(file: DeploymentFile): PreflightSnapshot {
     balances: {
       deployer: { okb: MIN_DEPLOYER_OKB, bem: minBem(8), usdt: 0n },
       owner: { ...funded, usdt: MIN_OWNER_USDT },
-      agent: funded, prover: funded, flagger: funded, treasury: funded,
+      agent: funded, prover: funded, flagger: funded, flagger2: funded,
+      reviewerA: funded, reviewerB: funded, reviewerC: funded, treasury: funded,
     },
     processor,
     processorIsCpu: true,
@@ -118,6 +123,8 @@ test("roles stay distinct and public", () => {
   assert.equal(checkDistinctRoles(roles({ flagger: prover })), undefined);
   assert.match(checkDistinctRoles(roles({ owner: deployer })) ?? "", /vault owner/);
   assert.match(checkDistinctRoles(roles({ flagger: owner })) ?? "", /Flagger/);
+  assert.match(checkDistinctRoles(roles({ flagger2: flagger })) ?? "", /two flaggers/);
+  assert.match(checkDistinctRoles(roles({ reviewerC: reviewerA })) ?? "", /Reviewers/);
   const secret = `0x${"ab".repeat(32)}`;
   assert.throws(() => assertPublicAddress(secret, "owner"), /not a private key/);
   assert.throws(() => assertPublicAddress("one two three four five six seven eight nine ten eleven twelve", "owner"),
@@ -130,7 +137,11 @@ test("roles stay distinct and public", () => {
       assert.equal(String(error).includes(value), false);
     }
   }
-  const loaded = rolesFromEnv({ CEILING_OWNER_KEY: secret, CEILING_OWNER: owner, CEILING_DEPLOYER: deployer });
+  const loaded = rolesFromEnv({
+    CEILING_OWNER_KEY: secret, CEILING_REVIEWER_A_KEY: secret, CEILING_OWNER: owner, CEILING_DEPLOYER: deployer,
+    CEILING_REVIEWER_A: reviewerA,
+  });
+  assert.equal(loaded.reviewerA, reviewerA);
   assert.equal(loaded.owner, owner);
   assert.equal(JSON.stringify(loaded).includes("abab"), false);
   assert.match(resolveRoles({ deployer, agent, prover, flagger, treasury }).error ?? "", /owner/);
@@ -185,6 +196,19 @@ test("deployment record matches the hygiene schema and rejects secrets", () => {
   } catch (error) {
     assert.equal(String(error).includes("sausage"), false);
   }
+  const tapeoutOnly = loadRecord({
+    chainId: 196, processor, circuits: { pricing: "4", claims: "5", policy: "3" },
+    netlistHashes: { pricing: codehash }, txs: { createCPU: codehash }, block: 8,
+  });
+  assert.equal(tapeoutOnly.tapeoutOnly, true);
+  assert.equal(tapeoutOnly.chips.pricing, "4");
+  assert.equal(tapeoutOnly.chips.claims, "5");
+  const stale = deployment();
+  stale.vaultCodehash = `0x${"cd".repeat(32)}`;
+  const staleChecks = evaluatePreflight({ ...readySnapshot(deployment()), deployment: stale,
+    wiring: wiring(stale) }, "deploy");
+  assert.equal(preflightExit(staleChecks), 1);
+  assert.match(formatTable(staleChecks), /vault codehash\s+NO-GO/);
   const tapeout = parseTapeoutState({ processor, ids: { pricing: "1", claims: 2, policy: "3" } });
   assert.equal(tapeout.processor, processor);
   assert.deepEqual(tapeout.chips, { pricing: "1", claims: "2", policy: "3" });

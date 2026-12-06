@@ -20,7 +20,8 @@ export const MAX_BLOCK_LAG_SECONDS = 180n;
 export const MAX_CLOCK_SKEW_SECONDS = 30n;
 export const OUTCOMES = ["refused", "paid", "held", "released"] as const;
 
-export const ROLE_NAMES = ["deployer", "owner", "agent", "prover", "flagger", "treasury"] as const;
+export const ROLE_NAMES = ["deployer", "owner", "agent", "prover", "flagger", "flagger2",
+  "reviewerA", "reviewerB", "reviewerC", "treasury"] as const;
 export type RoleName = (typeof ROLE_NAMES)[number];
 export type Roles = Record<RoleName, string>;
 
@@ -30,6 +31,10 @@ export const ROLE_ENV: Record<RoleName, string> = {
   agent: "CEILING_AGENT",
   prover: "CEILING_PROVER",
   flagger: "CEILING_FLAGGER",
+  flagger2: "CEILING_FLAGGER_2",
+  reviewerA: "CEILING_REVIEWER_A",
+  reviewerB: "CEILING_REVIEWER_B",
+  reviewerC: "CEILING_REVIEWER_C",
   treasury: "CEILING_TREASURY",
 };
 
@@ -325,6 +330,9 @@ export function checkDistinctRoles(roles: Roles): string | undefined {
   if (roles.flagger !== roles.prover && separate.some(role => roles[role] === roles.flagger)) {
     return "Flagger must be its own address or the same as prover";
   }
+  if (roles.flagger2 === roles.flagger) return "The two flaggers must be different addresses";
+  const reviewers = [roles.reviewerA, roles.reviewerB, roles.reviewerC];
+  if (new Set(reviewers).size !== 3) return "Reviewers A, B, and C must be three different addresses";
   if (ROLE_NAMES.some(role => roles[role] === getAddress("0x0000000000000000000000000000000000000000"))) {
     return "A role is the zero address";
   }
@@ -346,15 +354,20 @@ export interface DeploymentFile {
   treasury?: string;
   prover?: string;
   flagger?: string;
+  flagger2?: string;
+  reviewerA?: string;
+  reviewerB?: string;
+  reviewerC?: string;
   pricingChip?: string;
   claimsChip?: string;
   policyChip?: string;
+  circuits?: Partial<Record<ChipName, string>>;
   vaultCodehash?: string;
   extra: string[];
 }
 
 const ADDRESS_FIELDS = ["token", "processor", "factory", "registry", "cover", "claims", "pool",
-  "flags", "treasury", "prover", "flagger"] as const;
+  "flags", "treasury", "prover", "flagger", "flagger2", "reviewerA", "reviewerB", "reviewerC"] as const;
 const REQUIRED_ADDRESSES = ["token", "processor", "factory", "registry", "cover", "claims", "pool"] as const;
 const CHIP_FIELDS: Record<"pricingChip" | "claimsChip" | "policyChip", ChipName> = {
   pricingChip: "pricing",
@@ -372,7 +385,7 @@ function rejectSecrets(value: unknown, path: string): void {
     if (value.trim().split(/\s+/).length >= 12 && value.trim().split(/\s+/).every(word => /^[a-z]+$/.test(word))) {
       throw new Error(`Refusing ${path}: it looks like a mnemonic`);
     }
-    const allowed = path === "vaultCodehash";
+    const allowed = path === "vaultCodehash" || path.startsWith("netlistHashes.") || path.startsWith("txs.");
     if (!allowed && /^(0x)?[0-9a-fA-F]{64}$/.test(value.trim())) {
       throw new Error(`Refusing ${path}: a 32-byte hex value is not allowed in this field`);
     }
@@ -443,10 +456,55 @@ export function parseDeployment(value: unknown): DeploymentFile {
     if (typeof record.vaultCodehash !== "string") throw new Error("vaultCodehash must be hex");
     file.vaultCodehash = assertBytes32(record.vaultCodehash, "vaultCodehash");
   }
-  const known = new Set<string>(["chainId", "fork", "readRpc", "vaultCodehash", ...ADDRESS_FIELDS,
-    ...Object.keys(CHIP_FIELDS)]);
+  file.circuits = circuitMap(record.circuits);
+  const known = new Set<string>(["chainId", "fork", "readRpc", "vaultCodehash", "block", "circuits",
+    "netlistHashes", "txs", ...ADDRESS_FIELDS, ...Object.keys(CHIP_FIELDS)]);
   file.extra = Object.keys(record).filter(key => !known.has(key)).sort();
   return file;
+}
+
+function circuitMap(value: unknown): Partial<Record<ChipName, string>> | undefined {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("circuits must be an object");
+  const chips: Partial<Record<ChipName, string>> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    if (!(CHIP_NAMES as readonly string[]).includes(key)) throw new Error(`Unknown circuit ${key}`);
+    chips[key as ChipName] = circuitId(raw, key);
+  }
+  return chips;
+}
+
+export interface LoadedRecord {
+  deployment?: DeploymentFile;
+  processor?: string;
+  chips: Partial<Record<ChipName, string>>;
+  tapeoutOnly: boolean;
+}
+
+export function loadRecord(value: unknown): LoadedRecord {
+  rejectSecrets(value, "");
+  const record = plainObject(value);
+  const chips = circuitMap(record.circuits) ?? {};
+  const processor = typeof record.processor === "string"
+    ? assertPublicAddress(record.processor, "processor") : undefined;
+  const hasContracts = REQUIRED_ADDRESSES.every(key => typeof record[key] === "string" && record[key] !== "");
+  if (!hasContracts) {
+    if (!processor && Object.keys(chips).length === 0) parseDeployment(value);
+    if (record.chainId !== undefined && record.chainId !== CHAIN_ID && record.chainId !== String(CHAIN_ID)) {
+      throw new Error("Deployment chainId must be 196");
+    }
+    return { processor, chips, tapeoutOnly: true };
+  }
+  const deployment = parseDeployment(value);
+  return { deployment, processor: deployment.processor, chips: { ...chips, ...chipFields(deployment) }, tapeoutOnly: false };
+}
+
+function chipFields(file: DeploymentFile): Partial<Record<ChipName, string>> {
+  return {
+    ...(file.pricingChip ? { pricing: file.pricingChip } : {}),
+    ...(file.claimsChip ? { claims: file.claimsChip } : {}),
+    ...(file.policyChip ? { policy: file.policyChip } : {}),
+  };
 }
 
 export function parseRolesFile(value: unknown): Partial<Roles> {
@@ -720,6 +778,9 @@ export interface Wiring {
   claimsChip?: bigint;
   implementationPool?: string;
   flaggerListed?: boolean;
+  flagger2Listed?: boolean;
+  reviewers?: { a: string; b: string; c: string };
+  reviewersUnavailable?: boolean;
   error?: string;
 }
 
@@ -755,6 +816,7 @@ export interface PreflightSnapshot {
   limitCents: bigint;
   forkRpc: boolean;
   pinnedFork?: boolean;
+  tapeoutOnly?: boolean;
 }
 
 const REQUIRED_STAGE: Record<StageName, readonly string[]> = {
@@ -762,7 +824,7 @@ const REQUIRED_STAGE: Record<StageName, readonly string[]> = {
   roles: ["chain", "roles"],
   fund: ["chain", "roles", "fund"],
   chips: ["chain", "chips"],
-  deploy: ["chain", "deploy"],
+  deploy: ["chain", "roles", "deploy"],
   pool: ["chain", "pool"],
   insure: ["chain", "roles", "deploy", "pool", "insure"],
 };
@@ -868,8 +930,9 @@ export function evaluatePreflight(snapshot: PreflightSnapshot, selected: StageNa
   if (snapshot.deploymentError) {
     checks.push(check("deploy", "deployment file", false, snapshot.deploymentError));
   } else if (!snapshot.deployment) {
-    checks.push(gap(selected, "deploy", "deployment file",
-      "deployments/xlayer-mainnet.json is not written yet"));
+    checks.push(gap(selected, "deploy", "deployment file", snapshot.tapeoutOnly
+      ? "tape-out record has the processor; contract addresses are not recorded yet"
+      : "deployments/xlayer-mainnet.json is not written yet"));
   } else {
     const file = snapshot.deployment;
     checks.push(check("deploy", "deployment file", true,
@@ -885,6 +948,7 @@ export function evaluatePreflight(snapshot: PreflightSnapshot, selected: StageNa
       checks.push(gap(selected, "deploy", "deployment wiring", "Wiring was not read"));
     } else {
       checks.push(...wiringChecks(file, snapshot.wiring));
+      checks.push(...deskChecks(snapshot.roles, snapshot.wiring));
     }
   }
 
@@ -946,7 +1010,6 @@ function wiringChecks(file: DeploymentFile, wiring: Wiring): Check[] {
   if (file.flags && !same(wiring.claimsFlags, file.flags)) links.push("claims.flags");
   if (file.treasury && !same(wiring.coverTreasury, file.treasury)) links.push("cover.treasury");
   if (file.prover && !same(wiring.registryProver, file.prover)) links.push("registry.prover");
-  if (file.vaultCodehash && wiring.factoryCodehash?.toLowerCase() !== file.vaultCodehash) links.push("vaultCodehash");
   if (file.pricingChip && wiring.coverPricingChip?.toString() !== file.pricingChip) links.push("pricingChip");
   if (file.claimsChip && wiring.claimsChip?.toString() !== file.claimsChip) links.push("claimsChip");
   if (wiring.implementationPool && !same(wiring.implementationPool, file.pool)) links.push("implementation.pool");
@@ -955,7 +1018,41 @@ function wiringChecks(file: DeploymentFile, wiring: Wiring): Check[] {
     missing.length ? `no code at ${missing.join(", ")}` : "",
     links.length ? `mismatch ${links.join(", ")}` : "",
   ].filter(Boolean).join("; ");
-  return [check("deploy", "deployment wiring", detail.length === 0, detail || "contracts match the record")];
+  const rows = [check("deploy", "deployment wiring", detail.length === 0, detail || "contracts match the record")];
+  if (wiring.factoryCodehash) rows.push(vaultHashCheck(file, wiring.factoryCodehash));
+  return rows;
+}
+
+function deskChecks(roles: Roles | undefined, wiring: Wiring): Check[] {
+  const rows: Check[] = [];
+  if (wiring.flagger2Listed === true) {
+    rows.push(check("deploy", "second flagger", true, "both flaggers are listed"));
+  } else if (wiring.flagger2Listed === false) {
+    rows.push(check("deploy", "second flagger", false, "FlagRegistry does not list flagger2"));
+  }
+  if (wiring.reviewers && roles) {
+    const match = same(wiring.reviewers.a, roles.reviewerA) && same(wiring.reviewers.b, roles.reviewerB)
+      && same(wiring.reviewers.c, roles.reviewerC);
+    rows.push(check("deploy", "reviewers", match, match
+      ? "A, B, and C match the public addresses"
+      : "on-chain reviewers differ from the public addresses"));
+  } else if (wiring.reviewersUnavailable) {
+    rows.push({ stage: "deploy", name: "reviewers", result: "SKIP",
+      detail: "reviewer getters are not on this deployment yet", gating: false });
+  }
+  return rows;
+}
+
+function vaultHashCheck(file: DeploymentFile, live: string): Check {
+  const factoryHash = live.toLowerCase();
+  if (!file.vaultCodehash) {
+    return check("deploy", "vault codehash", false,
+      `read VaultFactory.vaultCodehash() (${factoryHash}); a hash copied from main is stale`);
+  }
+  if (file.vaultCodehash !== factoryHash) {
+    return check("deploy", "vault codehash", false, `record ${file.vaultCodehash}; factory ${factoryHash}`);
+  }
+  return check("deploy", "vault codehash", true, factoryHash);
 }
 
 export function preflightExit(checks: Check[]): number {
