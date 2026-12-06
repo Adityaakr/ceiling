@@ -43,6 +43,10 @@ button:disabled { opacity:.55; cursor:wait; }
 .secondary { background:transparent; color:var(--text); border-color:var(--line); }
 .buttons { display:flex; flex-wrap:wrap; gap:8px; }
 output { display:block; min-height:1.3em; color:var(--muted); font-size:.85rem; overflow-wrap:anywhere; }
+.notices { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:10px; }
+.notices li { border-top:1px solid var(--line); padding-top:10px; }
+.notices strong { display:block; }
+.notices p { margin:4px 0 0; color:var(--text); }
 output[data-error] { color:#ffb5a5; }
 .details { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:7px 14px; margin:12px 0 0; }
 .details dd { color:var(--text); font-family:ui-monospace,monospace; font-size:.8rem; letter-spacing:normal; overflow-wrap:anywhere; margin:0; }
@@ -59,7 +63,7 @@ footer { border-top:1px solid var(--line); color:var(--muted); padding:20px 0; f
 <body>
 <header><div class="wrap top">
   <span class="brand"><span class="mark" aria-hidden="true"></span>Ceiling</span>
-  <nav aria-label="Main"><a href="#cover">Cover</a><a href="#capital">Pool</a><a href="#claim">Claims</a><a href="#proof">Certificates</a></nav>
+  <nav aria-label="Main"><a href="#cover">Cover</a><a href="#capital">Pool</a><a href="#claim">Claims</a><a href="#notices">Notices</a><a href="#proof">Certificates</a></nav>
   <button id="connect" type="button">Connect wallet</button>
 </div></header>
 <main class="wrap">
@@ -132,9 +136,20 @@ footer { border-top:1px solid var(--line); color:var(--muted); padding:20px 0; f
         <output role="status"></output>
       </form>
     </article>
+    <article id="notices">
+      <h2>Notices</h2>
+      <p>Messages from Ceiling's container. The list comes from that container's outbox.</p>
+      <form id="notice-form">
+        <label>Vault address, optional filter<input name="vault" placeholder="0x…" autocomplete="off"></label>
+        <div><button type="submit">Load notices</button></div>
+        <output role="status"></output>
+      </form>
+      <ul id="notice-list" class="notices"></ul>
+    </article>
   </div>
 </main>
 <footer><div class="wrap">Ceiling provides discretionary cover.</div></footer>
+<script id="tapesend-decode">/*__CEILING_TAPESEND__*/</script>
 <script>
 "use strict";
 
@@ -386,6 +401,103 @@ form("settle", async (fields, output) => {
   await send(deployment.claims,"settle",[integer(fields.claim)],output);
   status(output, "Claim settled. The payout went to the insured vault.");
   await refresh();
+});
+
+function hexToBytes(hex) {
+  const body = hex.slice(2);
+  const out = new Uint8Array(body.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = Number.parseInt(body.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+function decodeSentData(data) {
+  const words = data.slice(2).match(/.{64}/g);
+  if (!words || words.length < 3) throw new Error("Sent event data is incomplete.");
+  const offset = Number(BigInt("0x" + words[2]) / 32n);
+  const length = Number(BigInt("0x" + words[offset]));
+  const payload = "0x" + words.slice(offset + 1).join("").slice(0, length * 2);
+  return {inboxIndex: BigInt("0x" + words[0]), payload};
+}
+
+function renderNotice(list, subject, text) {
+  const item = document.createElement("li");
+  const title = document.createElement("strong");
+  const body = document.createElement("p");
+  title.textContent = subject || "Notice";
+  body.textContent = text;
+  item.append(title, body);
+  list.append(item);
+}
+
+function encodeWord(value) {
+  const hex = typeof value === "bigint" ? value.toString(16) : String(value).replace(/^0x/i, "");
+  return hex.padStart(64, "0");
+}
+
+async function hubCall(method, args) {
+  if (BigInt(await reader().request({method:"eth_chainId"})) !== BigInt(deployment.chainId)) {
+    throw new Error("Switch your wallet to X Layer (chain 196).");
+  }
+  const data = deployment.selectors[method] + args.map(encodeWord).join("");
+  const result = await reader().request({method:"eth_call", params:[{to:deployment.notices.hub, data}, "latest"]});
+  const words = String(result).slice(2).match(/.{64}/g);
+  if (!words?.length) throw new Error("The TapeSend hub returned no data.");
+  return words;
+}
+
+form("notice-form", async (fields, output) => {
+  const list = $("notice-list");
+  list.replaceChildren();
+  const notices = deployment.notices;
+  if (!notices) throw new Error("This build has no TapeSend configuration.");
+  if (notices.mode === "json") {
+    const label = notices.label || "TapeSend notices unavailable on X Layer's current hub";
+    for (const item of notices.items || []) renderNotice(list, item.subject, item.body);
+    status(output, label);
+    return;
+  }
+  if (!notices.container) {
+    status(output, "Ceiling's notices container is not recorded yet. The default is the site container. A dedicated notices chip is an optional 0.08 OKB open.");
+    return;
+  }
+  if (!globalThis.ceilingTapeSend?.decodeContent) throw new Error("Rebuild the app so notice decoding is included.");
+  const filter = fields.vault ? address(fields.vault).toLowerCase() : "";
+  const count = BigInt("0x" + (await hubCall("outboxCount", [notices.container]))[0]);
+  const page = count > 20n ? 20n : count;
+  const start = count - page;
+  const words = page === 0n ? [] : await hubCall("outboxPage", [notices.container, start, page]);
+  const length = words.length ? Number(BigInt("0x" + words[1])) : 0;
+  let shown = 0;
+  for (let i = length - 1; i >= 0; i--) {
+    const at = 2 + i * 5;
+    const item = {
+      to: "0x" + words[at],
+      inboxIndex: BigInt("0x" + words[at + 1]),
+      blockNumber: BigInt("0x" + words[at + 2]),
+      digest: ("0x" + words[at + 4]).toLowerCase(),
+    };
+    const block = "0x" + item.blockNumber.toString(16);
+    const logs = await reader().request({method:"eth_getLogs", params:[{
+      fromBlock: block, toBlock: block, address: notices.hub, topics: [deployment.events.sent, item.to],
+    }]});
+    for (const log of logs) {
+      const decoded = decodeSentData(log.data);
+      if (decoded.inboxIndex !== item.inboxIndex) continue;
+      const payload = hexToBytes(decoded.payload);
+      if (globalThis.ceilingTapeSend.digestOf(log.topics[3], payload) !== item.digest) continue;
+      const parsed = globalThis.ceilingTapeSend.parsePayload(payload);
+      if (parsed.kind !== "public") continue;
+      const message = globalThis.ceilingTapeSend.decodeContent(parsed.content);
+      if (message.kind !== "message") continue;
+      let vault = "";
+      try { vault = String(JSON.parse(new TextDecoder().decode(parsed.content)).ceiling?.vault || ""); }
+      catch { vault = ""; }
+      if (filter && vault.toLowerCase() !== filter) continue;
+      renderNotice(list, message.subject, message.body);
+      shown += 1;
+    }
+  }
+  status(output, shown ? shown + " notice" + (shown === 1 ? "" : "s") : "No notices in the latest outbox page.");
 });
 
 if (deployment?.fork) $("network").textContent = "TapeOut · X Layer fork";

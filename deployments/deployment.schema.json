@@ -39,6 +39,27 @@
       "type": "string",
       "pattern": "^0x[0-9a-fA-F]{64}$",
       "description": "Vault implementation code hash passed to the prover."
+    },
+    "notices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["circuitId", "container", "endpoint"],
+      "description": "Ceiling's TapeSend sender. Null until the site container is reused or the optional notices chip is opened.",
+      "properties": {
+        "circuitId": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/circuitId"}]},
+        "container": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/address"}]},
+        "endpoint": {
+          "anyOf": [
+            {"type": "null"},
+            {"type": "string", "pattern": "^0x[0-9a-fA-F]{64}$"}
+          ]
+        },
+        "mode": {
+          "enum": ["reuse-site-container", "dedicated-chip", "json"],
+          "description": "Default is reuse-site-container. json is the labeled fallback and is not the current choice."
+        },
+        "hub": {"$ref": "#/$defs/address", "description": "TapeSend hub proxy."}
+      }
     }
   },
   "$defs": {

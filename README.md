@@ -45,6 +45,17 @@ XLAYER_RPC_URL=http://127.0.0.1:18547 CEILING_FORK_SEND=1 CEILING_FORK_EVAL_CASE
 
 Use one process per fork account. Keep Anvil running when resuming. The runner simulates each transaction and recovers completed steps from fork events and balances. It writes the processor and circuit IDs to the state file after verification. The default processor name is Ceiling and the default fork check is 32 inputs per chip.
 
+## TapeSend notices
+
+Public notices for a new payee, cover bought, and a claim settled are described in [docs/TAPESEND.md](docs/TAPESEND.md). The default sender is the site container. A dedicated 4-NAND notices chip is optional and costs 0.08 OKB to open; that spend is not made here. Commands dry-run unless a fork or mainnet send is explicitly armed. A mainnet send needs `CEILING_MAINNET_SEND=1`, `--send`, and `--confirm` of the dry-run hash.
+
+```sh
+npm run tapesend -- chip
+XLAYER_RPC_URL=https://rpc.xlayer.tech npm run tapesend -- discover
+```
+
+`discover` is read-only. `plan` and `notify` need a real agent chip and Ceiling's sender circuit; without `--send` they only simulate. The hub proxy's implementation is no longer the one TapeKit accepts, so strict clients may show `hub-changed`. TAP-12 has no claim kind; Ceiling's later "not intended" record is a promise profile, and an approval reveals the sealed evidence.
+
 ## Contracts, fork rehearsal and DeWEB app
 
 See [the deployment and rehearsal runbook](contracts/README.md) for Foundry tests, the guarded local-fork deployment and demo, and the single-file app build.
