@@ -42,6 +42,7 @@ abstract contract TestSupport {
     address internal constant PAYEE = address(0x5246);
     address internal constant TREASURY = address(0x6378);
     address internal constant GUARDIAN = address(0x6a11);
+    address internal constant PRICING_ADMIN = address(0xA0D1);
     address internal constant FLAGGER_B = address(0xF1A6);
     address internal constant REVIEWER_A = address(0xA11);
     address internal constant REVIEWER_B = address(0xA12);
@@ -66,7 +67,7 @@ abstract contract TestSupport {
         pool = new CoverPool(asset, GUARDIAN);
         factory = new VaultFactory(pool);
         registry = new CertificateRegistry(processor, address(this), 0);
-        cover = new CoverDesk(registry, factory, pool, TREASURY, price);
+        cover = new CoverDesk(registry, factory, pool, TREASURY, PRICING_ADMIN, price);
         address[] memory flaggers = new address[](2);
         flaggers[0] = address(this);
         flaggers[1] = FLAGGER_B;

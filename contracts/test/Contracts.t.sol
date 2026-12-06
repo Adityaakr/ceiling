@@ -5,6 +5,8 @@ import {IProcessor, TapeOut} from "../src/TapeOut.sol";
 import {CeilingVault} from "../src/CeilingVault.sol";
 import {CertificateRegistry} from "../src/CertificateRegistry.sol";
 import {VaultFactory} from "../src/VaultFactory.sol";
+import {CoverDesk} from "../src/CoverDesk.sol";
+import {Deploy} from "../script/Deploy.s.sol";
 import {TestSupport} from "./TestSupport.sol";
 
 contract MockToken {
@@ -282,6 +284,18 @@ contract ContractsTest is TestSupport {
         return cover.buy(vault, certificate, limit, premium);
     }
 
+    function testDeployRejectsDeployerAdminRoles() external {
+        address deployer = address(0xD1);
+        Deploy script = new Deploy();
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Role matches deployer"));
+        script.assertRoles(deployer, deployer, address(0x2), address(0x3), address(0x4), address(0x5), address(0x6));
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Roles must be distinct"));
+        script.assertRoles(deployer, address(0x2), address(0x2), address(0x3), address(0x4), address(0x5), address(0x6));
+        script.assertRoles(deployer, address(0x1), address(0x2), address(0x3), address(0x4), address(0x5), address(0x6));
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Invalid cover desk"));
+        new CoverDesk(registry, factory, pool, TREASURY, address(this), 2);
+    }
+
     function testBuyRevertsAboveMaxPremium() external {
         require(token.approve(address(pool), 200e6));
         pool.deposit(200e6);
@@ -441,6 +455,7 @@ contract ContractsTest is TestSupport {
         vm.prank(PAYEE);
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "Admin required"));
         cover.proposePricingChip(4);
+        vm.prank(PRICING_ADMIN);
         cover.proposePricingChip(4);
         vm.warp(block.timestamp + 48 hours - 1);
         vm.expectRevert(abi.encodeWithSignature("Error(string)", "Pricing timelock"));

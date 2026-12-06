@@ -82,7 +82,12 @@ contract Deploy is LocalScript {
         checkShape(settings.processor, settings.claimsChip, 44, 16);
 
         (address deployer, uint256 key) = actor("DEPLOYER");
-        address guardian = vm.envOr("CEILING_GUARDIAN", deployer);
+        address guardian = vm.envAddress("CEILING_GUARDIAN");
+        address flagOwner = vm.envAddress("CEILING_FLAG_OWNER");
+        address pricingAdmin = vm.envAddress("CEILING_PRICING_ADMIN");
+        assertRoles(
+            deployer, guardian, flagOwner, pricingAdmin, settings.reviewerA, settings.reviewerB, settings.reviewerC
+        );
         address existing = vm.envOr("CEILING_POOL", address(0));
         if (existing != address(0)) {
             pool = CoverPool(existing);
@@ -94,9 +99,9 @@ contract Deploy is LocalScript {
                     && cover.registry().prover() == settings.prover && cover.registry().bounty() == settings.bounty
                     && cover.treasury() == settings.treasury && cover.pricingChip() == settings.pricingChip
                     && claims.claimsChip() == settings.claimsChip && claims.flags().flaggers(settings.flagger)
-                    && claims.flags().flaggers(settings.flagger2) && claims.flags().owner() == deployer
-                    && claims.reviewerA() == settings.reviewerA && claims.reviewerB() == settings.reviewerB
-                    && claims.reviewerC() == settings.reviewerC,
+                    && claims.flags().flaggers(settings.flagger2) && claims.flags().owner() == flagOwner
+                    && cover.admin() == pricingAdmin && claims.reviewerA() == settings.reviewerA
+                    && claims.reviewerB() == settings.reviewerB && claims.reviewerC() == settings.reviewerC,
                 "Existing deployment configuration differs"
             );
             return (pool, cover, claims);
@@ -105,15 +110,42 @@ contract Deploy is LocalScript {
         pool = new CoverPool(settings.token, guardian);
         VaultFactory factory = new VaultFactory(pool);
         CertificateRegistry registry = new CertificateRegistry(settings.processor, settings.prover, settings.bounty);
-        cover = new CoverDesk(registry, factory, pool, settings.treasury, settings.pricingChip);
+        cover = new CoverDesk(registry, factory, pool, settings.treasury, pricingAdmin, settings.pricingChip);
         address[] memory flaggers = new address[](2);
         flaggers[0] = settings.flagger;
         flaggers[1] = settings.flagger2;
-        FlagRegistry flags = new FlagRegistry(deployer, flaggers);
+        FlagRegistry flags = new FlagRegistry(flagOwner, flaggers);
         claims = new ClaimsDesk(
             cover, flags, settings.claimsChip, settings.reviewerA, settings.reviewerB, settings.reviewerC
         );
         pool.configure(address(cover), address(claims));
         vm.stopBroadcast();
+    }
+
+    /// Chain 196 deployments refuse a deployer who also holds an admin role.
+    function assertRoles(
+        address deployer,
+        address guardian,
+        address flagOwner,
+        address pricingAdmin,
+        address reviewerA,
+        address reviewerB,
+        address reviewerC
+    ) public pure {
+        require(
+            guardian != address(0) && flagOwner != address(0) && pricingAdmin != address(0) && reviewerA != address(0)
+                && reviewerB != address(0) && reviewerC != address(0),
+            "Missing role"
+        );
+        require(
+            guardian != deployer && flagOwner != deployer && pricingAdmin != deployer && reviewerA != deployer
+                && reviewerB != deployer && reviewerC != deployer,
+            "Role matches deployer"
+        );
+        require(
+            guardian != flagOwner && guardian != pricingAdmin && flagOwner != pricingAdmin && reviewerA != reviewerB
+                && reviewerA != reviewerC && reviewerB != reviewerC,
+            "Roles must be distinct"
+        );
     }
 }

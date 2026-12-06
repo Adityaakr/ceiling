@@ -48,14 +48,19 @@ contract CoverDesk is NonReentrant {
         VaultFactory factory_,
         CoverPool pool_,
         address treasury_,
+        address admin_,
         uint256 pricingChip_
     ) {
-        require(treasury_ != address(0) && pricingChip_ != 0 && factory_.implementation().pool() == pool_, "Invalid cover desk");
+        require(
+            treasury_ != address(0) && admin_ != address(0) && admin_ != msg.sender && pricingChip_ != 0
+                && factory_.implementation().pool() == pool_,
+            "Invalid cover desk"
+        );
         registry = registry_;
         factory = factory_;
         pool = pool_;
         treasury = treasury_;
-        admin = msg.sender;
+        admin = admin_;
         pricingChip = pricingChip_;
     }
 
