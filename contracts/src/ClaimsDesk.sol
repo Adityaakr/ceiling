@@ -13,6 +13,7 @@ contract ClaimsDesk is NonReentrant {
         uint32 paidCents;
     }
 
+    uint256 public constant MAX_CLAIMS_PER_TERM = 7;
     CoverDesk public immutable cover;
     FlagRegistry public immutable flags;
     uint256 public immutable claimsChip;
@@ -20,6 +21,7 @@ contract ClaimsDesk is NonReentrant {
     mapping(uint256 => Claim) public claims;
     mapping(address => mapping(uint256 => bool)) public paid;
     mapping(uint256 => mapping(uint256 => uint256)) public filed;
+    mapping(uint256 => uint256) public settledInTerm;
 
     event Filed(uint256 indexed claimId, uint256 indexed policyId, uint256 indexed payId);
     event Settled(uint256 indexed claimId, uint256 payout);
@@ -58,6 +60,7 @@ contract ClaimsDesk is NonReentrant {
             !paid[vault][claim.payId] && block.timestamp < policy.end + cover.CLAIM_WINDOW(),
             "Claim already paid or expired"
         );
+        require(settledInTerm[claim.policyId] < MAX_CLAIMS_PER_TERM, "Term claim cap");
         CeilingVault.Record memory record = policy.vault.payment(claim.payId);
         uint256 flagged = flags.flaggedAt(record.payee);
         uint256 loss = (record.amount - record.refunded) / Stablecoin.CENT;
@@ -74,11 +77,12 @@ contract ClaimsDesk is NonReentrant {
         );
         claim.paidCents = uint32(cents);
         paid[vault][claim.payId] = true;
-        cover.consume(claim.policyId, uint32(cents));
+        settledInTerm[claim.policyId] += 1;
         payout = cents * Stablecoin.CENT;
+        emit Settled(claimId, payout);
+        cover.consume(claim.policyId, uint32(cents));
         policy.vault.recordPayout(claim.payId, payout);
         cover.pool().payClaim(vault, payout);
-        emit Settled(claimId, payout);
     }
 
     function inTerm(CoverDesk.Policy memory policy, CeilingVault.Record memory record, uint256 payId)

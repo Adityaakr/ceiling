@@ -15,6 +15,7 @@ interface Vm {
     function skip(bool) external;
     function prank(address) external;
     function expectRevert() external;
+    function expectRevert(bytes calldata) external;
     function deal(address, uint256) external;
     function readFile(string calldata) external view returns (string memory);
     function parseJsonBytes(string calldata, string calldata) external pure returns (bytes memory);

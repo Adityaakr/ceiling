@@ -4,6 +4,7 @@ pragma solidity ^0.8.30;
 import {IProcessor, TapeOut} from "../src/TapeOut.sol";
 import {CeilingVault} from "../src/CeilingVault.sol";
 import {CertificateRegistry} from "../src/CertificateRegistry.sol";
+import {VaultFactory} from "../src/VaultFactory.sol";
 import {TestSupport} from "./TestSupport.sol";
 
 contract MockToken {
@@ -238,5 +239,227 @@ contract ContractsTest is TestSupport {
         claims.settle(primary);
         vm.expectRevert();
         claims.settle(duplicate);
+    }
+
+    function testDailyCapsHoldAcrossDayRolls() external {
+        require(token.transfer(address(vault), 80e6));
+        for (uint256 d; d < 3; ++d) {
+            vm.warp(3 days + d * 1 days + 4 hours);
+            vault.setAllowed(PAYEE, false);
+            assert(paid(pay(PAYEE, 500)));
+            assert(vault.payment(pay(PAYEE, 1)).outcome == CeilingVault.Outcome.Refused);
+            assert(vault.spent() == 500 && vault.spentNew() == 500);
+            vault.setAllowed(PAYEE, true);
+            assert(paid(pay(PAYEE, 700)));
+            assert(paid(pay(PAYEE, 700)));
+            assert(paid(pay(PAYEE, 100)));
+            assert(vault.spent() == 2000 && vault.spentNew() == 500);
+            assert(vault.payment(pay(PAYEE, 1)).outcome == CeilingVault.Outcome.Refused);
+            assert(vault.spent() == 2000 && vault.spentNew() == 500);
+        }
+    }
+
+    function testFuzzDailyCapResetsEachUtcDay(uint256 seed) external {
+        require(token.transfer(address(vault), 200e6));
+        for (uint256 d; d < 3; ++d) {
+            vm.warp(3 days + d * 1 days + seed % 20 hours);
+            uint256 total;
+            uint256 fresh;
+            for (uint256 i; i < 8; ++i) {
+                uint256 random = uint256(keccak256(abi.encode(seed, d, i)));
+                bool approved = random % 2 == 0;
+                uint256 cents = random % 900 + 1;
+                vault.setAllowed(PAYEE, approved);
+                uint256 payId = pay(PAYEE, cents);
+                if (vault.payment(payId).outcome == CeilingVault.Outcome.Paid) {
+                    total += cents;
+                    if (!approved) fresh += cents;
+                }
+            }
+            assert(total <= 2000 && fresh <= 500);
+            assert(vault.spent() == total && vault.spentNew() == fresh);
+        }
+    }
+
+    function testFuzzLockedDoesNotExceedAssets(uint96 depositAssets, uint32 requestedLimit) external {
+        uint256 assets = uint256(depositAssets) % 80e6 + 30e6;
+        require(token.approve(address(pool), assets));
+        pool.deposit(assets);
+        assert(pool.locked() <= pool.totalAssets());
+        uint32 limit = requestedLimit % 14000 + 1;
+        if (uint256(limit) * CENT <= pool.freeAssets()) {
+            require(token.transfer(address(vault), 10e6));
+            require(token.approve(address(cover), cover.quote(certificate, limit) * CENT));
+            uint256 policyId = cover.buy(vault, certificate, limit);
+            assert(pool.locked() == uint256(limit) * CENT);
+            assert(pool.locked() <= pool.totalAssets());
+            vm.warp(block.timestamp + 14 days);
+            cover.expire(policyId);
+            assert(pool.locked() == 0);
+            assert(pool.locked() <= pool.totalAssets());
+        }
+    }
+
+    function testFuzzPayoutNeverExceedsCoverAndOneClaimPerPayment(uint32 requestedLimit, uint8 payments) external {
+        uint32 limit = requestedLimit % 14000 + 1;
+        uint256 policyId = fundAndBuy(limit);
+        vault.setAllowed(PAYEE, true);
+        flags.flag(PAYEE, 1, keccak256("fuzz-loss"));
+        uint256 paidOut;
+        uint256 n = uint256(payments) % 5;
+        uint256 clock = 3 days;
+        for (uint256 i; i < n; ++i) {
+            if (vault.spent() + 500 > 2000) clock += 1 days;
+            if (pool.payoutDay() == clock / 1 days && pool.paidToday() >= pool.payoutBaseline() / pool.DAILY_PAYOUT_DIVISOR())
+            {
+                clock += 1 days;
+            }
+            vm.warp(clock);
+            uint256 payId = pay(PAYEE, 500);
+            if (vault.payment(payId).outcome != CeilingVault.Outcome.Paid) continue;
+            uint256 claimId = claims.file(policyId, payId, 0);
+            vm.expectRevert(abi.encodeWithSignature("Error(string)", "Claim already filed or paid"));
+            claims.file(policyId, payId, 0);
+            if (claims.settledInTerm(policyId) >= claims.MAX_CLAIMS_PER_TERM()) {
+                vm.expectRevert(abi.encodeWithSignature("Error(string)", "Term claim cap"));
+                claims.settle(claimId);
+                break;
+            }
+            if (cover.policy(policyId).remaining == 0) {
+                vm.expectRevert(abi.encodeWithSignature("Error(string)", "No payable loss"));
+                claims.settle(claimId);
+                break;
+            }
+            uint256 payout = claims.settle(claimId);
+            paidOut += payout;
+            assert(payout <= uint256(limit) * CENT);
+            assert(paidOut <= uint256(limit) * CENT);
+            assert(pool.locked() == uint256(limit) * CENT - paidOut);
+            assert(pool.locked() <= pool.totalAssets());
+            vm.expectRevert(abi.encodeWithSignature("Error(string)", "Claim already paid or expired"));
+            claims.settle(claimId);
+        }
+    }
+
+    function testOnlyClaimsDeskCanPayFromThePool() external {
+        fundAndBuy(14000);
+        bytes memory denied = abi.encodeWithSignature("Error(string)", "Claims desk required");
+        vm.expectRevert(denied);
+        pool.payClaim(address(vault), CENT);
+        vm.prank(address(cover));
+        vm.expectRevert(denied);
+        pool.payClaim(address(vault), CENT);
+        vm.prank(address(vault));
+        vm.expectRevert(denied);
+        pool.payClaim(address(vault), CENT);
+        vm.prank(TREASURY);
+        vm.expectRevert(denied);
+        pool.payClaim(address(vault), CENT);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Invalid agent"));
+        vault.setAgent(address(0));
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Invalid recipient"));
+        vault.withdraw(address(0), CENT);
+    }
+
+    function testPayoutsStayWithinOneCoverLimit() external {
+        uint256 policyId = fundAndBuy(14000);
+        vault.setAllowed(PAYEE, true);
+        flags.flag(PAYEE, 1, keccak256("evidence"));
+        uint256 paidOut;
+        for (uint256 i; i < 3; ++i) {
+            uint256 payout = claims.settle(claims.file(policyId, pay(PAYEE, 500), 0));
+            paidOut += payout;
+            assert(payout == 4e6);
+            assert(paidOut <= 14000 * CENT);
+            assert(cover.policy(policyId).remaining == 14000 - paidOut / CENT);
+            assert(pool.locked() <= pool.totalAssets());
+        }
+    }
+
+    function testClaimCapPerTerm() external {
+        uint256 policyId = fundAndBuy(14000);
+        vault.setAllowed(PAYEE, true);
+        flags.flag(PAYEE, 1, keccak256("term-cap"));
+        for (uint256 i; i < claims.MAX_CLAIMS_PER_TERM(); ++i) {
+            if (i == 4) vm.warp(block.timestamp + 1 days);
+            uint256 payout = claims.settle(claims.file(policyId, pay(PAYEE, 500), 0));
+            assert(payout == 4e6);
+            assert(pool.locked() <= pool.totalAssets());
+        }
+        uint256 extra = pay(PAYEE, 500);
+        uint256 blocked = claims.file(policyId, extra, 0);
+        assert(pool.paidToday() < pool.dailyPayoutCap());
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Term claim cap"));
+        claims.settle(blocked);
+        assert(claims.settledInTerm(policyId) == claims.MAX_CLAIMS_PER_TERM());
+        assert(pool.locked() <= pool.totalAssets());
+        assert(uint256(cover.policy(policyId).limit - cover.policy(policyId).remaining) * CENT == 7 * 4e6);
+    }
+
+    function testPayoutBreakerPausesClaimsOnlyUntilNextUtcDay() external {
+        require(token.approve(address(pool), 30e6));
+        pool.deposit(20e6);
+        require(token.transfer(address(vault), 20e6));
+        require(token.approve(address(cover), cover.quote(certificate, 2000) * CENT));
+        uint256 policyId = cover.buy(vault, certificate, 2000);
+        vault.setAllowed(PAYEE, true);
+        flags.flag(PAYEE, 1, keccak256("breaker"));
+        uint256 firstPayout = claims.settle(claims.file(policyId, pay(PAYEE, 500), 0));
+        assert(firstPayout == 4e6);
+        assert(firstPayout > pool.dailyPayoutCap());
+        assert(pool.paidToday() == firstPayout);
+        assert(pool.locked() <= pool.totalAssets());
+
+        uint256 freeBefore = pool.freeAssets();
+        uint256 lockedBefore = pool.locked();
+        require(token.approve(address(pool), 5e6));
+        pool.deposit(5e6);
+        assert(pool.freeAssets() == freeBefore + 5e6 && pool.locked() == lockedBefore);
+        uint256 shares = pool.sharesOf(address(this));
+        pool.withdraw(shares / 20);
+        assert(pool.locked() == lockedBefore && pool.locked() <= pool.totalAssets());
+        require(token.approve(address(cover), cover.quote(certificate, 100) * CENT));
+        cover.buy(vault, certificate, 100);
+        assert(pool.locked() == lockedBefore + 100 * CENT);
+
+        uint256 second = claims.file(policyId, pay(PAYEE, 500), 0);
+        vm.warp(4 days - 1);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Payout breaker"));
+        claims.settle(second);
+        assert(pool.paidToday() == firstPayout);
+        assert(claims.settledInTerm(policyId) == 1);
+
+        vm.warp(4 days);
+        uint256 secondPayout = claims.settle(second);
+        assert(secondPayout == 4e6);
+        assert(pool.paidToday() == secondPayout);
+        assert(pool.locked() <= pool.totalAssets());
+        assert(firstPayout + secondPayout <= 2000 * CENT);
+    }
+
+    function paid(uint256 payId) private view returns (bool) {
+        return vault.payment(payId).outcome == CeilingVault.Outcome.Paid;
+    }
+
+    function testCreateAddressesMatchNonce() external {
+        new CreateProbe().check(factory, 130);
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Invalid vault"));
+        factory.create(address(this), address(0), processor, policyChip);
+        CeilingVault second = factory.create(address(this), AGENT, processor, policyChip);
+        assert(factory.isVault(address(second)) && second.owner() == address(this) && second.agent() == AGENT);
+    }
+}
+
+contract Empty {}
+
+contract CreateProbe {
+    function check(VaultFactory factory, uint256 count) external {
+        uint256 nonce = 1;
+        for (uint256 i; i < count; ++i) {
+            address predicted = factory.predict(address(this), nonce);
+            address child = address(new Empty());
+            assert(child == predicted);
+            nonce += 1;
+        }
     }
 }

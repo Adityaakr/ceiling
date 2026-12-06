@@ -84,10 +84,10 @@ contract CoverDesk is NonReentrant {
             vault.paymentCount() + 1
         );
         uint256 treasuryFee = premium * 15 / 100;
+        emit Bought(policyId, address(vault), certId, limit, premium);
         Stablecoin.pull(pool.token(), msg.sender, treasury, treasuryFee);
         Stablecoin.pull(pool.token(), msg.sender, address(pool), premium - treasuryFee);
         pool.lock(reserve, premium - treasuryFee);
-        emit Bought(policyId, address(vault), certId, limit, premium);
     }
 
     function expire(uint256 policyId) external {
@@ -96,8 +96,8 @@ contract CoverDesk is NonReentrant {
         uint32 remaining = item.remaining;
         require(remaining != 0, "No reserve to release");
         item.remaining = 0;
-        pool.unlock(uint256(remaining) * Stablecoin.CENT);
         emit Expired(policyId, remaining);
+        pool.unlock(uint256(remaining) * Stablecoin.CENT);
     }
 
     function consume(uint256 policyId, uint32 cents) external {
