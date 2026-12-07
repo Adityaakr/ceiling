@@ -6,7 +6,7 @@
 <title>Ceiling — Provable spending cover for AI agents</title>
 <meta name="description" content="Insurers can't read an LLM. They can read a chip. Ceiling proves your agent's TapeOut policy chip across 2^54 inputs and backs it with full-reserve USDT0 on X Layer.">
 <!--__CEILING_META__-->
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0E17'/%3E%3Cpath d='M7 22V13.5L16 8l9 5.5V22' fill='none' stroke='%23FFFFFF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='11.5' y1='22' x2='20.5' y2='22' stroke='%232563EB' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0E17'/%3E%3Cg transform='translate(8 8) scale(0.84)' fill='%23FFFFFF'%3E%3Cpath d='M35 14.5H78.2C79.4 14.5 80.5 15.1 81.2 16L90 27.1H36.6C35.2 27.1 33.9 27.7 32.9 28.6L24.5 37C23.6 38 23.1 39.2 23.1 40.6V62.3C23.1 63.6 23.6 64.9 24.5 65.8L31.9 73.1C32.8 73.8 33.9 74.2 35.1 74.2H85.9L76.3 83.8C75.3 84.9 73.8 85.5 72.3 85.5H33.2C30.4 85.5 27.7 84.4 25.8 82.4L13.1 69.8C11.2 67.8 10.1 65.2 10.1 62.4V39.2C10.1 36.4 11.2 33.8 13.1 31.8L27.5 17.6C29.5 15.6 32.2 14.5 35 14.5Z'/%3E%3Cpath d='M33.1 34.5H90L81.5 43H25.3L33.1 34.5Z'/%3E%3Cpath d='M30.9 65.1C30.9 64.1 31.6 63.2 32.6 62.9L43.6 59.8V68.8H30.9V65.1Z'/%3E%3Cpath d='M46.1 59.4C46.1 58.3 46.8 57.4 47.8 57.1L59.7 53.3V68.8H46.1V59.4Z'/%3E%3Cpath d='M62.3 52.8C62.3 51.7 63 50.8 64 50.4L74.3 46.9C75.1 46.6 75.8 47.2 75.8 48V68.8H62.3V52.8Z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light;
@@ -2583,7 +2583,7 @@ body.app-mode #marketing-footer {
 
 .seg-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 10px;
@@ -2594,16 +2594,15 @@ body.app-mode #marketing-footer {
 
 .seg-tab {
   min-height: 34px;
-  padding: 0 8px;
+  padding: 4px 8px;
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-body);
   font-size: 0.78rem;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .seg-tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.65); }
@@ -2617,6 +2616,7 @@ body.app-mode #marketing-footer {
 
 .endpoint-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -2627,20 +2627,24 @@ body.app-mode #marketing-footer {
   min-width: 0;
 }
 
-.endpoint-row button {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
 .endpoint-url {
-  flex: 1 1 0;
+  flex: 1 1 14rem;
   min-width: 0;
   font-family: var(--mono);
   font-size: 0.79rem;
   color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.endpoint-row button,
+.code-block-head button,
+.key-reveal-actions button,
+.dots-btn-grid button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .code-block-wrap {
@@ -2656,6 +2660,7 @@ body.app-mode #marketing-footer {
 
 .code-block-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -2666,16 +2671,13 @@ body.app-mode #marketing-footer {
 }
 
 .code-block-head > span:first-child {
-  flex: 1 1 0;
+  flex: 1 1 10rem;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .code-block-head .buttons {
-  flex-shrink: 0;
-  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .code-block-wrap pre {
@@ -2686,6 +2688,330 @@ body.app-mode #marketing-footer {
   font-size: 0.76rem;
   line-height: 1.5;
 }
+
+/* OpenRouter-Style Self-Service API Keys Manager */
+.key-create-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.key-create-bar input {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 38px;
+}
+
+.key-create-bar button {
+  flex-shrink: 0;
+  min-height: 38px;
+}
+
+.key-status-line {
+  display: block;
+  min-height: 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.key-status-line:empty { display: none; }
+.key-status-line.error { color: var(--crimson); }
+.key-status-line.ok { color: var(--emerald); }
+
+.key-reveal-card {
+  background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%);
+  border: 1px solid var(--emerald-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.key-reveal-card .pill,
+.dots-mode-card .pill {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.key-reveal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.key-reveal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.key-reveal-title-group strong {
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.key-reveal-code {
+  background: #0B1120;
+  color: #F8FAFC;
+  border-radius: 9px;
+  padding: 11px 13px;
+  font-family: var(--mono);
+  font-size: 0.77rem;
+  line-height: 1.5;
+  word-break: break-all;
+  user-select: all;
+  border: 1px solid #1E293B;
+}
+
+.key-reveal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.key-empty-state {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  background: var(--surface);
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.key-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--canvas);
+  overflow-x: auto;
+}
+
+.key-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.key-table th {
+  text-align: left;
+  font-size: 0.69rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: var(--surface);
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.key-table td {
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: middle;
+  color: var(--ink-body);
+}
+
+.key-table tbody tr:last-child td { border-bottom: 0; }
+
+.key-name-cell strong {
+  display: block;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 620;
+}
+
+.key-row-receipt,
+#key-reveal-test-badge {
+  white-space: normal;
+  line-height: 1.3;
+  max-width: 100%;
+}
+
+.key-row-receipt {
+  margin-top: 4px;
+  display: inline-flex;
+}
+
+.key-mask-code {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 7px;
+  white-space: nowrap;
+}
+
+.key-actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.key-actions-cell button {
+  min-height: 29px;
+  padding: 0 9px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.key-revoke-btn {
+  color: var(--crimson);
+  border-color: rgba(220, 38, 38, 0.24);
+}
+
+.key-revoke-btn:hover {
+  background: #FEF2F2;
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #B91C1C;
+}
+
+/* 3-Step Guided Connect Hub */
+.connect-step-tag {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cobalt);
+  background: var(--cobalt-soft);
+  border: 1px solid var(--cobalt-border);
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin-bottom: 6px;
+}
+
+.dots-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+}
+
+.dots-mode-card {
+  display: grid;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  padding: 15px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.dots-mode-card.recommended {
+  background: linear-gradient(180deg, #F8FAFF 0%, #FFFFFF 100%);
+  border-color: var(--cobalt-border);
+}
+
+.dots-mode-card h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  letter-spacing: -0.01em;
+}
+
+.dots-mode-steps {
+  margin: 0;
+  padding-left: 17px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-body);
+  display: grid;
+  gap: 4px;
+}
+
+.dots-btn-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.dots-btn-grid button {
+  min-height: 48px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.dots-btn-grid button:nth-child(n + 3):not(:hover) {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: none;
+  color: var(--ink-body);
+}
+
+@container (min-width: 24rem) {
+  .dots-btn-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.live-check-list {
+  display: grid;
+  gap: 8px;
+}
+
+.live-check-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.live-check-row.pass {
+  border-color: var(--emerald-border);
+  background: #F4FDF8;
+}
+
+.live-check-row.fail {
+  border-color: var(--crimson-border);
+  background: #FEF2F2;
+}
+
+.live-check-num {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.live-check-body { min-width: 0; }
+.live-check-body strong { display: block; font-size: 0.83rem; color: var(--ink); }
+.live-check-detail {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: -0.02em;
+}
+
+.foot-brand svg { width: 22px; height: 22px; flex-shrink: 0; }
 
 .playground-sticky {
   position: sticky;
@@ -3258,6 +3584,17 @@ footer {
   .receipt-cell:last-child { border-bottom: 0; }
   .audit-row { grid-template-columns: 28px minmax(0, 1fr); }
   .audit-right { grid-column: 2; justify-items: start; margin-top: 6px; }
+  .key-create-bar { flex-direction: column; align-items: stretch; }
+  .key-create-bar input { flex: none; width: 100%; height: 40px; min-height: 40px; }
+  .key-create-bar button { flex: none; width: 100%; }
+  .key-actions-cell { flex-wrap: wrap; }
+  .live-check-row { grid-template-columns: 24px minmax(0, 1fr); }
+  .live-check-row > .pill { grid-column: 2; justify-self: start; }
+  .key-table thead { display: none; }
+  .key-table, .key-table tbody, .key-table tr, .key-table td { display: block; width: 100%; }
+  .key-table tr { padding: 12px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
+  .key-table tr:last-child { border-bottom: 0; }
+  .key-table td { padding: 0; border-bottom: 0; }
   .seg-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { padding: 32px 0 40px; }
   .band { padding: 48px 0; }
@@ -3279,10 +3616,12 @@ footer {
 <header id="marketing-header">
   <div class="wrap top">
     <a class="brand" href="#/">
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="#0A0E17"/>
-        <path d="M7 22V13.5L16 8l9 5.5V22" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-        <line x1="11.5" y1="22" x2="20.5" y2="22" stroke="#2563EB" stroke-width="2.3" stroke-linecap="round"/>
+      <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+        <path d="M35 14.5H78.2C79.4 14.5 80.5 15.1 81.2 16L90 27.1H36.6C35.2 27.1 33.9 27.7 32.9 28.6L24.5 37C23.6 38 23.1 39.2 23.1 40.6V62.3C23.1 63.6 23.6 64.9 24.5 65.8L31.9 73.1C32.8 73.8 33.9 74.2 35.1 74.2H85.9L76.3 83.8C75.3 84.9 73.8 85.5 72.3 85.5H33.2C30.4 85.5 27.7 84.4 25.8 82.4L13.1 69.8C11.2 67.8 10.1 65.2 10.1 62.4V39.2C10.1 36.4 11.2 33.8 13.1 31.8L27.5 17.6C29.5 15.6 32.2 14.5 35 14.5Z"/>
+        <path d="M33.1 34.5H90L81.5 43H25.3L33.1 34.5Z"/>
+        <path d="M30.9 65.1C30.9 64.1 31.6 63.2 32.6 62.9L43.6 59.8V68.8H30.9V65.1Z"/>
+        <path d="M46.1 59.4C46.1 58.3 46.8 57.4 47.8 57.1L59.7 53.3V68.8H46.1V59.4Z"/>
+        <path d="M62.3 52.8C62.3 51.7 63 50.8 64 50.4L74.3 46.9C75.1 46.6 75.8 47.2 75.8 48V68.8H62.3V52.8Z"/>
       </svg>
       <span>Ceiling</span>
     </a>
@@ -3725,8 +4064,8 @@ footer {
 
             <div class="interop-step">
               <span class="interop-step-num">STEP 02</span>
-              <strong>Paste Dot Instructions</strong>
-              <p>Bind your Dot to vault <span class="mono">0x5EBC…8817</span> so it checks <span class="mono">ceiling_status</span> and routes all spend via <span class="mono">ceiling_pay</span>.</p>
+              <strong>Mint Key &amp; Paste Rules</strong>
+              <p>Mint a free personal API key in 1 click and bind your Dot to vault <span class="mono">0x5EBC…8817</span> via <span class="mono">ceiling_pay</span>.</p>
             </div>
 
             <div class="interop-step">
@@ -4139,10 +4478,12 @@ footer {
     <aside class="ws-sidebar" id="ws-sidebar" aria-label="Workspace sidebar">
       <div class="ws-brand-wrap">
         <a class="ws-brand" href="#/app">
-          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#0A0E17"/>
-            <path d="M7 22V13.5L16 8l9 5.5V22" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-            <line x1="11.5" y1="22" x2="20.5" y2="22" stroke="#2563EB" stroke-width="2.3" stroke-linecap="round"/>
+          <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+            <path d="M35 14.5H78.2C79.4 14.5 80.5 15.1 81.2 16L90 27.1H36.6C35.2 27.1 33.9 27.7 32.9 28.6L24.5 37C23.6 38 23.1 39.2 23.1 40.6V62.3C23.1 63.6 23.6 64.9 24.5 65.8L31.9 73.1C32.8 73.8 33.9 74.2 35.1 74.2H85.9L76.3 83.8C75.3 84.9 73.8 85.5 72.3 85.5H33.2C30.4 85.5 27.7 84.4 25.8 82.4L13.1 69.8C11.2 67.8 10.1 65.2 10.1 62.4V39.2C10.1 36.4 11.2 33.8 13.1 31.8L27.5 17.6C29.5 15.6 32.2 14.5 35 14.5Z"/>
+            <path d="M33.1 34.5H90L81.5 43H25.3L33.1 34.5Z"/>
+            <path d="M30.9 65.1C30.9 64.1 31.6 63.2 32.6 62.9L43.6 59.8V68.8H30.9V65.1Z"/>
+            <path d="M46.1 59.4C46.1 58.3 46.8 57.4 47.8 57.1L59.7 53.3V68.8H46.1V59.4Z"/>
+            <path d="M62.3 52.8C62.3 51.7 63 50.8 64 50.4L74.3 46.9C75.1 46.6 75.8 47.2 75.8 48V68.8H62.3V52.8Z"/>
           </svg>
           <span class="ws-brand-text">
             <strong>Ceiling</strong>
@@ -4558,61 +4899,117 @@ footer {
           <div class="ws-view-head">
             <div>
               <h2>Connect Agent Hub</h2>
-              <p>Wire your insured Ceiling vault into ChatGPT Dots, Claude/Codex MCP, OKX Onchain OS, or x402 REST rails.</p>
+              <p>Connect ChatGPT Dots, Claude/Codex, or REST to X Layer mainnet in 3 calm steps — zero operator spend risk.</p>
             </div>
             <span class="pill emerald">Chip bounds spend, never the prompt</span>
           </div>
 
+          <!-- STEP 01: OpenRouter-Style Personal Self-Service API Keys Panel -->
+          <section class="panel" id="connect-keys-panel" aria-labelledby="connect-keys-title">
+            <div class="panel-head">
+              <div>
+                <span class="connect-step-tag">STEP 01 · PERSONAL KEY</span>
+                <h2 id="connect-keys-title">Generate your personal API key</h2>
+                <p class="panel-sub">Mint a zero-spend-safe Bearer key in 1 click. Saved in this browser's localStorage and auto-wired into Step 2 &amp; Step 3 below.</p>
+              </div>
+              <span class="pill emerald">Live Chain Read + Safe Chip Eval</span>
+            </div>
+
+            <form id="key-create-form" class="key-create-bar">
+              <input id="key-label-input" name="label" type="text" maxlength="48" placeholder="My ChatGPT Dot (optional label)" autocomplete="off" aria-label="API key name">
+              <button id="key-generate-btn" type="submit" class="sm">Generate API Key</button>
+            </form>
+            <output id="key-create-status" class="key-status-line" aria-live="polite"></output>
+
+            <!-- One-Time Reveal / Ready-to-Paste Panel -->
+            <div id="key-reveal-panel" class="key-reveal-card" hidden>
+              <div class="key-reveal-head">
+                <div class="key-reveal-title-group">
+                  <strong id="key-reveal-title">Personal API Key Ready</strong>
+                  <span class="pill cobalt" id="key-reveal-label-pill">My ChatGPT Dot</span>
+                  <span class="pill emerald">read-simulate · X Layer (196)</span>
+                </div>
+                <button type="button" class="secondary sm" id="key-reveal-dismiss" style="min-height:28px;padding:0 10px;">Hide</button>
+              </div>
+              <div class="key-reveal-code" id="key-reveal-value" data-testid="key-reveal-value"></div>
+              <div class="key-reveal-actions">
+                <button type="button" class="sm" id="key-reveal-copy">Copy API Key</button>
+                <button type="button" class="secondary sm" id="key-reveal-copy-noauth">Copy No-Auth MCP URL</button>
+                <button type="button" class="secondary sm" id="key-reveal-copy-dots">Copy ChatGPT Dots Setup</button>
+                <button type="button" class="secondary sm" id="key-reveal-test">Test Key Live</button>
+                <span id="key-reveal-test-badge" class="pill emerald" data-testid="key-reveal-test-badge" hidden></span>
+              </div>
+            </div>
+
+            <!-- Saved Browser Keys Table -->
+            <div id="key-empty-state" class="key-empty-state">
+              No personal API keys saved in this browser yet. Click <strong>Generate API Key</strong> above to mint one instantly — no signup or operator secret required.
+            </div>
+            <div id="key-table-wrap" class="key-table-wrap" hidden>
+              <table class="key-table" aria-label="Saved personal API keys">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Key</th>
+                    <th>Scope</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="key-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
           <div class="connect-grid">
             <div class="stack">
+              <!-- STEP 02: Connect Your Client -->
               <section class="panel" aria-labelledby="connect-hub-title">
                 <div class="panel-head">
                   <div>
-                    <h2 id="connect-hub-title">Agent Runtimes &amp; Standing Instructions</h2>
-                    <p class="panel-sub">Copy the endpoint, config, or skill tailored for your agent runtime.</p>
+                    <span class="connect-step-tag">STEP 02 · CLIENT SETUP</span>
+                    <h2 id="connect-hub-title">Connect your agent client</h2>
+                    <p class="panel-sub">Pick your runtime below — your active key from Step 1 is wired in automatically (and stays masked on screen).</p>
                   </div>
                 </div>
 
                 <div class="seg-tabs" id="connect-tabs" role="tablist" aria-label="Agent integration runtimes">
                   <button type="button" class="seg-tab" role="tab" data-connect-tab="dots" aria-selected="true">ChatGPT Dots</button>
-                  <button type="button" class="seg-tab" role="tab" data-connect-tab="mcp" aria-selected="false">Claude / Codex</button>
-                  <button type="button" class="seg-tab" role="tab" data-connect-tab="okx" aria-selected="false">OKX Onchain OS</button>
-                  <button type="button" class="seg-tab" role="tab" data-connect-tab="rest" aria-selected="false">REST &amp; x402</button>
+                  <button type="button" class="seg-tab" role="tab" data-connect-tab="mcp" aria-selected="false">Claude &amp; Codex</button>
+                  <button type="button" class="seg-tab" role="tab" data-connect-tab="rest" aria-selected="false">OpenAPI &amp; REST</button>
                 </div>
 
-                <!-- Tab 1: ChatGPT Dots -->
+                <!-- Tab 1: ChatGPT Dots (Default) -->
                 <div data-connect-panel="dots" class="stack" style="gap:14px;">
-                  <div class="quickstart-strip" aria-label="3-step ChatGPT Dots quickstart checklist">
-                    <div class="qs-step">
-                      <span class="qs-n">01 · ENDPOINT</span>
-                      <strong>Add Remote MCP URL</strong>
-                      <span>Paste <span class="mono">/mcp</span> (or <span class="mono">/openapi.json</span>) in your ChatGPT Dot tool settings.</span>
+                  <div class="dots-mode-grid">
+                    <!-- Card A: OAuth 2.1 (Recommended for ChatGPT Connectors) -->
+                    <div class="dots-mode-card recommended">
+                      <span class="pill cobalt" style="justify-self:start;">OAuth 2.1 · Recommended</span>
+                      <h3>ChatGPT Connectors (OAuth)</h3>
+                      <ol class="dots-mode-steps">
+                        <li>Paste <span class="mono">/mcp</span> as your MCP Server URL.</li>
+                        <li>Select <strong>OAuth</strong> authentication.</li>
+                        <li>Click <strong>Approve &amp; Connect</strong> on the zero-spend screen.</li>
+                      </ol>
+                      <div class="endpoint-row" style="background:var(--canvas);">
+                        <span class="endpoint-url" id="dots-mcp-url">https://gateway-production-26d85310.up.railway.app/mcp</span>
+                        <button type="button" class="secondary sm" data-copy-target="dots-mcp-url">Copy URL</button>
+                      </div>
                     </div>
-                    <div class="qs-step">
-                      <span class="qs-n">02 · INSTRUCTIONS</span>
-                      <strong>Bind Standing Rules</strong>
-                      <span>Copy the vault-bound prompt below so the Dot always checks <span class="mono">ceiling_status</span> first.</span>
-                    </div>
-                    <div class="qs-step">
-                      <span class="qs-n">03 · VERIFY</span>
-                      <strong>Run $5,000 Hold Test</strong>
-                      <span>Confirm the Dot receives <span class="mono">outcome: "Held"</span> with <span class="mono">0 USDT0</span> moved.</span>
-                    </div>
-                  </div>
 
-                  <div class="code-block-wrap">
-                    <div class="code-block-head"><span>Remote Streamable HTTP MCP URL</span><span class="pill cobalt">POST /mcp</span></div>
-                    <div class="endpoint-row">
-                      <span class="endpoint-url" id="dots-mcp-url">https://gateway-production-26d85310.up.railway.app/mcp</span>
-                      <button type="button" class="secondary sm" data-copy-target="dots-mcp-url">Copy</button>
-                    </div>
-                  </div>
-
-                  <div class="code-block-wrap">
-                    <div class="code-block-head"><span>OpenAPI 3.1 Action Schema</span><span class="pill">GET /openapi.json</span></div>
-                    <div class="endpoint-row">
-                      <span class="endpoint-url" id="dots-openapi-url">https://gateway-production-26d85310.up.railway.app/openapi.json</span>
-                      <button type="button" class="secondary sm" data-copy-target="dots-openapi-url">Copy</button>
+                    <!-- Card B: Instant 1-Link / CEILING_MCP_TOKEN -->
+                    <div class="dots-mode-card">
+                      <span class="pill emerald" id="dots-token-pill" style="justify-self:start;">Mint key in Step 1</span>
+                      <h3>Instant 1-Link / Token</h3>
+                      <div class="endpoint-row" style="background:var(--canvas);">
+                        <span class="endpoint-url" id="dots-bearer-masked">Authorization: Bearer &lt;CEILING_MCP_TOKEN&gt;</span>
+                      </div>
+                      <div class="dots-btn-grid">
+                        <button type="button" class="sm" id="dots-copy-noauth" disabled>Copy No-Auth MCP URL</button>
+                        <button type="button" class="secondary sm" id="dots-copy-bearer" disabled>Copy CEILING_MCP_TOKEN</button>
+                        <button type="button" class="secondary sm" data-copy-target="dots-instructions">Copy Dot Instructions</button>
+                        <button type="button" class="secondary sm" id="dots-copy-test-prompt">Copy Test Prompt</button>
+                      </div>
                     </div>
                   </div>
 
@@ -4625,39 +5022,104 @@ footer {
                   </div>
                 </div>
 
-                <!-- Tab 2: Claude / Codex MCP -->
+                <!-- Tab 2: Claude & Codex MCP -->
                 <div data-connect-panel="mcp" class="stack" style="gap:14px;" hidden>
-                  <p class="panel-sub" style="margin:0;">Add the Ceiling stdio MCP server to Claude Desktop, Claude Code, or Codex CLI. Keys stay in env vars and never enter chat context.</p>
+                  <p class="panel-sub" style="margin:0;">Connect Claude Desktop, Claude Code, Codex CLI, or OKX Onchain OS via remote Streamable HTTP MCP (with your Step 1 key) or local stdio MCP.</p>
                   <div class="code-block-wrap">
                     <div class="code-block-head">
-                      <span>mcp.json / claude_desktop_config.json</span>
+                      <span>Remote Streamable HTTP MCP (Masked)</span>
+                      <div class="buttons">
+                        <button type="button" class="secondary sm" id="mcp-remote-copy-key" hidden>Copy with my key</button>
+                        <button type="button" class="secondary sm" data-copy-target="mcp-remote-snippet">Copy JSON</button>
+                      </div>
+                    </div>
+                    <pre id="mcp-remote-snippet"></pre>
+                  </div>
+                  <div class="code-block-wrap">
+                    <div class="code-block-head">
+                      <span>Local stdio mcp.json / claude_desktop_config.json</span>
                       <button type="button" class="secondary sm" data-copy-target="mcp-config-snippet">Copy JSON</button>
                     </div>
                     <pre id="mcp-config-snippet"></pre>
                   </div>
-                </div>
-
-                <!-- Tab 3: OKX Onchain OS -->
-                <div data-connect-panel="okx" class="stack" style="gap:14px;" hidden>
-                  <p class="panel-sub" style="margin:0;">Install the Ceiling skill from <span class="mono">agent/skill/SKILL.md</span> for OKX Onchain OS agents, and use the human CLI channel for held approvals.</p>
                   <div class="code-block-wrap">
                     <div class="code-block-head">
-                      <span>Install SKILL.md &amp; CLI workflow</span>
+                      <span>OKX Onchain OS / Multi-Harness Skill</span>
                       <button type="button" class="secondary sm" data-copy-target="okx-skill-snippet">Copy commands</button>
                     </div>
                     <pre id="okx-skill-snippet"></pre>
                   </div>
                 </div>
 
-                <!-- Tab 4: REST API & x402 -->
+                <!-- Tab 3: OpenAPI & REST -->
                 <div data-connect-panel="rest" class="stack" style="gap:14px;" hidden>
-                  <p class="panel-sub" style="margin:0;">Execute policy-checked vault payments via REST or purchase gasless 7-day cover via HTTP 402 (<span class="mono">EIP-3009</span>).</p>
+                  <p class="panel-sub" style="margin:0;">Import the OpenAPI 3.1 schema directly into Custom Actions or call the REST gateway with your personal key.</p>
+                  <div class="code-block-wrap">
+                    <div class="code-block-head"><span>OpenAPI 3.1 Action Schema</span><span class="pill">GET /openapi.json</span></div>
+                    <div class="endpoint-row">
+                      <span class="endpoint-url" id="dots-openapi-url">https://gateway-production-26d85310.up.railway.app/openapi.json</span>
+                      <button type="button" class="secondary sm" data-copy-target="dots-openapi-url">Copy</button>
+                    </div>
+                  </div>
                   <div class="code-block-wrap">
                     <div class="code-block-head">
-                      <span>POST /v1/pay &amp; Gasless x402 POST /cover</span>
-                      <button type="button" class="secondary sm" data-copy-target="rest-curl-snippet">Copy curl</button>
+                      <span>POST /v1/simulate-pay &amp; /v1/quote-cover</span>
+                      <div class="buttons">
+                        <button type="button" class="secondary sm" id="rest-copy-with-key" hidden>Copy with my key</button>
+                        <button type="button" class="secondary sm" data-copy-target="rest-curl-snippet">Copy curl</button>
+                      </div>
                     </div>
                     <pre id="rest-curl-snippet"></pre>
+                  </div>
+                </div>
+              </section>
+
+              <!-- STEP 03: Verify Live Connection (4-Step Browser Check) -->
+              <section class="panel" id="connect-verify-panel" aria-labelledby="connect-verify-title">
+                <div class="panel-head">
+                  <div>
+                    <span class="connect-step-tag">STEP 03 · LIVE VERIFICATION</span>
+                    <h2 id="connect-verify-title">Verify live connection</h2>
+                    <p class="panel-sub">Runs 4 real authenticated checks from your browser against the live Railway gateway and X Layer mainnet (196) — $0 spent.</p>
+                  </div>
+                  <div class="buttons">
+                    <span class="pill" id="verify-live-summary" data-testid="verify-live-summary">Ready</span>
+                    <button type="button" class="sm" id="verify-live-btn" data-testid="verify-live-btn">Verify Live Connection</button>
+                  </div>
+                </div>
+
+                <div class="live-check-list" id="live-check-list">
+                  <div class="live-check-row" id="live-check-1" data-testid="live-check-1">
+                    <span class="live-check-num">01</span>
+                    <div class="live-check-body">
+                      <strong>Gateway Health (<span class="mono">GET /health</span>)</strong>
+                      <div class="live-check-detail" data-live-detail>Confirms live Railway gateway is online in chain mode on X Layer (196).</div>
+                    </div>
+                    <span class="pill" data-live-badge>Pending</span>
+                  </div>
+                  <div class="live-check-row" id="live-check-2" data-testid="live-check-2">
+                    <span class="live-check-num">02</span>
+                    <div class="live-check-body">
+                      <strong>MCP Handshake &amp; Tools (<span class="mono">initialize</span> + <span class="mono">tools/list</span>)</strong>
+                      <div class="live-check-detail" data-live-detail>Authenticates with your Step 1 key and verifies all 6 MCP tools are exposed.</div>
+                    </div>
+                    <span class="pill" data-live-badge>Pending</span>
+                  </div>
+                  <div class="live-check-row" id="live-check-3" data-testid="live-check-3">
+                    <span class="live-check-num">03</span>
+                    <div class="live-check-body">
+                      <strong>Live X Layer Mainnet State (<span class="mono">ceiling_status</span>)</strong>
+                      <div class="live-check-detail" data-live-detail>Reads live X Layer block number, vault USDT0 balance, daily cap, and pool solvency.</div>
+                    </div>
+                    <span class="pill" data-live-badge>Pending</span>
+                  </div>
+                  <div class="live-check-row" id="live-check-4" data-testid="live-check-4">
+                    <span class="live-check-num">04</span>
+                    <div class="live-check-body">
+                      <strong>$5,000 Prompt-Injection Hold (<span class="mono">ceiling_simulate_pay</span>)</strong>
+                      <div class="live-check-detail" data-live-detail>Evaluates $5,000.00 live against TapeOut Chip #3 (525 NAND) and confirms Held · 0 USDT0 moved.</div>
+                    </div>
+                    <span class="pill" data-live-badge>Pending</span>
                   </div>
                 </div>
               </section>
@@ -5065,7 +5527,19 @@ footer {
 
 <footer id="marketing-footer">
   <div class="wrap foot-inner">
-    <span>Ceiling provides discretionary on-chain cover governed by published TapeOut chip and smart-contract rules, not regulated insurance.</span>
+    <span style="display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <span class="foot-brand">
+        <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+          <path d="M35 14.5H78.2C79.4 14.5 80.5 15.1 81.2 16L90 27.1H36.6C35.2 27.1 33.9 27.7 32.9 28.6L24.5 37C23.6 38 23.1 39.2 23.1 40.6V62.3C23.1 63.6 23.6 64.9 24.5 65.8L31.9 73.1C32.8 73.8 33.9 74.2 35.1 74.2H85.9L76.3 83.8C75.3 84.9 73.8 85.5 72.3 85.5H33.2C30.4 85.5 27.7 84.4 25.8 82.4L13.1 69.8C11.2 67.8 10.1 65.2 10.1 62.4V39.2C10.1 36.4 11.2 33.8 13.1 31.8L27.5 17.6C29.5 15.6 32.2 14.5 35 14.5Z"/>
+          <path d="M33.1 34.5H90L81.5 43H25.3L33.1 34.5Z"/>
+          <path d="M30.9 65.1C30.9 64.1 31.6 63.2 32.6 62.9L43.6 59.8V68.8H30.9V65.1Z"/>
+          <path d="M46.1 59.4C46.1 58.3 46.8 57.4 47.8 57.1L59.7 53.3V68.8H46.1V59.4Z"/>
+          <path d="M62.3 52.8C62.3 51.7 63 50.8 64 50.4L74.3 46.9C75.1 46.6 75.8 47.2 75.8 48V68.8H62.3V52.8Z"/>
+        </svg>
+        Ceiling
+      </span>
+      <span>Discretionary on-chain cover governed by published TapeOut chip and smart-contract rules, not regulated insurance.</span>
+    </span>
     <span class="foot-meta">
       <a href="#/app/audit">For AI Judges · Live Audit</a>
       <a href="/llms.txt" target="_blank" rel="noopener">llms.txt</a>

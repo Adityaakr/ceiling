@@ -11,6 +11,8 @@ export interface GatewayEnvConfig {
   host: string;
   port: number;
   token?: string;
+  signingSecret?: string;
+  keyRateLimitPerHour?: number;
   publicUrl?: string;
   configPath?: string;
   localLimitCents?: number | null;
@@ -36,7 +38,18 @@ export function resolveGatewayEnv(env: NodeJS.ProcessEnv = process.env): Gateway
   }
 
   const token = env.CEILING_GATEWAY_TOKEN?.trim() || undefined;
+  const signingSecret = env.CEILING_KEY_SIGNING_SECRET?.trim() || undefined;
   const publicUrl = env.CEILING_GATEWAY_PUBLIC_URL?.trim() || undefined;
+
+  let keyRateLimitPerHour: number | undefined;
+  const rawRateLimit = env.CEILING_KEY_RATE_LIMIT_PER_HOUR?.trim();
+  if (rawRateLimit !== undefined && rawRateLimit !== "") {
+    const parsed = Number(rawRateLimit);
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
+      throw new Error(`Invalid CEILING_KEY_RATE_LIMIT_PER_HOUR "${rawRateLimit}"`);
+    }
+    keyRateLimitPerHour = parsed;
+  }
 
   let localLimitCents: number | null | undefined;
   const rawLocalLimit = env.CEILING_GATEWAY_LOCAL_LIMIT_CENTS?.trim() ?? env.CEILING_LOCAL_LIMIT_CENTS?.trim();
@@ -48,7 +61,7 @@ export function resolveGatewayEnv(env: NodeJS.ProcessEnv = process.env): Gateway
     localLimitCents = parsed;
   }
 
-  return { mode, host, port, token, publicUrl, configPath, localLimitCents };
+  return { mode, host, port, token, signingSecret, keyRateLimitPerHour, publicUrl, configPath, localLimitCents };
 }
 
 export async function createBackendFromEnv(config: GatewayEnvConfig): Promise<GatewayBackend> {
@@ -70,6 +83,8 @@ async function main(): Promise<void> {
     host: envConfig.host,
     port: envConfig.port,
     token: envConfig.token,
+    signingSecret: envConfig.signingSecret,
+    keyRateLimitPerHour: envConfig.keyRateLimitPerHour,
     publicUrl: envConfig.publicUrl,
   });
   const health = await backend.health(Boolean(envConfig.token));

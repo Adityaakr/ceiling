@@ -20,19 +20,22 @@ The Railway gateway runs in `chain` mode on X Layer (chain ID 196). Use the loca
 - **Base URL**: `https://gateway-production-26d85310.up.railway.app`
 - **Public Health**: `GET https://gateway-production-26d85310.up.railway.app/health`
 - **Public OpenAPI 3.1 Schema**: `GET https://gateway-production-26d85310.up.railway.app/openapi.json`
-- **Remote Streamable HTTP MCP** (Bearer token required): `POST https://gateway-production-26d85310.up.railway.app/mcp`
-- **REST API** (Bearer token required): `/v1/status`, `/v1/payments`, `/v1/certificate`, `/v1/simulate-pay`, `/v1/pay`, `/v1/quote-cover`, `/v1/buy-cover`. The `/v1/demo/attack` route runs only in sandbox mode.
+- **Public Self-Service Key Minting**: `POST https://gateway-production-26d85310.up.railway.app/v1/keys` (or 1-click at `https://ceiling-cover.vercel.app/#/app/connect`) — issues a personal stateless HMAC Bearer key (`scope: read-simulate`) that reads live X Layer mainnet and simulates TapeOut Chip #3 without broadcasting or spending operator funds.
+- **Stateless OAuth 2.1 + PKCE + DCR**: `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/oauth/register`, `/oauth/authorize`, `/oauth/token` (exact signed `redirect_uri` binding; same-origin browser consent handoff).
+- **Remote Streamable HTTP MCP**: `POST https://gateway-production-26d85310.up.railway.app/mcp` (supports `Authorization: Bearer <token>`, OAuth 2.1, or `?token=<ceil_v1_...>` for self-service keys only).
+- **REST API** (Bearer token required): `/v1/status`, `/v1/payments`, `/v1/certificate`, `/v1/simulate-pay`, `/v1/pay`, `/v1/quote-cover`, `/v1/buy-cover`, `/v1/keys/me`, `/v1/keys/revoke`. The `/v1/demo/attack` route runs only in sandbox mode.
 
-Protected routes (`/mcp` and `/v1/*`) require `Authorization: Bearer <CEILING_GATEWAY_TOKEN>` (requests without a valid Bearer token return HTTP `401`). Quick curl test:
+Protected routes (`/mcp` and `/v1/*`) accept either a self-service `ceil_v1_...` key (`read-simulate`) or the operator's `CEILING_GATEWAY_TOKEN` (`master`). Requests without a valid token return HTTP `401`. Quick curl test:
 
 ```bash
-# Public endpoints
-curl -s https://gateway-production-26d85310.up.railway.app/health
-curl -s https://gateway-production-26d85310.up.railway.app/openapi.json | head -c 300
+# Mint a personal zero-spend-safe API key (no operator secret needed)
+CEILING_MCP_TOKEN=$(curl -s -X POST https://gateway-production-26d85310.up.railway.app/v1/keys \
+  -H "Content-Type: application/json" \
+  -d '{"label":"My Agent"}' | node -e 'const d = JSON.parse(require("fs").readFileSync(0,"utf8")); console.log(d.key);')
 
 # Authenticated MCP tools/list
 curl -s -X POST https://gateway-production-26d85310.up.railway.app/mcp \
-  -H "Authorization: Bearer $CEILING_GATEWAY_TOKEN" \
+  -H "Authorization: Bearer $CEILING_MCP_TOKEN" \
   -H "Accept: application/json, text/event-stream" \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
@@ -78,7 +81,7 @@ Choose **Option A (Recommended: Remote MCP)** or **Option B (OpenAPI 3.1 Actions
 3. Configure:
    - **Name**: `Ceiling Vault`
    - **Server URL**: `https://gateway-production-26d85310.up.railway.app/mcp` (or your own self-hosted gateway URL)
-   - **Authentication**: `Bearer Token` -> paste your `CEILING_GATEWAY_TOKEN`
+   - **Authentication**: Choose **OAuth** (automatic OAuth 2.1 + PKCE + DCR), **No Authentication** with your self-service URL (`https://gateway-production-26d85310.up.railway.app/mcp?token=<ceil_v1_...>`), or **Bearer Token** with a personal key minted at `https://ceiling-cover.vercel.app/#/app/connect` (or your own self-hosted `CEILING_GATEWAY_TOKEN`).
 4. Save and verify that all 6 tools appear:
    - `ceiling_status`
    - `ceiling_certificate`

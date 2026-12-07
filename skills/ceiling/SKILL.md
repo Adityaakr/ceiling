@@ -23,8 +23,9 @@ Ceiling bounds autonomous AI agent spending with a formally verified TapeOut NAN
   - MCP Manifest: `GET https://gateway-production-26d85310.up.railway.app/.well-known/mcp.json`
   - LLM index: `GET https://gateway-production-26d85310.up.railway.app/llms.txt`
 - Transports:
-  - **Remote Streamable HTTP MCP** (ChatGPT Dots, Claude, Codex, OKX Onchain OS): `POST https://gateway-production-26d85310.up.railway.app/mcp` with `Authorization: Bearer <CEILING_GATEWAY_TOKEN>`
-  - **OpenAPI 3.1 REST**: `/v1/*` with `Authorization: Bearer <CEILING_GATEWAY_TOKEN>`
+  - **Self-Service API Keys (`scope: read-simulate`)**: Mint a personal zero-spend-safe Bearer key in 1 click at `https://ceiling-cover.vercel.app/#/app/connect` or via `POST https://gateway-production-26d85310.up.railway.app/v1/keys` (`ceiling_pay` / `POST /v1/pay` always return `simulated: true, broadcast: false`).
+  - **Remote Streamable HTTP MCP** (ChatGPT Dots, Claude, Codex, OKX Onchain OS): `POST https://gateway-production-26d85310.up.railway.app/mcp` with `Authorization: Bearer <CEILING_MCP_TOKEN>` (or OAuth 2.1 / `?token=<ceil_v1_...>`)
+  - **OpenAPI 3.1 REST**: `/v1/*` with `Authorization: Bearer <CEILING_MCP_TOKEN>`
   - **Local stdio MCP**: `CEILING_CONFIG=... CEILING_AGENT_KEY=... npx tsx agent/mcp.ts`
 
 ## Workflow A: Inspect Vault Caps & Verify a Certificate (Own or Counterparty)

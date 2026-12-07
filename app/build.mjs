@@ -173,6 +173,7 @@ function buildLlmsTxt(raw, config) {
     `- On-Chain TapeOut DeWEB Bundle (${dewebName}): ${dewebUrl}`,
     `- DeWEB Pinned SHA-256: ${dewebSha}`,
     `- Remote Streamable HTTP MCP Endpoint (ChatGPT Dots): ${gw}/mcp`,
+    `- Self-Service API Key Minting (Public, zero-spend \`read-simulate\`): \`POST ${gw}/v1/keys\` (or 1-click at ${site}/#/app/connect)`,
     `- OpenAPI 3.1 Action Schema: ${gw}/openapi.json`,
     `- Gateway Health: ${gw}/health`,
     `- A2A Agent Card: ${site}/.well-known/agent-card.json`,
@@ -232,6 +233,8 @@ function buildAgentCard(raw, config) {
         transport: "streamable-http",
         endpoint: `${gw}/mcp`,
         discovery: `${site}/.well-known/mcp.json`,
+        selfServiceKeyEndpoint: `${gw}/v1/keys`,
+        selfServiceKeyScope: "read-simulate",
       },
       openapi: {
         version: "3.1.0",
@@ -287,6 +290,7 @@ function buildAgentCard(raw, config) {
 
 function buildMcpManifest(config) {
   const gw = config.gatewayUrl ?? "https://gateway-production-26d85310.up.railway.app";
+  const site = "https://ceiling-cover.vercel.app";
   return {
     schemaVersion: "2025-03-26",
     name: "ceiling-agent-gateway",
@@ -299,6 +303,9 @@ function buildMcpManifest(config) {
       type: "bearer",
       header: "Authorization",
       scheme: "Bearer",
+      selfServiceEndpoint: `${gw}/v1/keys`,
+      selfServiceScope: "read-simulate",
+      dashboardUrl: `${site}/#/app/connect`,
     },
     openapi: `${gw}/openapi.json`,
     health: `${gw}/health`,
@@ -318,10 +325,14 @@ function buildOgSvg() {
   <rect width="1200" height="630" fill="#F6F8FB"/>
   <rect x="44" y="44" width="1112" height="542" rx="24" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
   <g transform="translate(96, 98)">
-    <rect width="38" height="38" rx="10" fill="#0A0E17"/>
-    <path d="M9 26V16l10-6 10 6v10" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="14" y1="26" x2="24" y2="26" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/>
-    <text x="52" y="28" fill="#0A0E17" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.8">Ceiling</text>
+    <g transform="scale(0.38)" fill="#0A0E17">
+      <path d="M35 14.5H78.2C79.4 14.5 80.5 15.1 81.2 16L90 27.1H36.6C35.2 27.1 33.9 27.7 32.9 28.6L24.5 37C23.6 38 23.1 39.2 23.1 40.6V62.3C23.1 63.6 23.6 64.9 24.5 65.8L31.9 73.1C32.8 73.8 33.9 74.2 35.1 74.2H85.9L76.3 83.8C75.3 84.9 73.8 85.5 72.3 85.5H33.2C30.4 85.5 27.7 84.4 25.8 82.4L13.1 69.8C11.2 67.8 10.1 65.2 10.1 62.4V39.2C10.1 36.4 11.2 33.8 13.1 31.8L27.5 17.6C29.5 15.6 32.2 14.5 35 14.5Z"/>
+      <path d="M33.1 34.5H90L81.5 43H25.3L33.1 34.5Z"/>
+      <path d="M30.9 65.1C30.9 64.1 31.6 63.2 32.6 62.9L43.6 59.8V68.8H30.9V65.1Z"/>
+      <path d="M46.1 59.4C46.1 58.3 46.8 57.4 47.8 57.1L59.7 53.3V68.8H46.1V59.4Z"/>
+      <path d="M62.3 52.8C62.3 51.7 63 50.8 64 50.4L74.3 46.9C75.1 46.6 75.8 47.2 75.8 48V68.8H62.3V52.8Z"/>
+    </g>
+    <text x="50" y="28" fill="#0A0E17" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.8">Ceiling</text>
   </g>
   <rect x="876" y="102" width="228" height="36" rx="18" fill="#ECFDF5" stroke="#A7F3D0"/>
   <circle cx="898" cy="120" r="5" fill="#059669"/>

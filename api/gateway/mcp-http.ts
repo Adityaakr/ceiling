@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { scrubSecrets } from "./explain.js";
+import { READ_SIMULATE_PAY_NOTE, type AuthScope } from "./keys.js";
 import { GatewayError, type GatewayBackend } from "./types.js";
 
 const SUPPORTED_PROTOCOL_VERSIONS = new Set(["2025-06-18", "2025-03-26", "2024-11-05"]);
@@ -109,10 +110,15 @@ export interface McpHttpResult {
   headers?: Record<string, string>;
 }
 
+export interface McpRequestContext {
+  scope?: AuthScope;
+}
+
 export async function handleMcpPayload(
   backend: GatewayBackend,
   payload: unknown,
   sessionId?: string,
+  context?: McpRequestContext,
 ): Promise<McpHttpResult> {
   if (Array.isArray(payload)) {
     if (payload.length === 0) {
@@ -124,7 +130,7 @@ export async function handleMcpPayload(
     const responses: JsonRpcResponse[] = [];
     let resolvedSession = sessionId;
     for (const item of payload) {
-      const single = await handleSingleMessage(backend, item, resolvedSession);
+      const single = await handleSingleMessage(backend, item, resolvedSession, context);
       if (single.sessionId) resolvedSession = single.sessionId;
       if (single.response) responses.push(single.response);
     }
@@ -133,7 +139,7 @@ export async function handleMcpPayload(
     return { status: 200, body: responses, headers };
   }
 
-  const single = await handleSingleMessage(backend, payload, sessionId);
+  const single = await handleSingleMessage(backend, payload, sessionId, context);
   const headers = single.sessionId ? { "mcp-session-id": single.sessionId } : undefined;
   if (!single.response) {
     return { status: 202, headers };
@@ -145,6 +151,7 @@ async function handleSingleMessage(
   backend: GatewayBackend,
   raw: unknown,
   existingSessionId?: string,
+  context?: McpRequestContext,
 ): Promise<{ response?: JsonRpcResponse; sessionId?: string }> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { response: rpcError(null, -32600, "Invalid Request: expected JSON-RPC object") };
@@ -226,7 +233,7 @@ async function handleSingleMessage(
         response: rpcError(id, -32602, "Invalid params: missing tool name"),
       };
     }
-    const toolResult = await callTool(backend, name, args);
+    const toolResult = await callTool(backend, name, args, context);
     return {
       sessionId: existingSessionId,
       response: {
@@ -247,6 +254,7 @@ async function callTool(
   backend: GatewayBackend,
   name: string,
   args: Record<string, unknown>,
+  context?: McpRequestContext,
 ) {
   try {
     let data: unknown;
@@ -265,15 +273,30 @@ async function callTool(
         });
         break;
       case "ceiling_pay":
-        data = await backend.pay(
-          {
+        if (context?.scope === "read-simulate") {
+          const simResult = await backend.simulatePay({
             payee: args.payee as string,
             amountCents: args.amountCents as number,
             memo: typeof args.memo === "string" ? args.memo : undefined,
-            send: typeof args.send === "boolean" ? args.send : undefined,
-          },
-          { viaMcp: true },
-        );
+          });
+          data = {
+            ...simResult,
+            simulated: true,
+            broadcast: false,
+            keyScope: "read-simulate",
+            note: READ_SIMULATE_PAY_NOTE,
+          };
+        } else {
+          data = await backend.pay(
+            {
+              payee: args.payee as string,
+              amountCents: args.amountCents as number,
+              memo: typeof args.memo === "string" ? args.memo : undefined,
+              send: typeof args.send === "boolean" ? args.send : undefined,
+            },
+            { viaMcp: true },
+          );
+        }
         break;
       case "ceiling_quote_cover":
         data = await backend.quoteCover({

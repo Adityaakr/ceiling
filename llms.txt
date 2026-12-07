@@ -29,7 +29,7 @@ Verify without a key or gas: `npm ci && npm run verify:judge` prints `7/7 CHECKS
 - [DeWEB app](https://3-2-499.tapekit.org/): The same app stored on X Layer as `3.2.499.tape`; the [server-verified file](https://3-2-499-open.tapekit.org/index.html) carries `x-tape-verified: 1`
 - [Gateway health](https://gateway-production-26d85310.up.railway.app/health): Hosted agent gateway in `chain` mode for chain 196
 - [Gateway llms.txt](https://gateway-production-26d85310.up.railway.app/llms.txt): Runtime discovery index, including current authentication options
-- [OpenAPI 3.1](https://gateway-production-26d85310.up.railway.app/openapi.json): REST schema for `/v1/*`; protected routes need a Bearer token
+- [OpenAPI 3.1](https://gateway-production-26d85310.up.railway.app/openapi.json): REST schema for `/v1/*`; mint a zero-spend `read-simulate` Bearer key via `POST /v1/keys` or at [Connect Agent](https://ceiling-cover.vercel.app/#/app/connect)
 - [MCP manifest](https://gateway-production-26d85310.up.railway.app/.well-known/mcp.json): Streamable HTTP MCP at `POST /mcp` and schemas for six tools
 - [Agent card](https://gateway-production-26d85310.up.railway.app/.well-known/agent-card.json): A2A agent card
 

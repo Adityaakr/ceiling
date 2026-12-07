@@ -32,7 +32,8 @@ export function buildOpenApiSpec(options: {
         bearerAuth: {
           type: "http",
           scheme: "bearer",
-          description: "Bearer token matching CEILING_GATEWAY_TOKEN when authentication is enabled.",
+          description:
+            "Bearer token (operator CEILING_GATEWAY_TOKEN or a personal self-service read-simulate key minted via POST /v1/keys or https://ceiling-cover.vercel.app/#/app/connect).",
         },
       },
       schemas: {
@@ -149,6 +150,34 @@ export function buildOpenApiSpec(options: {
             },
           },
         },
+        CreateKeyRequest: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            label: {
+              type: "string",
+              maxLength: 48,
+              description: "Optional human-friendly label for this personal API key (max 48 chars).",
+              examples: ["My ChatGPT Dot"],
+            },
+            vault: {
+              type: "string",
+              pattern: "^0x[0-9a-fA-F]{40}$",
+              description: "Optional 0x-prefixed EVM vault address to record in key metadata (defaults to configured vault).",
+              examples: ["0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817"],
+            },
+          },
+        },
+        RevokeKeyRequest: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            keyId: {
+              type: "string",
+              description: "Optional keyId to revoke. Self-service keys omit this (or pass their own keyId); master token passes the target keyId.",
+            },
+          },
+        },
         DemoAttackRequest: {
           type: "object",
           additionalProperties: false,
@@ -172,6 +201,89 @@ export function buildOpenApiSpec(options: {
             "200": {
               description: "Gateway health summary",
               content: { "application/json": { schema: { type: "object" } } },
+            },
+          },
+        },
+      },
+      "/v1/keys": {
+        post: {
+          operationId: "ceilingCreateKey",
+          summary: "Mint a personal zero-spend-safe self-service API key (public, no auth)",
+          description:
+            "Issues a stateless HMAC-SHA256 Bearer API key (`ceil_v1_...`) scoped to `read-simulate`. Works immediately on POST /mcp and /v1/* against live X Layer mainnet reads and TapeOut Chip #3 simulations, while strictly blocking broadcasts and operator fund spend.",
+          security: [],
+          requestBody: {
+            required: false,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/CreateKeyRequest" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Newly minted self-service API key",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            "400": {
+              description: "Invalid label or vault address",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } },
+            },
+            "429": {
+              description: "Per-IP hourly key issuance rate limit exceeded",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } },
+            },
+          },
+        },
+      },
+      "/v1/keys/me": {
+        get: {
+          operationId: "ceilingKeyMe",
+          summary: "Inspect the currently authenticated Bearer API key metadata and scope",
+          description: "Returns keyId, label, scope (`read-simulate` or `master`), master boolean, vault, and creation timestamp for the caller's Bearer token.",
+          security,
+          responses: {
+            "200": {
+              description: "Authenticated key metadata",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            "401": {
+              description: "Missing, invalid, or revoked Bearer token",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } },
+            },
+          },
+        },
+      },
+      "/v1/keys/revoke": {
+        post: {
+          operationId: "ceilingRevokeKey",
+          summary: "Revoke a self-service API key immediately",
+          description: "Revokes the caller's own self-service key (or the specified `keyId` when authenticated with the operator master token). Subsequent requests with that key return HTTP 401.",
+          security,
+          requestBody: {
+            required: false,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/RevokeKeyRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Key revoked",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            "400": {
+              description: "Invalid keyId",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } },
+            },
+            "401": {
+              description: "Missing, invalid, or already revoked Bearer token",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } },
+            },
+            "403": {
+              description: "Self-service keys cannot revoke another keyId",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" } } },
             },
           },
         },

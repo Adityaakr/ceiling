@@ -31,7 +31,7 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs typecheck, `npm t
 | `prover/` | Z3 proof of P1–P7 (`proof.ts`), TAP-02 certificate builder/checker, chain reader, `ceiling` CLI (`compile`, `prove`, `verify`, `register`) |
 | `contracts/` | `CeilingVault`, `VaultFactory`, `CertificateRegistry`, `CoverDesk`, `CoverPool`, `ClaimsDesk`, `FlagRegistry`, TapeOut/USDT0 helpers, Foundry tests |
 | `app/` | Single-file dashboard and DeWEB app; in-browser CDCL SAT re-check (`app/src/sat.ts`, `window.ceilingRecheck(certId)`) |
-| `api/gateway/` | Streamable HTTP MCP (`POST /mcp`), OpenAPI 3.1 (`/v1/*`), discovery routes; `sandbox` and `chain` modes |
+| `api/gateway/` | Streamable HTTP MCP (`POST /mcp`), OpenAPI 3.1 (`/v1/*`), stateless HMAC self-service keys (`POST /v1/keys`, `scope: read-simulate`), OAuth 2.1 + PKCE + DCR (`/oauth/*`), discovery routes; `sandbox` and `chain` modes |
 | `api/x402/`, `api/keeper/`, `api/tapesend/` | Pay-for-cover over HTTP 402; flag/expire/review/reward keepers; TapeSend notices |
 | `agent/` | SDK (`client.ts`), stdio MCP (`mcp.ts`), owner approval CLI, staged demo, Dots pack (`dots/`), Onchain OS skill (`skill/`) |
 | `skills/ceiling/SKILL.md` | Installable agent skill; `.agents/skills/ceiling/SKILL.md` must stay byte-identical |

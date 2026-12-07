@@ -39,8 +39,8 @@ export interface DiscoveryContext {
 export function buildGatewayLlmsTxt(ctx: DiscoveryContext): string {
   const { serverUrl, health } = ctx;
   const authNote = health.authRequired
-    ? "Bearer token required (`Authorization: Bearer <CEILING_GATEWAY_TOKEN>`)"
-    : "No authentication required (open instance)";
+    ? `Bearer token required (\`Authorization: Bearer <token>\`). Mint a personal zero-spend-safe \`read-simulate\` key in one call via \`POST ${serverUrl}/v1/keys\` or at ${MAINNET_FACTS.dashboard}/#/app/connect.`
+    : "No authentication required (open instance); self-service `read-simulate` keys can still be minted via `POST /v1/keys`.";
 
   return [
     "# Ceiling Agent HTTP Gateway",
@@ -62,10 +62,14 @@ export function buildGatewayLlmsTxt(ctx: DiscoveryContext): string {
     `- [Agent Card (A2A)](${serverUrl}/.well-known/agent-card.json): Machine-readable agent metadata, capabilities, skills, and mainnet proof coordinates.`,
     `- [MCP Manifest](${serverUrl}/.well-known/mcp.json): Streamable HTTP MCP transport metadata and JSON Schema definitions for all 6 tools.`,
     `- [llms.txt](${serverUrl}/llms.txt): This concise discovery manifest.`,
+    `- Self-Service Key Minting (Public): \`POST ${serverUrl}/v1/keys\` — instantly issues a stateless HMAC-SHA256 \`ceil_v1_...\` Bearer key (\`scope: "read-simulate"\`) with zero operator spend risk.`,
+    `- MCP OAuth 2.1 + PKCE (S256) + DCR: \`GET ${serverUrl}/.well-known/oauth-protected-resource\`, \`GET ${serverUrl}/.well-known/oauth-authorization-server\`, \`POST ${serverUrl}/oauth/register\`, \`GET/POST ${serverUrl}/oauth/authorize\`, \`POST ${serverUrl}/oauth/token\`.`,
+    `- ChatGPT No-Auth URL Mode: \`POST ${serverUrl}/mcp?token=<ceil_v1_...>\` (self-service keys only; operator master token is rejected in query strings).`,
     "",
     "## Agent Integration Endpoints",
     "",
     `- Streamable HTTP MCP: \`POST ${serverUrl}/mcp\` (JSON-RPC 2.0: \`initialize\`, \`notifications/initialized\`, \`tools/list\`, \`tools/call\`)`,
+    `- Self-Service API Keys: \`POST /v1/keys\` (public), \`GET /v1/keys/me\` (Bearer), \`POST /v1/keys/revoke\` (Bearer)`,
     `- REST API: \`GET /v1/status\`, \`GET /v1/certificate\`, \`GET /v1/payments\`, \`POST /v1/simulate-pay\`, \`POST /v1/pay\`, \`POST /v1/quote-cover\`, \`POST /v1/buy-cover\``,
     `- MCP Tools: ${MCP_TOOLS.map(tool => `\`${tool.name}\``).join(", ")}`,
     "",
@@ -91,6 +95,7 @@ export function buildGatewayLlmsTxt(ctx: DiscoveryContext): string {
     "## Security Boundaries",
     "",
     "- Prompts and tool arguments cannot raise chip spending caps or gateway `localLimitCents`.",
+    "- Self-service keys (`POST /v1/keys`, `scope: \"read-simulate\"`) read live X Layer mainnet state and evaluate TapeOut Chip #3 live via `eth_call`, but `ceiling_pay` / `POST /v1/pay` always return `{ simulated: true, broadcast: false }` and `POST /v1/buy-cover` returns `403`.",
     "- MCP tools never broadcast on X Layer mainnet; mainnet sends require the SDK with explicit confirmation guards.",
     "- Always inspect `ceiling_status` before paying, dry-run uncertain payments with `ceiling_simulate_pay`, and stop immediately on `Held` or `Refused` outcomes.",
     "",
@@ -116,7 +121,13 @@ export function buildAgentCard(ctx: DiscoveryContext) {
       stateTransitionHistory: true,
     },
     authentication: {
-      schemes: health.authRequired ? ["Bearer"] : ["none"],
+      schemes: health.authRequired ? ["Bearer", "OAuth2.1-PKCE"] : ["none"],
+      selfServiceKeyEndpoint: `${serverUrl}/v1/keys`,
+      selfServiceKeyScope: "read-simulate",
+      selfServiceQueryParam: "token",
+      oauthProtectedResource: `${serverUrl}/.well-known/oauth-protected-resource`,
+      oauthAuthorizationServer: `${serverUrl}/.well-known/oauth-authorization-server`,
+      selfServiceDashboardUrl: `${MAINNET_FACTS.dashboard}/#/app/connect`,
     },
     defaultInputModes: ["application/json", "text/plain"],
     defaultOutputModes: ["application/json", "text/plain"],
@@ -126,6 +137,9 @@ export function buildAgentCard(ctx: DiscoveryContext) {
       llmsTxt: `${serverUrl}/llms.txt`,
       mcpManifest: `${serverUrl}/.well-known/mcp.json`,
       health: `${serverUrl}/health`,
+      createKey: `${serverUrl}/v1/keys`,
+      keyMe: `${serverUrl}/v1/keys/me`,
+      revokeKey: `${serverUrl}/v1/keys/revoke`,
     },
     runtime: {
       mode: health.mode,
@@ -194,10 +208,20 @@ export function buildMcpManifest(ctx: DiscoveryContext) {
           type: "bearer",
           header: "Authorization",
           scheme: "Bearer",
-          description: "Bearer token matching CEILING_GATEWAY_TOKEN.",
+          queryParamForSelfService: "token",
+          oauthProtectedResource: `${serverUrl}/.well-known/oauth-protected-resource`,
+          oauthAuthorizationServer: `${serverUrl}/.well-known/oauth-authorization-server`,
+          selfServiceEndpoint: `${serverUrl}/v1/keys`,
+          selfServiceScope: "read-simulate",
+          dashboardUrl: `${MAINNET_FACTS.dashboard}/#/app/connect`,
+          description:
+            "Supports OAuth 2.1 + PKCE + DCR (ChatGPT Connectors/Dots), No-Auth URL (?token=ceil_v1_...), and Authorization: Bearer <token>. Mint a personal zero-spend-safe read-simulate key via POST /v1/keys or https://ceiling-cover.vercel.app/#/app/connect.",
         }
       : {
           type: "none",
+          selfServiceEndpoint: `${serverUrl}/v1/keys`,
+          selfServiceScope: "read-simulate",
+          dashboardUrl: `${MAINNET_FACTS.dashboard}/#/app/connect`,
         },
     runtime: {
       mode: health.mode,
@@ -214,6 +238,9 @@ export function buildMcpManifest(ctx: DiscoveryContext) {
       openapi: `${serverUrl}/openapi.json`,
       llmsTxt: `${serverUrl}/llms.txt`,
       agentCard: `${serverUrl}/.well-known/agent-card.json`,
+      createKey: `${serverUrl}/v1/keys`,
+      keyMe: `${serverUrl}/v1/keys/me`,
+      revokeKey: `${serverUrl}/v1/keys/revoke`,
     },
     safety: {
       mcpMainnetBroadcastAllowed: false,
