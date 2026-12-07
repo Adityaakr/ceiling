@@ -1,52 +1,50 @@
 # Ceiling
 
-> Hardware-bounded USDT0 spending vaults and discretionary parametric cover for autonomous AI agents on X Layer (chain 196). Ceiling compiles spending rules into a TapeOut NAND policy chip (525 NAND gates on mainnet), formally proves worst-case daily spend bounds P1-P7 across all 2^54 inputs in Z3 SMT, quotes 7-day cover on a 370-NAND pricing chip, and settles Trigger A scam claims through a 383-NAND claims chip from a 100% fully reserved USDT0 pool. Discretionary cover, not a regulated insurance contract.
+> Cover for AI agents, priced from a proof. Ceiling holds an agent's USDT0 in a vault on X Layer mainnet (chain 196), decides every agent payment with a TapeOut NAND policy chip in the same transaction (525 NAND, 54 inputs, 2 outputs, no state), proves with Z3 that the chip can never pay more than its caps (P1-P7 over all 2^54 inputs), and sells seven-day discretionary cover sized to that proven limit from a fully reserved USDT0 pool. Discretionary cover, not a regulated insurance contract.
 
-## Quick Verification
+Three chips decide every money path: policy chip #3 in `CeilingVault.pay` (Paid, Held or Refused), pricing chip #1 in `CoverDesk.quote/buy` (weekly premium), and claims chip #2 in `ClaimsDesk.settle` (payout). A staged mainnet scenario produced $5,000 Held, $1.50 Refused, $1.25 Paid and a Trigger A claim that returned $0.25 to the vault. Evidence levels: mainnet (live state), staged mainnet (real transactions with controlled inputs), fork/tests, simulation (browser or gateway `sandbox` mode).
 
-- One-command live mainnet verifier (read-only, zero keys, `$0` spend): `npm run verify:judge` (add `-- --json` for machine-readable JSON)
-- Independent Z3 re-proof of mainnet Policy #3: `npm run ceiling -- verify deployments/xlayer-mainnet-cert.json --vault-codehash 0x8260d123948aa89dff28e7229e891e796d18234d98b588619eec6bf97a12509c`
-- Offline unit + gateway tests: `npm run typecheck && npm test`
-- Hardened Foundry contract + fuzz tests: `forge test --root contracts --no-match-contract XLayerForkTest`
+Verify without a key or gas: `npm ci && npm run verify:judge` prints `7/7 CHECKS PASSED`; `npm run --silent verify:judge -- --json` returns one JSON object with `ok`, `passedCount`, `totalCount` and `checks`.
 
-## Core Documentation & Agent Guides
+## Docs
 
-- [AGENTS.md](https://github.com/Adityaakr/ceiling/blob/main/AGENTS.md): High-signal reviewer & agent dossier, 15-second verification matrix, repo map, mainnet addresses, and accepted v1 limitations.
-- [llms-full.txt](https://github.com/Adityaakr/ceiling/blob/main/llms-full.txt): Complete compact technical reference (chip pinouts, P1-P7 formal properties, all 7 contracts, live mainnet receipts, MCP/OpenAPI schema, and audit report summary).
-- [README.md](https://github.com/Adityaakr/ceiling/blob/main/README.md): Project overview, live mainnet table, and ChatGPT Dots 3-step setup.
-- [skills/ceiling/SKILL.md](https://github.com/Adityaakr/ceiling/blob/main/skills/ceiling/SKILL.md): Installable multi-harness AI agent skill (`npx skills add Adityaakr/ceiling`, mirrored at `.agents/skills/ceiling/SKILL.md`).
-- [docs/INTERFACES.md](https://github.com/Adityaakr/ceiling/blob/main/docs/INTERFACES.md): Bit-level pinouts for Policy (54->2), Pricing (22->16), and Claims (44->16) TapeOut chips.
-- [docs/AUDIT-REPORT.md](https://github.com/Adityaakr/ceiling/blob/main/docs/AUDIT-REPORT.md): Security review synced to PR #4 freeze `720b462` and disclosed v1 limitations.
-- [deployments/xlayer-mainnet.json](https://github.com/Adityaakr/ceiling/blob/main/deployments/xlayer-mainnet.json): Canonical X Layer mainnet (chain 196) deployment, certificate, live demo tx receipts, and DeWEB hashes.
+- [README](https://github.com/Adityaakr/ceiling/blob/main/README.md): Problem, product, feature walkthrough with mainnet receipts, target users, business model, TapeOut and OKX ecosystem use, architecture, judge walkthrough, evidence map and limitations
+- [AGENTS.md](https://github.com/Adityaakr/ceiling/blob/main/AGENTS.md): Commands, repository layout, invariants, safety rules and mainnet ground truth for agents working in the repository
+- [llms-full.txt](https://github.com/Adityaakr/ceiling/blob/main/llms-full.txt): Full technical reference in one file: chip pinouts, P1-P7, contracts and roles, receipts, gateway API, business model, audit summary
+- [Chip interfaces](https://github.com/Adityaakr/ceiling/blob/main/docs/INTERFACES.md): Bit-level pinouts for the policy (54->2), pricing (22->16) and claims (44->16) chips
+- [Product plan](https://github.com/Adityaakr/ceiling/blob/main/docs/PLAN.md): Problem evidence, users, pricing, claims, pool design, ecosystem integration and go-to-market
+- [Audit report](https://github.com/Adityaakr/ceiling/blob/main/docs/AUDIT-REPORT.md): Security findings, fixes frozen at `720b462` and accepted v1 limitations
 
-## Live Production Endpoints
+## Evidence
 
-- [Vercel Dashboard](https://ceiling-cover.vercel.app): Interactive 3-chip simulator, in-browser CDCL SAT P1-P7 prover (`window.ceilingRecheck`), and owner app.
-- [TapeKit DeWEB App (3.2.499.tape)](https://3-2-499.tapekit.org/): Zero-external-request single-file HTML stored on X Layer (`https://3-2-499-open.tapekit.org/index.html`, SHA-256 `0x697ae37ef1d33e1c0d97b1921567ab178d3b55d5fe71b815cc15959eabdfc798`).
-- [Railway Agent Gateway Health](https://gateway-production-26d85310.up.railway.app/health): Live `chain` mode gateway bound to X Layer mainnet vault `0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817`.
-- [Gateway OpenAPI 3.1 Schema](https://gateway-production-26d85310.up.railway.app/openapi.json): REST actions for ChatGPT Dots & OpenAI Custom Actions.
-- [Gateway Agent Card (A2A)](https://gateway-production-26d85310.up.railway.app/.well-known/agent-card.json): Machine-readable A2A agent card with live mainnet verification metadata.
-- [Gateway MCP Manifest](https://gateway-production-26d85310.up.railway.app/.well-known/mcp.json): Streamable HTTP MCP transport (`POST /mcp`) and JSON Schemas for all 6 tools.
-- [Gateway llms.txt](https://gateway-production-26d85310.up.railway.app/llms.txt): Live runtime discovery index.
+- [Mainnet deployment record](https://github.com/Adityaakr/ceiling/blob/main/deployments/xlayer-mainnet.json): Addresses, chip hashes, roles and every recorded transaction on chain 196
+- [P1-P7 certificate](https://github.com/Adityaakr/ceiling/blob/main/deployments/xlayer-mainnet-cert.json): Certificate for policy chip #3, registered as `0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd`
+- [Judge verifier](https://github.com/Adityaakr/ceiling/blob/main/scripts/verify-judge.ts): Source of the seven read-only mainnet checks
+- [TapeOut processor on OKLink](https://www.oklink.com/x-layer/evm/address/0x63954A885f8743098F84Ab85eda40592d7545239): Ceiling's processor holding the three chips
+- [Insured demo vault on OKLink](https://www.oklink.com/x-layer/evm/address/0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817): Vault with the staged Held, Refused and Paid payments
 
-## Live X Layer Mainnet Contracts (Chain 196)
+## Live endpoints
 
-- RPC: `https://rpc.xlayer.tech` (Deploy Block `77896421`)
-- USDT0 Token: `0x779Ded0c9e1022225f8E0630b35a9b54bE713736`
-- TapeOut Processor `#499`: `0x63954A885f8743098F84Ab85eda40592d7545239` (Pricing `#1`, Claims `#2`, Ultra-micro Policy `#3` / 525 NAND)
-- CoverPool: `0xf4a82F379F3d1c84ce38f3dC6ED22fFa3C5f9746`
-- VaultFactory: `0x60F33d540880BBb48d26de1bd845b62a4545CDeb` (vaultCodehash `0x8260d123948aa89dff28e7229e891e796d18234d98b588619eec6bf97a12509c`)
-- CertificateRegistry: `0xAC049dc7254fFE02036cB9C5c366307B5877022E`
-- CoverDesk: `0x2F242d250329b7c98bE55bF1d8d40603cE44B7a1`
-- FlagRegistry: `0x72b427D285a40068B9469a4D5f26e07B8140950f`
-- ClaimsDesk: `0xBC1f52194c0A98c1b240c078B360d851fE547678`
-- Insured Agent Vault (`policyId = 1`): `0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817`
-- Registered P1-P7 Certificate ID: `0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd`
+- [Dashboard](https://ceiling-cover.vercel.app/): Simulator, owner flows, pool page, certificates and a Live Audit panel that re-proves P1-P7 in the browser
+- [DeWEB app](https://3-2-499.tapekit.org/): The same app stored on X Layer as `3.2.499.tape`; the [server-verified file](https://3-2-499-open.tapekit.org/index.html) carries `x-tape-verified: 1`
+- [Gateway health](https://gateway-production-26d85310.up.railway.app/health): Hosted agent gateway in `chain` mode for chain 196
+- [Gateway llms.txt](https://gateway-production-26d85310.up.railway.app/llms.txt): Runtime discovery index, including current authentication options
+- [OpenAPI 3.1](https://gateway-production-26d85310.up.railway.app/openapi.json): REST schema for `/v1/*`; protected routes need a Bearer token
+- [MCP manifest](https://gateway-production-26d85310.up.railway.app/.well-known/mcp.json): Streamable HTTP MCP at `POST /mcp` and schemas for six tools
+- [Agent card](https://gateway-production-26d85310.up.railway.app/.well-known/agent-card.json): A2A agent card
 
-## Agent Integration Packs
+## Agent integration
 
-- [ChatGPT Dots 3-Minute Setup](https://github.com/Adityaakr/ceiling/blob/main/agent/dots/README.md)
-- [ChatGPT Dots Standing Instructions](https://github.com/Adityaakr/ceiling/blob/main/agent/dots/DOT_INSTRUCTIONS.md)
-- [OpenAI Function-Calling Tool Definitions](https://github.com/Adityaakr/ceiling/blob/main/agent/dots/tools.openai.json)
-- [Gateway Server Docs](https://github.com/Adityaakr/ceiling/blob/main/api/gateway/README.md)
-- [Agent SDK & Local stdio MCP Docs](https://github.com/Adityaakr/ceiling/blob/main/agent/README.md)
+- [Ceiling skill](https://github.com/Adityaakr/ceiling/blob/main/skills/ceiling/SKILL.md): Inspect a vault, verify a certificate, dry-run before paying, stop on Held or Refused; install with `npx skills add Adityaakr/ceiling`
+- [Onchain OS skill](https://github.com/Adityaakr/ceiling/blob/main/agent/skill/SKILL.md): Setup for OKX Onchain OS agents using the stdio MCP server or the HTTP gateway
+- [Gateway guide](https://github.com/Adityaakr/ceiling/blob/main/api/gateway/README.md): Run the gateway locally in `sandbox` mode (zero spend) or `chain` mode
+- [SDK and stdio MCP](https://github.com/Adityaakr/ceiling/blob/main/agent/README.md): `agent/client.ts` and `agent/mcp.ts`; mainnet sends require `CEILING_MAINNET_SEND=1`, `--send` and `--confirm <dryRunHash>`
+- [ChatGPT Dots pack](https://github.com/Adityaakr/ceiling/blob/main/agent/dots/README.md): Setup template, standing instructions and an OpenAI tool schema for a manually configured client; a native ChatGPT connection is not verified
+
+## Optional
+
+- [Mainnet runbook](https://github.com/Adityaakr/ceiling/blob/main/docs/MAINNET_RUNBOOK.md): How the chips and contracts were deployed
+- [DeWEB publication](https://github.com/Adityaakr/ceiling/blob/main/docs/DEWEB.md): How the app is stored on X Layer and verified by SHA-256
+- [TapeSend notes](https://github.com/Adityaakr/ceiling/blob/main/docs/TAPESEND.md): Notice tooling and the planned TAP-12 claim profile
+- [x402 cover endpoint](https://github.com/Adityaakr/ceiling/blob/main/api/x402/README.md): Buying cover over HTTP 402; not deployed as a public endpoint
+- [Outreach and external chip inspections](https://github.com/Adityaakr/ceiling/blob/main/docs/OUTREACH_CERTS.md): Read-only inspections of other TapeOut agent projects; none is a customer yet

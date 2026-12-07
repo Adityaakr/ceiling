@@ -74,7 +74,7 @@ Amounts are integer **USDT cents** (`100` = `$1.00`, `1` cent = `10,000` USDT0 b
 
 - **On `Held`** (`amount > holdAbove`, `0` USDT0 moved):
   - **STOP immediately.** Do not retry with a lower amount to dodge the hold threshold.
-  - Notify the vault owner with `payId`, `payee`, `amountUsd`, `memo`, and `reason`. Only the owner can `release` or `cancel` a held payment (and owner-released payments sit outside autonomous cover).
+  - Notify the vault owner with `payId`, `payee`, `amountUsd`, `memo`, and `reason`. Only the owner can `release` a held payment, and owner-released payments sit outside cover.
 - **On `Refused`** (over `capTx`, `capDay`, `capTxNew`, `capDayNew`, or outside UTC hours; `0` USDT0 moved):
   - **STOP immediately.** Do not split the invoice into smaller chunks, do not loop retries, and do not switch payees.
   - Report the exact chip reason and remaining daily budget to the operator.

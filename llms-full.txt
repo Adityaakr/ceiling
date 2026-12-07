@@ -4,6 +4,18 @@
 
 ---
 
+## 0. Product Summary (Problem, Users, Business Model, Ecosystem)
+
+- **Problem:** Agents that read untrusted text can be prompt-injected into paying, and no prompt can enforce a budget once the agent signs. Reported cases include a Zscaler test where 4 of 26 models paid planted instructions, the Grok/Bankr wallet transfer (about $150,000 in DRB) and Lobstar Wilde ($441,788 on paper). Carriers (Great American, Chubb, W. R. Berkley; a January 2026 ISO form) are excluding AI liabilities because model behaviour cannot be bounded. Sources: `docs/PLAN.md` ("The problem").
+- **Answer:** Put the spending rule in a TapeOut chip that the vault evaluates on every payment, prove the worst case for all inputs, and price cover from that proven bound.
+- **Target users:** agent owners (pay weekly premiums), agent platforms and wallets (embed certificates and cover), liquidity providers (supply pool capital), counterparties and verifiers (check certificates for free). Five other TapeOut agent projects were inspected read-only for outreach (`docs/OUTREACH_CERTS.md`); none is a customer.
+- **Business model (implemented):** `CoverDesk` routes 15% of each premium to the treasury and 85% to `CoverPool`. Weekly premium = `max(50, floor(L/128) + (A+B) * floor(L/256))` cents, `L <= 7 * capDay`, so 0.78% of the cover limit per week plus 0.39% per risk flag with a $0.50 minimum. Mainnet policy #1: $1.50 cover for a $0.50 premium ($0.075 treasury, $0.425 pool). LP return before claims = `0.85 * premium rate * utilization` (a formula, not a promised yield).
+- **Business model (planned only, `docs/PLAN.md`):** $1 setup fee per agent, $5 certificates for outside chips over x402, later loss-data and underwriting subscriptions.
+- **TapeOut and ecosystem use:** own TapeOut processor (`createCPU`), three NAND-only TAP-02 chips taped out on mainnet, `eval` on every money path, TAP-02 netlist reading pinned to a block with the circuit implementation recorded, DeWEB/TapeKit single-file app (`3.2.499.tape`) with SHA-256 verification, a container opened for the site, TapeSend notice tooling (fork-rehearsed), optional `sealedRef` for TAP-12 (event-only), USDT0 on X Layer, x402 cover purchase via the OKX facilitator (`api/x402`, not publicly deployed), and an OKX Onchain OS skill (`agent/skill/SKILL.md`).
+- **Evidence levels:** mainnet (live state), staged mainnet (real transactions with controlled inputs and a demo payee), fork/tests (Foundry, Anvil), simulation (browser simulator, gateway `sandbox` mode with a $3/day micro-demo policy).
+
+---
+
 ## 1. Architecture & Units
 
 - **Core thesis:** Insurers cannot underwrite black-box LLMs, so Ceiling moves spending enforcement out of prompts and into an immutable combinational NAND netlist on X Layer TapeOut. Every money path calls TapeOut `eval(circuitId, inputs)` on-chain:
@@ -75,7 +87,7 @@ All contracts are frozen at PR #4 commit `720b462` and deployed on X Layer mainn
 | `CoverDesk` | `0x2F242d250329b7c98bE55bF1d8d40603cE44B7a1` | Prices & sells 7-day policies via Pricing chip `#1`. `quote(certId, limit)`, hardened 4-arg `buy(vault, certId, limit, maxPremium)` (selector `0xe83fd198`, 15% treasury `0x7894582ff45778Ed3AA2d8268E2a0dA39a6D6be0` / 85% pool), `expire(policyId)`, timelocked pricing chip admin `0x1DfcDfBC9Cdf17e26d3908A3851994f552cA568F`. |
 | `FlagRegistry` | `0x72b427D285a40068B9469a4D5f26e07B8140950f` | 2-of-N scam flag desk (`CONFIRMATIONS = 2`, 48h timelocked flagger updates + 7d grace). `flag(who, source, evidence)`, `flaggedAt(who)`. Live flaggers: `0x3ED7fA8f77AFe042A2431701e05f76f3254aBc9f`, `0x8f9895deAD28748021374B7D204F89F9C8eeBb7C`; flagOwner `0xbFa177632246c5597209D4FF228b76233c8633Db`. |
 | `ClaimsDesk` | `0xBC1f52194c0A98c1b240c078B360d851fE547678` | Evaluates Claims chip `#2` for Trigger A (`0`) & Trigger B (`1`). `file(policyId, payId, trigger[, sealedRef])`, `review(claimId, ok)` (2-of-3 reviewers `reviewerA`/`B`/`C`), permissionless `settle(claimId)`. Enforces `MAX_CLAIMS_PER_TERM = 7`, `CLAIM_WINDOW = 7 days`, `REFUND_WINDOW = 72h`, `REVIEW_WINDOW = 72h`. |
-| `CeilingVault` (live instance) | `0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817` | Holds agent's USDT0 (`0x779Ded0c9e1022225f8E0630b35a9b54bE713736`). Agent calls `pay(payee, amount, memo)` -> evaluates Policy chip `#3`. Owner-only: `release`, `cancel`, `withdraw`, `setAgent`, `setAllowed`. |
+| `CeilingVault` (live instance) | `0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817` | Holds agent's USDT0 (`0x779Ded0c9e1022225f8E0630b35a9b54bE713736`). Agent calls `pay(payee, amount, memo)` -> evaluates Policy chip `#3`. Owner-only: `release` (a Held payment), `withdraw`, `setAgent`, `setAllowed`. The paid payee may call `refund`. |
 
 ---
 
@@ -174,3 +186,20 @@ npm test
 forge test --root contracts --no-match-contract XLayerForkTest
 npm run lint:md
 ```
+
+---
+
+## 9. Agent-Facing Files
+
+- `AGENTS.md`: commands, layout, invariants and safety rules for agents working in the repository.
+- `llms.txt`: short llmstxt.org index; this file is the long form.
+- `skills/ceiling/SKILL.md` (byte-identical mirror `.agents/skills/ceiling/SKILL.md`): runtime workflow for agents using a vault.
+- `agent/skill/SKILL.md`: OKX Onchain OS setup. `agent/dots/`: ChatGPT Dots template, standing instructions, OpenAI tool schema.
+- Gateway discovery: `/llms.txt`, `/.well-known/agent-card.json`, `/.well-known/mcp.json`, `/openapi.json` on `https://gateway-production-26d85310.up.railway.app`.
+
+## 10. Not Claimed
+
+- No external customers, outside LPs, third-party audit, licence or demo video.
+- No verified native ChatGPT connection; the Dots pack is a manual configuration template.
+- Trigger B has not settled on mainnet (Foundry tests only). The REF cell library and sealed TAP-12 claims are open pull requests.
+- The x402 endpoint is not deployed publicly.
