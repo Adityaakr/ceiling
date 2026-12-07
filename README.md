@@ -1,99 +1,141 @@
 # Ceiling
 
-Cover for AI agents, priced from a proof of the most the agent can spend. Built for X Layer TapeOut Accelerate (deadline Dec 7 2026 23:59 UTC).
+Discretionary cover for AI agents, priced from a proof of the most the agent can spend. Insurers can't read an LLM. They can read a chip. This is cover, not a regulated insurance contract.
 
-The full product and build plan is in docs/PLAN.md.
+Built for X Layer TapeOut Accelerate. The deadline is 7 December 2026, 23:59 UTC. The product spec is [docs/PLAN.md](docs/PLAN.md). Chip pinouts are [docs/INTERFACES.md](docs/INTERFACES.md).
 
-## Chips and certificates
+Chip amounts are USDT cents. Contract token amounts are 6-decimal base units. 1 cent is 10,000 base units (`Stablecoin.CENT` in `contracts/src/TapeOut.sol`).
 
-See [the v1 pin interfaces](docs/INTERFACES.md) for contract integration. The compiler and simulator in `chips/index.ts` use TypeScript and typed arrays, with no Node dependencies.
+## Status on main
+
+| Piece | Status | Where |
+| --- | --- | --- |
+| Policy, pricing, and claims compilers | On main | `chips/index.ts`, `chips/netlist.ts` |
+| Z3 SAT prover (P1–P7), verifier, and gated `register` CLI | On main | `prover/proof.ts`, `prover/cli.ts`, `prover/register.ts` |
+| Hardened cover contracts (7 contracts, PR #4 freeze `720b462`) | On main | `contracts/src/` (`CeilingVault`, `VaultFactory`, `CertificateRegistry`, `CoverDesk`, `CoverPool`, `ClaimsDesk`, `FlagRegistry`) |
+| Trigger A (2-of-N post-payment flag) and Trigger B (72h refund window + 2-of-3 review) | On main | `contracts/src/ClaimsDesk.sol`, `contracts/src/FlagRegistry.sol` |
+| Daily payout breaker (1/7 baseline) and 7-day pause-only guardian | On main | `contracts/src/CoverPool.sol` |
+| Flagship landing page, interactive 3-chip simulator, owner app, and in-browser SAT P1–P7 prover | On main | `app/index.html`, `app/src/main.ts`, `app/src/logic.ts`, `app/src/sat.ts` |
+| Dual static build (single-file DeWEB HTML + Vercel static mirror) | On main | `app/build.mjs` |
+| Agent SDK, MCP server, Onchain OS skill, and staged attack demo agent | On main | `agent/client.ts`, `agent/mcp.ts`, `agent/skill/SKILL.md`, `agent/demo/` |
+| Keeper suite (flag, expire, watch, review, reward, flagger) | On main | `api/keeper/` |
+| x402 paid cover quote/buy HTTP endpoint | On main | `api/x402/` |
+| DeWEB chunked publish CLI and TapeSend encrypted notices | On main | `scripts/deweb-publish.ts`, `api/tapesend/`, `docs/DEWEB.md`, `docs/TAPESEND.md` |
+| Mainnet tape-out, deploy, OKLink verify, and `$20` max-budget micro-cap runbook | On main (gated; no live broadcast yet) | `chips/tapeout-mainnet.ts`, `scripts/deploy-mainnet.sh`, `scripts/preflight.ts`, `scripts/insure.ts`, `scripts/status.ts`, `docs/MAINNET_RUNBOOK.md` |
+| Full Gate-0 X Layer Anvil fork E2E (`$20` micro-budget flow) | On main | `scripts/e2e.sh` (`npm run e2e:fork`) |
+| Submission pack, audit report, video shotlist, X thread, outreach certs | On main | `docs/AUDIT-REPORT.md`, `docs/SUBMISSION.md`, `docs/VIDEO_SHOTLIST.md`, `docs/X_THREAD.md`, `docs/OUTREACH_CERTS.md`, `scripts/fill-submission.ts` |
+| Mainnet deployment (`deployments/xlayer-mainnet.json`) | Not yet broadcast (Gate-0 rehearsal verified) | `deployments/xlayer-mainnet.example.json` |
+
+## Known limits and accepted v1 disclosures
+
+The second security review (synced through PR #4 freeze `720b462`, now merged on `main`) is documented in [docs/AUDIT-REPORT.md](docs/AUDIT-REPORT.md). All High/Medium/Low fixes (`H-01`, `M-01`, `M-04`, `M-05`, `M-06`, `L-03`, `L-05`, `L-06`, `L-07`, `L-09 / P7`) are merged on `main`. The following v1 limitations remain accepted and disclosed:
+
+- **Owner powers sit outside cover.** The owner can `withdraw`, `release` a held payment, `setAgent`, and `setAllowed` (`contracts/src/CeilingVault.sol`). Claims require `Outcome.Paid`. Owner-released payments and owner withdrawals are not covered losses.
+- **TapeOut beacon trust.** Live mainnet inspection confirmed TapeOut processor factory `0x1f09DAeFA827f02CBb40967cc91b259763760761` has `isSealed() == false`. Certificates record `circuitImplementation` and `block`, while `CertificateRegistry` does not auto-pause on beacon upgrades in v1.
+- **Trigger B timeline.** Trigger B enforces a 72-hour refund window before 2-of-3 reviewer sign-off opens. It is verified by time-warped Foundry unit tests (`contracts/test/Contracts.t.sol`, `contracts/test/FixCheck.t.sol`) and cannot finish end to end on mainnet before the 7 December 2026 deadline. Trigger A is the live mainnet settlement path.
+- **Accepted audit items (`M-02`, `M-03`, `L-01`, `L-02`, `L-04`, `L-08`, 2-of-N flagger threshold, event-only `sealedRef`).** See [docs/AUDIT-REPORT.md](docs/AUDIT-REPORT.md) for the exact behaviour and mitigations of each item.
+
+## Quick start and verification
 
 ```sh
 npm ci
 npm run typecheck
 npm test
+forge build --root contracts
+forge test --root contracts --no-match-contract XLayerForkTest
+npm run lint:md
+```
+
+### Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run typecheck` | Typecheck root (`tsc --noEmit`) and `agent/` (`tsc --noEmit -p agent`) |
+| `npm test` | Run all unit tests across `chips/`, `prover/`, `app/`, `agent/`, `agent/demo/`, `api/keeper/`, `api/x402/`, `api/tapesend/`, and `scripts/` |
+| `npm run test:browser` | Run Playwright browser E2E against a local Anvil fork (`app/e2e/fork.test.ts`) |
+| `npm run test:x402-fork` | Run x402 fork integration tests (`api/x402/test/fork.test.ts`) |
+| `npm run lint:md` | Lint markdown docs with `markdownlint-cli2` |
+| `npm run ceiling -- ...` | Compile chips, prove/verify P1–P7 certificates, and register on-chain |
+| `npm run tapeout` | Fork tape-out rehearsal (`chips/tapeout.ts`) |
+| `npm run tapeout:mainnet` | Guarded mainnet/fork tape-out planner and broadcaster (`chips/tapeout-mainnet.ts`) |
+| `npm run preflight` | Preflight balance, contract, and pool checks (`--budget micro` for `$20` max mainnet cap) |
+| `npm run insure` | Guarded pool seed, vault create/fund, and cover buy (`--budget micro`) |
+| `npm run status` | Read live pool solvency, policy, vault, and payment status JSON |
+| `npm run e2e:fork` | Full Gate-0 Anvil X Layer fork E2E (`$20` micro-budget flow end to end) |
+| `npm run demo` | Run the staged prompt-injection attack demo (`agent/demo/attack.ts`) |
+| `npm run x402` | Start the x402 cover quote/buy HTTP server (`api/x402/src/main.ts`) |
+| `npm run keeper:flag` / `expire` / `watch` / `review` / `reward` / `flagger` | Run keeper CLI tools (`api/keeper/`) |
+| `npm run deweb` | Publish single-file HTML via DeWEB chunked upload (`scripts/deweb-publish.ts`) |
+| `npm run tapesend` / `tapesend:fork` | Send or fork-test encrypted TapeSend notices (`api/tapesend/`) |
+| `npm run submission -- <deployment.json>` | Generate `docs/SUBMISSION.md` from a recorded deployment file |
+
+## Chips, prover, and certificates
+
+The compiler and simulator in `chips/index.ts` use TypeScript and typed arrays with no Node dependencies.
+
+```sh
 npm run ceiling -- compile policy --out /tmp/ceiling-policy.json
 npm run ceiling -- prove --netlist /tmp/ceiling-policy.json --out /tmp/ceiling-local-cert.json
 npm run ceiling -- verify /tmp/ceiling-local-cert.json --netlist /tmp/ceiling-policy.json
 ```
 
-`compile` also accepts `pricing` and `claims`. Use `--params` with the policy's seven integer constants to override the demo defaults when compiling and proving. The CLI reports packed counterexamples when any property fails and emits a certificate only when P1–P7 are all proven. P7 is pay implies the amount is at most holdAbove. Local certificates use chain ID zero. `prove` and `verify` accept a policy netlist only: 54 inputs and 2 outputs. A pricing or claims netlist stops with those pin counts.
+`compile` also accepts `pricing` and `claims`. Use `--params` with the policy's seven integer constants to override the defaults. The CLI emits a certificate only when all seven properties **P1–P7** are proven (including **P7**: `pay => amount <= holdAbove`).
 
-To certify a deployed policy, supply the expected vault implementation code hash and optionally a block. Verification fetches the circuit again at the certificate's block and checks it against the independently supplied vault hash.
+To certify a deployed policy, supply `VaultFactory.vaultCodehash()`:
 
 ```sh
 npm run ceiling -- prove "$PROCESSOR" "$CIRCUIT_ID" --vault-codehash "$VAULT_CODEHASH" --out /tmp/ceiling-cert.json
 npm run ceiling -- verify /tmp/ceiling-cert.json --vault-codehash "$VAULT_CODEHASH"
 ```
 
-Use `--rpc` or `XLAYER_RPC_URL` for an archive RPC or a fork. The certificate proves chip properties. The daily ceiling also depends on vault packing, counter resets and the vault executing autonomous transfers only when the policy returns `pay`.
+### Three ways to verify a certificate
 
-`register` signs `CertificateRegistry.certificateId` for the file. The digest is the EIP-191 prefix `\x19Ethereum Signed Message:\n32` followed by that 32-byte id, which is what `register` recovers. Set `CEILING_PROVER_KEY` to the registry prover's key. The calldata stores the Keccak-256 of the certificate file's exact bytes as `jsonHash`, and the transaction value is the registry `bounty` in native OKB. The default is a dry run that prints the calldata. `--broadcast` sends it. The signed calldata is valid from the prover or from any other account.
+1. **In-browser SAT re-check:** Open the web app (`app/index.html` built via `app/build.mjs`), click **Verify P1–P7 in browser** (powered by `app/src/sat.ts`, zero external assets), and run live CDCL SAT proofs over the policy netlist directly in the browser.
+2. **CLI Z3 verifier:** `npm run ceiling -- verify` re-proves P1–P7 against the local netlist or on-chain bytecode at the certificate's block.
+3. **On-chain challenge:** `CertificateRegistry.challenge(bytes32,uint256)` evaluates the chip on-chain and slashes the prover bond if any breaking input exists.
 
-A broadcast is refused for every RPC that is not a pinned loopback Anvil fork. That exception is `http://127.0.0.1` or `http://localhost`, chain ID 196, and an Anvil fork block. On chain ID 196 otherwise, a send needs all three of `--send`, `CEILING_MAINNET_SEND=1`, and `--confirm` set to the `certId` printed by the dry run. Any one of those alone does not send. The transaction value is the registry bond; a larger value is refused. On that fork, `register` can send from the unlocked registry prover without `CEILING_PROVER_KEY`. Set `CEILING_PROVER` to that address to check it.
+`register` signs `CertificateRegistry.certificateId` and requires explicit broadcast guards: loopback Anvil fork (`--broadcast`), or on chain ID 196 mainnet all three of `--send`, `CEILING_MAINNET_SEND=1`, and `--confirm <certId>`.
 
-```sh
-npm run ceiling -- register --cert /tmp/ceiling-cert.json --registry "$REGISTRY" --rpc http://127.0.0.1:18547
-CEILING_PROVER_KEY=... npm run ceiling -- register --cert /tmp/ceiling-cert.json \
-  --registry "$REGISTRY" --rpc http://127.0.0.1:18547 --broadcast
-```
+## Flagship web app, DeWEB bundle, and Vercel mirror
 
-## Tape-out rehearsal
+`app/build.mjs` compiles `app/src/main.ts`, `app/src/logic.ts`, and the zero-dependency CDCL SAT solver `app/src/sat.ts` into:
 
-`npm run tapeout` reads the deployer balance and fee and prints the three chip hashes. It accepts `CEILING_DEPLOYER_KEY` or a public `CEILING_DEPLOYER` address. Fork sends require `CEILING_FORK_SEND=1`, a loopback HTTP URL and a pinned Anvil fork. With a public address, Anvil impersonates the address inside the fork. The account that mints NAND must have no contract code: Anvil's first two default accounts carry EIP-7702 delegations on X Layer, and the transistor mint cannot deliver ERC-1155 to them.
-
-```sh
-anvil --fork-url https://rpc.xlayer.tech --fork-block-number 77702009 --chain-id 196 --host 127.0.0.1 --port 18547
-```
-
-Set the funded fork account and state file, then run the rehearsal from another terminal:
+- A pure single-file **DeWEB HTML** bundle (zero external requests, under 160 KB) containing the flagship landing page, live 3-chip simulator, in-browser P1–P7 SAT prover, and full owner app (vault, quote, buy, deposit, file claim, settle).
+- An optional **Vercel static mirror** (`--vercel [distDir]`) containing `index.html`, `og-card.svg`, and `vercel.json` with OpenGraph/Twitter cards and security headers.
 
 ```sh
-XLAYER_RPC_URL=http://127.0.0.1:18547 CEILING_FORK_SEND=1 CEILING_FORK_EVAL_CASES=10000 \
-  CEILING_DEPLOYER="$FORK_ACCOUNT" CEILING_TAPEOUT_STATE=/tmp/ceiling-fork.json npm run tapeout
+node app/build.mjs deployments/xlayer-fork.example.json /tmp/ceiling.html --vercel /tmp/ceiling-vercel
 ```
 
-Use one process per fork account. Keep Anvil running when resuming. The runner simulates each transaction and recovers completed steps from fork events and balances. It writes the processor and circuit IDs to the state file after verification. The default processor name is Ceiling and the default fork check is 32 inputs per chip.
+## Mainnet tape-out and `$20` max-budget micro-cap flow
 
-## Mainnet tape-out
+The complete mainnet tape-out, deploy, verify, and cover runbook lives in [docs/MAINNET_RUNBOOK.md](docs/MAINNET_RUNBOOK.md) and [deployments/README.md](deployments/README.md). Confirmed policy templates (`api-buyer`, `social-tipper`, `shopper`, and `micro-demo` for the `$20` max mainnet budget) live in `deployments/templates.json`.
 
-`npm run tapeout:mainnet` is a dry run. It reads X Layer, simulates each transaction (`staticCall` and a gas estimate), and prints the fork runner's summary as the first line plus a plan. The plan includes the processor name, the BEM deploy fee, NAND to mint (370 + 383 + 539 = 1,292 for the three default chips), the mint protocol fee, each `TAPEOUT_FEE`, estimated OKB gas, required and actual BEM and OKB balances, chip hashes, and `planHash` (keccak256 of the canonical plan JSON). A dry run does not send. Set `CEILING_DEPLOYER` to the public deployer address, or `CEILING_DEPLOYER_KEY` only in the operator's shell. The key is never printed or written.
+- **Gate-0 fork rehearsal (one command, `$0` spend):** `npm run e2e:fork` spins up a pinned loopback Anvil fork of X Layer (chain 196), funds actors to the exact `$20` micro-budget (`0.10` OKB + `0.15` BEM deployer, `$10` USDT0 owner), tapes out all 3 chips (`pricing`, `claims`, `micro-demo` policy), deploys all 7 hardened contracts via `DeployMainnet.s.sol`, proves and registers P1–P7, seeds a `$7` USDT0 pool, creates and funds a `$2.50` vault, buys `$6` cover for `$0.50`, stages 3 payments (`$5,000` Held, `$2.20` Refused, `$2.00` Paid), confirms a 2-of-2 flag, settles Trigger A returning `$1.00` to the vault, and verifies `npm run status` solvency.
+- **Mainnet dry-run commands (no broadcast):**
 
 ```sh
 CEILING_DEPLOYER=0xYourAddress npm run tapeout:mainnet
-```
-
-A mainnet send needs all three of `--send`, `CEILING_MAINNET_SEND=1`, and `--confirm` set to the dry run's `planHash`. The runner refuses a chain id other than 196, a TapeOut factory other than the pinned address, a non-zero NAND mint price, a deploy fee above 0.15 BEM, or a short BEM or OKB balance. Rehearse on a fork first.
-
-```sh
-CEILING_MAINNET_SEND=1 CEILING_DEPLOYER_KEY=... npm run tapeout:mainnet -- --send --confirm <planHash>
-```
-
-Set `CEILING_TAPEOUT_STATE` to a path outside this repo. The file is mode 0600 and records public addresses, transaction hashes, and circuit ids. It never contains the key. Completed steps are recovered from the factory and the processor, so a resumed run does not send them again. After the sends, the runner checks `circuitInfo` and compares on-chain `eval` with the local simulator on 10,000 inputs per chip (20 at a time). It then writes `deployments/xlayer-mainnet.json` with `processor`, `circuits`, `netlistHashes`, `txs`, `block`, and the JSON numbers `pricingChip`, `claimsChip`, and `policyChip`. That chip-id record is `deployments/chips.ts` and `deployments/chips.schema.json`. Deploy imports `parseTapeoutChips` and `tapeoutToDeployInput` from `deployments/chips.ts`.
-
-`--fork` runs the same planner against a pinned loopback Anvil fork. A fork send uses the existing guard, `CEILING_FORK_SEND=1` and `http://127.0.0.1`, and writes `deployments/xlayer-fork.json` unless `CEILING_DEPLOYMENTS_FILE` is set. Do not pass `--send` on a fork.
-
-```sh
-anvil --fork-url https://rpc.xlayer.tech --fork-block-number 77763195 --chain-id 196 --host 127.0.0.1 --port 18547
-XLAYER_RPC_URL=http://127.0.0.1:18547 CEILING_FORK_SEND=1 \
-  CEILING_DEPLOYER="$FORK_ACCOUNT" CEILING_TAPEOUT_STATE=/tmp/ceiling-mainnet-fork.json \
-  CEILING_DEPLOYMENTS_FILE=/tmp/ceiling-fork-deploy.json \
-  npm run tapeout:mainnet -- --fork
-```
-
-`--policy <params.json> --name "micro-demo"` adds one policy chip to the same run and mints only the NAND that chip still needs. `deployments/templates.json` holds the confirmed policy templates (`api-buyer`, `social-tipper`, `shopper`, and `micro-demo` for the $20 max mainnet budget). Amounts are USDT cents. The processor name stays `CEILING_CPU_NAME` (default `Ceiling`).
-
-Deploy fee and the per-mint protocol fee are BEM (8 decimals on X Layer) pulled by the factory and the transistor contract. `TAPEOUT_FEE` is native OKB. The live fee is about 0.1 BEM to create the processor, 0.01 BEM per mint call, and 0.0013 OKB per chip, plus gas.
-
-## Mainnet runbook
-
-Public checks, the cover quote, and the status JSON are in [docs/MAINNET_RUNBOOK.md](docs/MAINNET_RUNBOOK.md), including the $20 max mainnet budget mode (`--budget micro`). `insure` prints the quote and does not send. A broadcast is a separate step.
-
-```sh
 npm run preflight -- --stage fund --budget micro
 npm run insure -- --budget micro --seed-pool 7 --fund 2.5 --limit 600 --certificate <id>
 npm run status
 ```
-## Contracts, fork rehearsal and DeWEB app
 
-See [the deployment and rehearsal runbook](contracts/README.md) for Foundry tests, the guarded local-fork deployment and demo, and the single-file app build.
+Every mainnet broadcast requires all three guards (`--send`, `CEILING_MAINNET_SEND=1`, and `--confirm <planHash>`).
+
+## Agent SDK, MCP, keepers, x402, DeWEB, and TapeSend
+
+- **Agent SDK, MCP, and Onchain OS skill:** See [agent/README.md](agent/README.md) and [agent/skill/SKILL.md](agent/skill/SKILL.md).
+- **Staged prompt-injection demo:** See [agent/demo/README.md](agent/demo/README.md) (`npm run demo`).
+- **Keepers:** See [api/keeper/README.md](api/keeper/README.md).
+- **x402 cover endpoint:** See [api/x402/README.md](api/x402/README.md) (`npm run x402`).
+- **DeWEB publish & TapeSend notices:** See [docs/DEWEB.md](docs/DEWEB.md) and [docs/TAPESEND.md](docs/TAPESEND.md).
+
+## Submission pack and addresses
+
+- [docs/AUDIT-REPORT.md](docs/AUDIT-REPORT.md) — security review synced to PR #4 freeze `720b462` and accepted v1 disclosures.
+- [docs/SUBMISSION.md](docs/SUBMISSION.md) — generated submission draft (`npm run submission -- <deployment.json>` refuses placeholder records).
+- [docs/VIDEO_SHOTLIST.md](docs/VIDEO_SHOTLIST.md) — three-minute capture script.
+- [docs/X_THREAD.md](docs/X_THREAD.md) — X Growth launch thread draft.
+- [docs/OUTREACH_CERTS.md](docs/OUTREACH_CERTS.md) — external TapeOut certificate outreach notes.
+- [deployments/xlayer-mainnet.example.json](deployments/xlayer-mainnet.example.json) & [deployments/xlayer-fork.example.json](deployments/xlayer-fork.example.json) — deployment record shapes (fixture addresses are never mainnet).

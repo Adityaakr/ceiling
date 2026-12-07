@@ -1,0 +1,27 @@
+{
+  "network": "xlayer-fork",
+  "chainId": 196,
+  "fork": true,
+  "status": "fixture",
+  "note": "Hand-written fixture in the shape of a fork deployment. These addresses were not read from Anvil or from X Layer mainnet. Circuit ids follow the tape-out order in chips/tapeout.ts and were not read from a chain.",
+  "token": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+  "processor": "0x1111111111111111111111111111111111111111",
+  "circuits": {
+    "pricing": 1,
+    "claims": 2,
+    "policyFrom": 3
+  },
+  "factory": "0x2222222222222222222222222222222222222222",
+  "registry": "0x3333333333333333333333333333333333333333",
+  "cover": "0x4444444444444444444444444444444444444444",
+  "pool": "0x5555555555555555555555555555555555555555",
+  "claims": "0x6666666666666666666666666666666666666666",
+  "flags": "0x7777777777777777777777777777777777777777",
+  "vaultCodehash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "access": {
+    "repo": "https://github.com/Adityaakr/ceiling",
+    "deweb": null,
+    "tapeName": null,
+    "demoVideo": null
+  }
+}

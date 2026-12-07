@@ -9,6 +9,7 @@
     "test": "tsx --test chips/*.test.ts prover/*.test.ts app/*.test.ts agent/*.test.ts agent/demo/*.test.ts api/keeper/*.test.ts api/x402/test/cover.test.ts api/tapesend/*.test.ts scripts/*.test.ts",
     "test:browser": "tsx --test app/e2e/fork.test.ts",
     "test:x402-fork": "tsx --test api/x402/test/fork.test.ts",
+    "lint:md": "markdownlint-cli2",
     "ceiling": "tsx prover/cli.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p agent",
     "tapeout": "tsx chips/tapeout.ts",
@@ -27,7 +28,8 @@
     "x402": "tsx api/x402/src/main.ts",
     "deweb": "tsx scripts/deweb-publish.ts",
     "tapesend": "tsx api/tapesend/cli.ts",
-    "tapesend:fork": "tsx api/tapesend/fork-run.ts"
+    "tapesend:fork": "tsx api/tapesend/fork-run.ts",
+    "submission": "tsx scripts/fill-submission.ts"
   },
   "dependencies": {
     "@noble/ciphers": "2.4.0",
@@ -39,6 +41,7 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
+    "markdownlint-cli2": "^0.24.2",
     "playwright-core": "^1.65.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

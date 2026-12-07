@@ -1,0 +1,329 @@
+import { realpathSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
+import { relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { getAddress, isHexString } from "ethers";
+
+const USDT0 = getAddress("0x779Ded0c9e1022225f8E0630b35a9b54bE713736");
+const PLACEHOLDER = /0x(?:\.\.\.|…)/u;
+
+export class PlaceholderError extends Error {
+  readonly paths: string[];
+
+  constructor(paths: string[]) {
+    super(`Refusing to write the submission: a 0x... placeholder remains in ${paths.join(", ")}`);
+    this.name = "PlaceholderError";
+    this.paths = paths;
+  }
+}
+
+export interface Access {
+  repo: string;
+  deweb: string | null;
+  tapeName: string | null;
+  demoVideo: string | null;
+}
+
+export interface Deployment {
+  network: string;
+  chainId: number;
+  fork: boolean;
+  status: "placeholder" | "fixture" | "recorded";
+  note: string;
+  token: string;
+  processor: string;
+  circuits: { pricing: number; claims: number; policyFrom: number };
+  factory: string;
+  registry: string;
+  cover: string;
+  pool: string;
+  claims: string;
+  flags: string;
+  vaultCodehash: string;
+  access: Access;
+}
+
+export function placeholderPaths(value: unknown, path = ""): string[] {
+  const hits: string[] = [];
+  const visit = (current: unknown, here: string) => {
+    if (typeof current === "string") {
+      if (PLACEHOLDER.test(current)) hits.push(here || "(root)");
+      return;
+    }
+    if (Array.isArray(current)) {
+      current.forEach((item, index) => visit(item, `${here}[${index}]`));
+      return;
+    }
+    if (current && typeof current === "object") {
+      for (const [key, item] of Object.entries(current)) visit(item, here ? `${here}.${key}` : key);
+    }
+  };
+  visit(value, path);
+  return hits;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function needRecord(value: unknown, path: string): Record<string, unknown> {
+  if (!isRecord(value)) throw new Error(`Expected an object at ${path}`);
+  return value;
+}
+
+function needString(record: Record<string, unknown>, key: string, path: string): string {
+  const value = record[key];
+  if (typeof value !== "string" || value.length === 0) throw new Error(`Expected a string at ${path}`);
+  return value;
+}
+
+function optionalString(value: unknown, path: string): string | null {
+  if (value === null) return null;
+  if (typeof value !== "string" || value.length === 0) throw new Error(`Expected a string or null at ${path}`);
+  return value;
+}
+
+function circuitId(value: unknown, path: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`Expected a circuit id at ${path}`);
+  }
+  return value;
+}
+
+function address(value: string, path: string): string {
+  if (!isHexString(value, 20)) throw new Error(`Expected a 20-byte address at ${path}`);
+  const checksum = getAddress(value);
+  if (/^0x0{40}$/i.test(checksum)) throw new Error(`Zero address at ${path}`);
+  return checksum;
+}
+
+function codehash(value: string, path: string): string {
+  if (!isHexString(value, 32) || /^0x0{64}$/i.test(value)) throw new Error(`Expected a code hash at ${path}`);
+  return value.toLowerCase();
+}
+
+export function loadDeployment(value: unknown): Deployment {
+  const hits = placeholderPaths(value);
+  if (hits.length > 0) throw new PlaceholderError(hits);
+  const root = needRecord(value, "(root)");
+  if (root.status === "placeholder") throw new PlaceholderError(["status"]);
+  if (root.status !== "fixture" && root.status !== "recorded") throw new Error("Expected status fixture or recorded");
+  if (root.chainId !== 196) throw new Error("Expected X Layer chain ID 196");
+  if (typeof root.fork !== "boolean") throw new Error("Expected fork to be a boolean");
+  if (typeof root.network !== "string" || root.network.length === 0) throw new Error("Expected a network name");
+  const circuits = needRecord(root.circuits, "circuits");
+  const access = needRecord(root.access, "access");
+  const token = address(needString(root, "token", "token"), "token");
+  if (token !== USDT0) throw new Error("Expected X Layer USDT0 as token");
+  const repo = needString(access, "repo", "access.repo");
+  if (!repo.startsWith("https://")) throw new Error("Expected an https repo URL");
+  return {
+    network: root.network,
+    chainId: 196,
+    fork: root.fork,
+    status: root.status,
+    note: needString(root, "note", "note"),
+    token,
+    processor: address(needString(root, "processor", "processor"), "processor"),
+    circuits: {
+      pricing: circuitId(circuits.pricing, "circuits.pricing"),
+      claims: circuitId(circuits.claims, "circuits.claims"),
+      policyFrom: circuitId(circuits.policyFrom, "circuits.policyFrom"),
+    },
+    factory: address(needString(root, "factory", "factory"), "factory"),
+    registry: address(needString(root, "registry", "registry"), "registry"),
+    cover: address(needString(root, "cover", "cover"), "cover"),
+    pool: address(needString(root, "pool", "pool"), "pool"),
+    claims: address(needString(root, "claims", "claims"), "claims"),
+    flags: address(needString(root, "flags", "flags"), "flags"),
+    vaultCodehash: codehash(needString(root, "vaultCodehash", "vaultCodehash"), "vaultCodehash"),
+    access: {
+      repo,
+      deweb: optionalString(access.deweb, "access.deweb"),
+      tapeName: optionalString(access.tapeName, "access.tapeName"),
+      demoVideo: optionalString(access.demoVideo, "access.demoVideo"),
+    },
+  };
+}
+
+function cell(value: string): string {
+  return value.replaceAll("|", "\\|").replaceAll("\n", " ").replaceAll(/\s+/g, " ").trim();
+}
+
+function row(...cells: string[]): string {
+  return `| ${cells.map(cell).join(" | ")} |`;
+}
+
+function origin(deployment: Deployment): string {
+  if (deployment.status === "recorded" && !deployment.fork) return "Recorded mainnet values from this file.";
+  if (deployment.fork) return "Fixture or fork values from this file. Not an X Layer mainnet deployment.";
+  return "Values from this file. This file is not marked as a fork and is not marked recorded.";
+}
+
+function missing(value: string | null, absent: string): string {
+  return value ?? absent;
+}
+
+export function renderSubmission(deployment: Deployment, sourceLabel: string): string {
+  const { circuits, access } = deployment;
+  const isRecordedMainnet = deployment.status === "recorded" && !deployment.fork;
+  const where = origin(deployment);
+  const deweb = missing(access.deweb, "not published yet (single-file source builds from app/index.html for TapeKit DeWEB SHA-256 verification).");
+  const tape = missing(access.tapeName, "not bound yet");
+  const video = missing(access.demoVideo, "Not uploaded yet (3-minute EN+ZH shot list in docs/VIDEO_SHOTLIST.md).");
+  const deployQualifier = isRecordedMainnet
+    ? "Recorded X Layer mainnet deployment from this file."
+    : "This draft uses fork/fixture addresses; regenerate from deployments/xlayer-mainnet.json after mainnet deploy.";
+  const lines = [
+    "# Ceiling submission draft",
+    "",
+    `Generated by \`scripts/fill-submission.ts\` from \`${sourceLabel}\`.`,
+    "",
+    where,
+    "",
+    `Network \`${deployment.network}\`. Chain ID ${deployment.chainId}. Fork: ${deployment.fork ? "yes" : "no"}. Status: \`${deployment.status}\`.`,
+    "",
+    deployment.note,
+    "",
+    "Ceiling sells discretionary cover, not a regulated insurance contract. Use insurance only to name the category other carriers are leaving.",
+    "",
+    "## Form answers",
+    "",
+    "| Field | Answer |",
+    "| --- | --- |",
+    row("Project", "Ceiling: cover for AI agents, priced by proof"),
+    row(
+      "Product",
+      "Ceiling reads an AI agent's spending rules from a 471-NAND TapeOut policy chip on X Layer, proves a worst-case daily ceiling across all 2^54 inputs (P1-P7, including P7: pay <= holdAbove), and sells discretionary USDT0 cover for up to 7 days of that ceiling. Every money path calls eval() on-chain: CeilingVault checks the policy chip on pay, CoverDesk quotes through the shared pricing chip (with maxPremium slippage protection), and ClaimsDesk computes payouts through the shared claims chip from a fully reserved pool (locked <= totalAssets). Trigger A (payee flagged after payment by 2-of-N listed flaggers, H-01 hardened in PR #4 commit 720b462) settles live; Trigger B (not intended, 72-hour refund window + 2-of-3 review) is fork-demonstrated by time-warped Foundry tests and cannot finish on mainnet before the 7 December 2026 deadline.",
+    ),
+    row(
+      "Target users and how to reach them",
+      "Owners of autonomous agents that spend USDT0 (API buyers, shoppers, social tippers, trading keepers), agent platforms/wallets (OKX AI listings, Onchain OS skills, x402 directories), and stablecoin liquidity providers. Launch GTM starts with live TapeOut Accelerate agent teams: docs/OUTREACH_CERTS.md documents read-only X Layer mainnet inspections at block 77,854,323 of Latch, Bastion Warden, TapeFlow, ChipShop (OrderGuard), and TapeTip (Cerebr), with ready-to-send offers of a free P1-P7 verification certificate and free 1-week launch cover to onboard at least 3 external agents right after mainnet deploy.",
+    ),
+    row(
+      "Revenue model",
+      "CoverDesk routes 15% of every USDT0 premium to the treasury and 85% to the LP cover pool (contracts/src/CoverDesk.sol). Pricing chip formula: max($0.50, (L >> 7) + (A + B) * (L >> 8)) per 7-day term. Planned post-launch lines in docs/PLAN.md add a flat $1 agent setup fee and $5 external-chip certificates over x402.",
+    ),
+    row(
+      "Why users pay and keep using",
+      "Traditional insurers (Great American, Chubb, W. R. Berkley; Jan 2026 ISO AI exclusion) are writing AI out of policies because models are black boxes. Ceiling prices discretionary cover from a provable chip bound: 7 days of cover costs roughly 5% to 11% of one day's ceiling (minimum $0.50 on micro-cap policies such as $6 cover), tighter policy chips earn cheaper quotes, cover renews weekly, and any counterparty can re-verify P1-P7 in their own browser via window.ceilingRecheck.",
+    ),
+    row(
+      "Processor and circuit IDs",
+      `Processor ${deployment.processor}; pricing chip #${circuits.pricing}; claims chip #${circuits.claims}; policy chips #${circuits.policyFrom} onward. ${where}`,
+    ),
+    row(
+      "Access link",
+      `Repo: [GitHub repository](${access.repo}). DeWEB: ${deweb} Tape name: ${tape}.`,
+    ),
+    row(
+      "TapeOut features used",
+      "Own TapeOut processor and NAND-only combinational circuits (chips/netlist.ts, chips/index.ts); on-chain eval() in CeilingVault.pay, CoverDesk.quote/buy, and ClaimsDesk.settle; TAP-02 netlist verification with P1-P7 SAT proofs (prover/proof.ts and in-browser window.ceilingRecheck); single-file DeWEB app built for byte-for-byte TapeKit SHA-256 verification; optional bytes32 sealedRef hook in PR #4 (event-only in v1; full TAP-12 hub records, REF cell library, and TapeCode site remain planned per docs/PLAN.md).",
+    ),
+    row(
+      "Built during the event",
+      `Yes. Built from scratch for X Layer TapeOut Accelerate (deadline 7 December 2026, 23:59 UTC): chips compiler, P1-P7 SAT prover, 7 hardened Solidity contracts (PR #4 freeze 720b462), flagship landing + in-browser proof app, staged attack demo, audit sync, and external mainnet chip inspection pack. ${deployQualifier} Trigger B cannot complete on mainnet before the deadline because of its 72-hour refund window.`,
+    ),
+    row("Demo video", video),
+    "",
+    "## Judging map",
+    "",
+    "| Criterion | What Ceiling shows | Evidence a judge can open |",
+    "| --- | --- | --- |",
+    row(
+      "User value and commercial potential",
+      "Answers a public insurance gap (Lobstar Wilde, Grok, carrier AI exclusions) with provable discretionary cover, 15% treasury fee share, $20-budget micro-cap mainnet economics ($7 pool, $6 cover, $0.50 premium), and verified GTM outreach to 5 live X Layer TapeOut teams.",
+      "docs/PLAN.md. docs/OUTREACH_CERTS.md. contracts/src/CoverDesk.sol. docs/AUDIT-REPORT.md.",
+    ),
+    row(
+      "Innovation",
+      "Formal SAT verification of P1-P7 over all 2^54 inputs of a 471-NAND spending-policy chip—re-checkable locally in the browser (window.ceilingRecheck), from CLI, or via permissionless on-chain CertificateRegistry.challenge (slashing the bond on any counterexample, including P7 pay > holdAbove in PR #4 720b462).",
+      "prover/proof.ts. prover/cli.ts. contracts/src/CertificateRegistry.sol. docs/AUDIT-REPORT.md (synced to 720b462).",
+    ),
+    row(
+      "Ecosystem integration",
+      "TapeOut eval() on every payment, quote, and claim; X Layer USDT0 (0x779Ded0c9e1022225f8E0630b35a9b54bE713736); DeWEB SHA-256 single-file app; live read-only inspection of external X Layer TapeOut processors (Latch, Bastion Warden, TapeFlow, ChipShop/OrderGuard, TapeTip/Cerebr) at block 77,854,323.",
+      `${where} Processor ${deployment.processor}. Pricing chip #${circuits.pricing}. Claims chip #${circuits.claims}. Policy chips from #${circuits.policyFrom}. docs/OUTREACH_CERTS.md.`,
+    ),
+    row(
+      "Product readiness and UX",
+      "Flagship landing page, in-browser P1-P7 SAT re-check (window.ceilingRecheck), one-sitting vault/cover/pool/claim flow, and full security disclosure of fixed findings (PR #4 720b462) and accepted v1 limitations.",
+      "app/index.html. app/build.mjs. docs/AUDIT-REPORT.md. scripts/fill-submission.ts (fail-closed placeholder guard).",
+    ),
+    row(
+      "Demo video",
+      "3-minute EN+ZH walkthrough: landing page problem/market, live window.ceilingRecheck P1-P7 browser proof, $7 pool / $6 cover / $0.50 premium micro-cap cover, 3-payment staged attack ($5,000 Held, $2.20 Refused, $2.00 Paid -> 2-of-2 flag -> $1.00 settled on OKLink), pool solvency (locked <= totalAssets), DeWEB SHA-256, and external TapeOut chip certs.",
+      `docs/VIDEO_SHOTLIST.md. ${video}`,
+    ),
+    "",
+    "## Values read from the deployments file",
+    "",
+    "| Key | Value |",
+    "| --- | --- |",
+    row("Processor", deployment.processor),
+    row("Pricing chip", String(circuits.pricing)),
+    row("Claims chip", String(circuits.claims)),
+    row("First policy chip", String(circuits.policyFrom)),
+    row("USDT0", `${deployment.token} (X Layer USDT0, not a Ceiling deployment)`),
+    row("Vault factory", deployment.factory),
+    row("Certificate registry", deployment.registry),
+    row("Cover desk", deployment.cover),
+    row("Pool", deployment.pool),
+    row("Claims desk", deployment.claims),
+    row("Flag registry", deployment.flags),
+    row("Vault code hash", deployment.vaultCodehash),
+    "",
+    "## What this draft does not claim",
+    "",
+    "- The $5,000 staged attack attempt is **Held** (Outcome.Held = 2, 0 USDT0 moved), never Refused. The separate $2.20 attempt is **Refused** (Outcome.Refused = 0), and the $2.00 attempt is **Paid** (Outcome.Paid = 1), settling $1.00 back to the vault after the $1 deductible.",
+    "- Trigger B (not intended, 72-hour refund window + 2-of-3 reviewer sign-off) is fork-demonstrated by time-warped Foundry unit tests in PR #4 (`720b462`) and is not a finished mainnet payout before the 7 December 2026 deadline. Trigger A is the live end-to-end settlement path.",
+    "- Accepted v1 limitations stay disclosed in `docs/AUDIT-REPORT.md`: M-02 (cover front-running locks free capital), M-03 (LP pricing ignores unearned premium and pending claims; mitigated at launch by sole team LP), L-01/L-02 (per-policy settle-time claim cap), L-04 (daily breaker baseline), L-08 (trigger lock-in), fixed 2-of-N flagger threshold, event-only `sealedRef`, owner key excluded from cover, and unsealed TapeOut factory (`isSealed() == false` at block 77,854,323). H-01, M-01, M-04, M-05, M-06, L-03, L-05, L-06, L-07 (`maxPremium`), and L-09/P7 are fixed in PR #4 (`720b462`).",
+    "- External TapeOut teams documented in `docs/OUTREACH_CERTS.md` are verified live on-chain circuit inspections with launch cover offers—do not claim they have already bought mainnet policies until those policies exist on-chain.",
+    isRecordedMainnet
+      ? "- Addresses above were read from a recorded mainnet deployments file; verify each transaction hash on OKLink before submitting."
+      : "- Do not paste fixture addresses into the submission form as live mainnet addresses. Regenerate `docs/SUBMISSION.md` from `deployments/xlayer-mainnet.json` (`status: \"recorded\"`, `fork: false`) after mainnet deploy.",
+    "",
+  ];
+  const markdown = `${lines.join("\n")}`;
+  const left = placeholderPaths(markdown);
+  if (left.length > 0) throw new PlaceholderError(["rendered submission"]);
+  return markdown;
+}
+
+export function displayPath(file: string): string {
+  const rel = relative(process.cwd(), resolve(file));
+  return (rel.startsWith("..") ? resolve(file) : rel).split("\\").join("/");
+}
+
+export async function submissionFromFile(file: string): Promise<string> {
+  const parsed: unknown = JSON.parse(await readFile(file, "utf8"));
+  return renderSubmission(loadDeployment(parsed), displayPath(file));
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  let outPath = "docs/SUBMISSION.md";
+  const positionals: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === "--out") {
+      outPath = args[index + 1] ?? "";
+      if (!outPath) throw new Error("Missing path after --out");
+      index += 1;
+      continue;
+    }
+    positionals.push(args[index] ?? "");
+  }
+  if (positionals.length !== 1 || !positionals[0]) {
+    throw new Error("Usage: tsx scripts/fill-submission.ts <deployments.json> [--out docs/SUBMISSION.md]");
+  }
+  await writeFile(outPath, await submissionFromFile(positionals[0]));
+}
+
+const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
+const self = realpathSync(fileURLToPath(import.meta.url));
+if (entry === self) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}
