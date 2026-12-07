@@ -74,7 +74,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "=== Ceiling Fork E2E ($20 micro-budget flow) ==="
+echo '=== Ceiling Fork E2E ($20 micro-budget flow) ==='
 echo "Fork source (read-only): ${FORK_URL} @ block ${FORK_BLOCK}"
 echo "Local fork RPC:          ${RPC} (chainId 196)"
 echo "Eval cases per chip:     ${EVAL_CASES}"
@@ -178,7 +178,7 @@ PY
 #    Deployer: 0.10 OKB + 0.15 BEM
 #    Owner:    0.05 OKB + $10.00 USDT0 ($7 pool seed + $2.50 vault + $0.50 premium)
 #    Other actors: 0.05 OKB for gas
-echo "--- Step 1: Fund actors on fork ($20 micro-budget) ---"
+echo '--- Step 1: Fund actors on fork ($20 micro-budget) ---'
 node --input-type=module -e '
 import { AbiCoder, Contract, JsonRpcProvider, getAddress, keccak256, toBeHex, zeroPadValue } from "ethers";
 const [rpc, bem, usdt0, deployer, owner, ...others] = process.argv.slice(1);
@@ -312,7 +312,7 @@ CERT_ID=$(printf '%s' "$REG_OUT" | python3 -c 'import json,sys; text=sys.stdin.r
 echo "Registered certId: $CERT_ID"
 
 # 8. Seed $7 pool + create vault + fund $2.50 + buy $6 cover for $0.50 via npm run insure
-echo "--- Step 6: Seed $7 pool, create vault + fund $2.50, buy $6 cover for $0.50 ---"
+echo '--- Step 6: Seed $7 pool, create vault + fund $2.50, buy $6 cover for $0.50 ---'
 INSURE_DRY=$( cd "$root" && npm run insure -- \
   --budget micro \
   --deployments "$OUT_DEPLOY" \
@@ -349,7 +349,7 @@ echo "Checking preflight --stage pool --budget micro..."
 ( cd "$root" && npm run preflight -- --stage pool --budget micro --deployments "$OUT_DEPLOY" --roles "$ROLES_JSON" --rpc "$RPC" )
 
 # 9. Stage 3 payments ($5,000 Held, $2.20 Refused, $2.00 Paid) -> 2-of-2 flag -> Trigger A settle returning $1.00
-echo "--- Step 7: Stage 3 payments -> 2-of-2 flag -> Trigger A settle ($1.00 returned) ---"
+echo '--- Step 7: Stage 3 payments -> 2-of-2 flag -> Trigger A settle ($1.00 returned) ---'
 node --input-type=module -e '
 import assert from "node:assert/strict";
 import { Contract, JsonRpcProvider, JsonRpcSigner, encodeBytes32String, keccak256, toUtf8Bytes } from "ethers";
