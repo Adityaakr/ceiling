@@ -1099,8 +1099,11 @@ h3 {
   padding: 18px 22px;
   border-right: 1px solid var(--border);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   align-content: start;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .interop-step:last-child { border-right: 0; }
@@ -1109,7 +1112,14 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+}
+
+.interop-step-head button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .interop-step-num {
@@ -1120,7 +1130,7 @@ h3 {
 }
 
 .interop-step strong { font-size: 0.92rem; font-weight: 680; color: var(--ink); }
-.interop-step p { margin: 0; font-size: 0.81rem; color: var(--ink-body); line-height: 1.45; }
+.interop-step p { margin: 0; font-size: 0.81rem; color: var(--ink-body); line-height: 1.45; overflow-wrap: anywhere; }
 
 .interop-mcp-inline {
   margin-top: 4px;
@@ -1132,9 +1142,14 @@ h3 {
   border-radius: 6px;
   background: var(--surface);
   border: 1px solid var(--border);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .interop-mcp-inline code {
+  flex: 1 1 0;
+  min-width: 0;
   font-family: var(--mono);
   font-size: 0.72rem;
   color: var(--ink);
