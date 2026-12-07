@@ -85,6 +85,9 @@ async function main(): Promise<void> {
     endpoints: {
       health: "/health",
       openapi: "/openapi.json",
+      llmsTxt: "/llms.txt",
+      agentCard: "/.well-known/agent-card.json",
+      mcpManifest: "/.well-known/mcp.json",
       mcp: "/mcp",
       rest: "/v1/*",
     },

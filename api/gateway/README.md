@@ -45,6 +45,9 @@ curl -s -X POST http://127.0.0.1:8788/v1/demo/attack
 | --- | --- | --- | --- |
 | `GET` | `/health` | Public | Status, operating mode (`sandbox` \| `chain`), chainId, and vault address. |
 | `GET` | `/openapi.json` | Public | OpenAPI 3.1.0 schema with `operationId`s tailored for ChatGPT Dots & OpenAI Actions. |
+| `GET` | `/llms.txt` | Public | AI-native `llms.txt` discovery index with live gateway mode, MCP/OpenAPI routes, and X Layer mainnet addresses. |
+| `GET` | `/.well-known/agent-card.json` | Public | A2A Agent Card advertising capabilities, skills, auth schemes, and mainnet verification proof coordinates. |
+| `GET` | `/.well-known/mcp.json` | Public | Streamable HTTP MCP discovery manifest with protocol versions and full JSON schemas for all 6 tools. |
 | `GET` | `/v1/status` | Bearer* | Vault balance, today's spend vs `capDay`/`capDayNew`, active cover, pool solvency, and pending holds. |
 | `GET` | `/v1/payments` | Bearer* | Recent payment history (`Paid`, `Held`, `Refused`, `Flagged`, `Settled`). Optional `?limit=N`. |
 | `GET` | `/v1/certificate` | Bearer* | Policy limits, NAND gate count, netlist hash, and P1–P7 proof verification summary. |

@@ -1,0 +1,176 @@
+# Ceiling — Complete Technical Dossier (`llms-full.txt`)
+
+> Discretionary cover and hardware-bounded USDT0 spending vaults for autonomous AI agents on X Layer (chain 196). Every payment is evaluated on-chain by a TapeOut combinational NAND policy chip (525 NAND gates on mainnet) whose worst-case daily spend is formally proven across all 2^54 inputs (P1-P7) in Z3 SMT. Discretionary cover, not a regulated insurance contract.
+
+---
+
+## 1. Architecture & Units
+
+- **Core thesis:** Insurers cannot underwrite black-box LLMs, so Ceiling moves spending enforcement out of prompts and into an immutable combinational NAND netlist on X Layer TapeOut. Every money path calls TapeOut `eval(circuitId, inputs)` on-chain:
+  1. `CeilingVault.pay` evaluates the agent's Policy chip (`#3`, 54->2) -> returns `Paid` (1), `Held` (2), or `Refused` (0).
+  2. `CoverDesk.quote` / `buy` evaluates the shared Pricing chip (`#1`, 22->16) -> returns 7-day premium in cents (15% treasury, 85% `CoverPool`).
+  3. `ClaimsDesk.settle` evaluates the shared Claims chip (`#2`, 44->16) -> computes payout in cents from `CoverPool` (`locked <= totalAssets`).
+- **Units:** Chip amounts are integer USDT cents (`1` cent = `10,000` USDT0 base units at 6 decimals; `Stablecoin.CENT` in `contracts/src/TapeOut.sol`). Vault inputs saturate at `65,535` cents (`0xffff`) before packing so overflow inputs can never wrap around to `$0`.
+
+---
+
+## 2. Chip Specifications (Zero-State Combinational NAND)
+
+All chips use TapeOut `eval(uint256 id, bytes inputs) returns (bytes)`, LSB-first bit packing, unused high bits zeroed, `nState = 0`.
+
+### 2.1 Policy Chip (`54` inputs -> `2` outputs, `525` NAND on mainnet ultra-micro `#3`)
+- Pins `0-15`: Payment amount in cents, saturated at `65,535`
+- Pins `16-31`: Autonomous spend this UTC day, saturated at `65,535`
+- Pins `32-47`: Autonomous spend to unapproved payees this UTC day, saturated at `65,535`
+- Pin `48`: `approved` (1 = payee on vault allowlist, 0 = unapproved new payee)
+- Pins `49-53`: UTC hour (`0..23`; `24..31` always refuse)
+- Output bit 0 = `pay`, bit 1 = `hold`, `00` = `refuse`.
+- Constants (0..65,534 cents, hours 0..24): `capTx`, `capTxNew`, `capDay`, `capDayNew`, `holdAbove`, `hourStart`, `hourEnd`.
+- Live mainnet Policy `#3` (`ultra-micro` template): `capTx=200`, `capTxNew=125`, `capDay=200`, `capDayNew=125`, `holdAbove=175`, `hourStart=0`, `hourEnd=24`, `riskFlags={A:true, B:false}`.
+
+### 2.2 Pricing Chip (`22` inputs -> `16` outputs, `370` NAND, `#1`)
+- Pins `0-19`: 7-day cover limit `L` in cents (`1 <= L <= 7 * capDay`)
+- Pin `20`: Risk flag `A` (`4 * capDayNew > capDay`)
+- Pin `21`: Risk flag `B` (`holdAbove >= capTx`)
+- Output: weekly premium in cents = `max(50, (L >> 7) + (A + B) * (L >> 8))`.
+
+### 2.3 Claims Chip (`44` inputs -> `16` outputs, `383` NAND, `#2`)
+- Pins `0-15`: Loss in cents
+- Pin `16`: Trigger (`0` = Trigger A scam flag, `1` = Trigger B not intended)
+- Pins `17-36`: Cover remaining in cents
+- Pin `37`: Paid by chip (`Outcome.Paid`)
+- Pin `38`: Inside policy term
+- Pin `39`: Flagged within 7 days (on-chain `ClaimsDesk` enforces `flagged > record.timestamp && flagged <= record.timestamp + 7 days`, H-01)
+- Pin `40`: Payee unapproved (`!record.approved`)
+- Pin `41`: Filed within 24 hours
+- Pin `42`: 72-hour refund window passed without full refund
+- Pin `43`: 2-of-3 reviewer signed off
+- Output: `0` when ineligible; otherwise `min(coverRemaining, max(0, eligibleLoss - 100))` where `eligibleLoss = loss` (Trigger A) or `floor(loss / 2)` (Trigger B), minus a `$1.00` (100-cent) deductible.
+
+---
+
+## 3. Formal Verification Properties (P1-P7)
+
+Verified across all `2^54` inputs by Z3 SMT (`prover/proof.ts`, `z3 5.5.0`) and locally in-browser via CDCL SAT (`app/src/sat.ts`, `window.ceilingRecheck`). Any counterexample input can be submitted permissionlessly to `CertificateRegistry.challenge(certId, inputs)` to revoke the certificate and slash the prover bond.
+
+- **P1 (Per-tx cap):** `pay => amount <= capTx`
+- **P2 (Daily total cap):** `pay => spent + amount <= capDay` (17-bit sum, no wrap)
+- **P3 (Daily new-payee cap):** `pay && !approved => spentNew + amount <= capDayNew` (17-bit sum)
+- **P4 (Per-tx new-payee cap):** `pay && !approved => amount <= capTxNew`
+- **P5 (Active UTC window):** `pay => hourStart <= hour < hourEnd` (hours 24-31 always refuse)
+- **P6 (Mutual exclusion):** `!(pay && hold)`
+- **P7 (Hold threshold dominance):** `pay => amount <= holdAbove` (added in PR #4 `547f3be`/`720b462`)
+
+---
+
+## 4. Smart Contracts (7 Hardened Contracts on X Layer Mainnet)
+
+All contracts are frozen at PR #4 commit `720b462` and deployed on X Layer mainnet (chain `196`, deploy block `77896421`):
+
+| Contract | Mainnet Address | Key Functions & Roles |
+| --- | --- | --- |
+| `CoverPool` | `0xf4a82F379F3d1c84ce38f3dC6ED22fFa3C5f9746` | Full-reserve USDT0 LP vault (`locked <= totalAssets`). `deposit`, `withdraw`, `lock`, `unlock`, `payClaim`, `pausePayouts` (7-day expiring pause-only guardian `0xa02F5106620A27a1a5177611b921B7FAD3a2eb5D`), daily payout breaker (`1/7` baseline). |
+| `VaultFactory` | `0x60F33d540880BBb48d26de1bd845b62a4545CDeb` | Clones minimal EIP-1167 proxies of `CeilingVault` impl `0x510F63c0E7Fc04B77332E786b305900C53C8f59C`. Exposes `create`, `isVault`, `vaultCodehash()` = `0x8260d123948aa89dff28e7229e891e796d18234d98b588619eec6bf97a12509c`. |
+| `CertificateRegistry` | `0xAC049dc7254fFE02036cB9C5c366307B5877022E` | Prover-signed (`0x3ED7fA8f77AFe042A2431701e05f76f3254aBc9f`) P1-P7 certificate registry. `register(cert, sig)`, `isValid(certId)`, `get(certId)`, `challenge(certId, inputs)` (slashing bond on P1-P7 violation), `withdrawReward`. |
+| `CoverDesk` | `0x2F242d250329b7c98bE55bF1d8d40603cE44B7a1` | Prices & sells 7-day policies via Pricing chip `#1`. `quote(certId, limit)`, hardened 4-arg `buy(vault, certId, limit, maxPremium)` (selector `0xe83fd198`, 15% treasury `0x7894582ff45778Ed3AA2d8268E2a0dA39a6D6be0` / 85% pool), `expire(policyId)`, timelocked pricing chip admin `0x1DfcDfBC9Cdf17e26d3908A3851994f552cA568F`. |
+| `FlagRegistry` | `0x72b427D285a40068B9469a4D5f26e07B8140950f` | 2-of-N scam flag desk (`CONFIRMATIONS = 2`, 48h timelocked flagger updates + 7d grace). `flag(who, source, evidence)`, `flaggedAt(who)`. Live flaggers: `0x3ED7fA8f77AFe042A2431701e05f76f3254aBc9f`, `0x8f9895deAD28748021374B7D204F89F9C8eeBb7C`; flagOwner `0xbFa177632246c5597209D4FF228b76233c8633Db`. |
+| `ClaimsDesk` | `0xBC1f52194c0A98c1b240c078B360d851fE547678` | Evaluates Claims chip `#2` for Trigger A (`0`) & Trigger B (`1`). `file(policyId, payId, trigger[, sealedRef])`, `review(claimId, ok)` (2-of-3 reviewers `reviewerA`/`B`/`C`), permissionless `settle(claimId)`. Enforces `MAX_CLAIMS_PER_TERM = 7`, `CLAIM_WINDOW = 7 days`, `REFUND_WINDOW = 72h`, `REVIEW_WINDOW = 72h`. |
+| `CeilingVault` (live instance) | `0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817` | Holds agent's USDT0 (`0x779Ded0c9e1022225f8E0630b35a9b54bE713736`). Agent calls `pay(payee, amount, memo)` -> evaluates Policy chip `#3`. Owner-only: `release`, `cancel`, `withdraw`, `setAgent`, `setAllowed`. |
+
+---
+
+## 5. Live Mainnet Deployment & Verified Transaction Receipts
+
+- **TapeOut Processor `#499`:** `0x63954A885f8743098F84Ab85eda40592d7545239`
+  - `createCPU`: `0xcbba72e960334d8a78009646f04330ee844390f6a99875157a1a28ef79472551`
+  - `pricing` (#1): `0xed699a58cc35edabac099b8e837e4642cdc8e11f334581b7c9c3b337fd083a61` (keccak `0x13e8ba13aa83f14b36282755a28b23cc4aaff4dea8ab1c2e7572cc38e45e0a42`)
+  - `claims` (#2): `0x235f9a5efc22dadf3543bbb1c150ad296b0b1e93779143dc4c220903c1e42e58` (keccak `0xbae9f9d173ebff0a327cad171de411bcc36992cf40634be4e860f0eb5331d9fd`)
+  - `policy` (#3): `0xf3493aaefd111dd5d68b67ada74b0c3a3669cf934c0331147cd5e4969c2bc421` (keccak `0xa2c0be48fd393f5441b8bbb2400bfcc2328ef92464dd8761a3041d5f9153d473`)
+- **P1-P7 Certificate Registration:**
+  - `certId`: `0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd`
+  - `registerTx`: `0x766ff93496c256976a67308ba5ca85f32545fe11c72608113fe519283df1dd1d`
+- **Pool Seed, Vault Creation & Policy `#1` (`$1.50` cover, `$0.50` premium):**
+  - `deposit` (`$1.50` pool seed): `0xcd544276391a411645a4a5be03c67725223fc64486cb801a5c4d69e52b7a15a9`
+  - `createVault`: `0x3938f4b514590f2358e7b0c0000af343009a7f72dc9d12550c492a271797d6cc`
+  - `fundVault` (`$1.25`): `0xcd54751ae994f19c90d8eaf6069949fb8676d74f7e414b008efa5a45b767ee5a`
+  - `buy` (`policyId = 1`): `0x470f8d80d957fc54697638dc7a3a96ef7b6b355ae9ea326804fcf995932a5f8d`
+- **Live Staged Attack & Trigger A Claim Settlement:**
+  - Pay #1 `$5,000` -> **Held** (`$0` moved): `0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f` (block `77896591`)
+  - Pay #2 `$1.50` -> **Refused** (`$0` moved): `0xd539f53f95c002e50b9997b4845847b4e1a8b4dfbf8457fb8a6745d0606a9039` (block `77896602`)
+  - Pay #3 `$1.25` -> **Paid** (capped at `capDayNew`): `0xbd06ba66b4d3bc6c14c9ae3dec51aba155c572df6151d1ee07be2a8c08559c6d` (block `77896609`)
+  - 2-of-2 Scam Flag: `0xc425527b0a25d33482ec1c33176bdd467d17569430e71a711cb5fabeb3705da6` + `0x448c09b072f8c87627f5f54777d84fd424344e3c4ee40428f46caa0a7dfef826`
+  - Trigger A Claim #1 File: `0xf0d71f3bf536c7ff84c075a53d5251a70f3ec59203e8b0429b324d8ae5cccd45` (block `77896630`)
+  - Trigger A Claim #1 Settle (`+$0.25` returned to vault): `0x5c4fd45b335b22d5fcb61a3c0687e97cd2077bfab3e2923b72b8cdee48b9d0f8` (block `77896639`)
+  - Pool State After Settlement: `totalAssets = $1.675`, `locked = $1.25`, `freeAssets = $0.425`, `claimsPaid = $0.25`, `premiumsEarned = $0.425` (`locked <= totalAssets` solvent).
+- **TapeOut DeWEB Publication (`3.2.499.tape`):**
+  - Container: `0x5602D22720F0404C6b41861c34246d1cEBf1f7eC`
+  - Verified SHA-256: `0x697ae37ef1d33e1c0d97b1921567ab178d3b55d5fe71b815cc15959eabdfc798` (`224,533` bytes)
+  - URLs: `https://3-2-499.tapekit.org/` (self-verifying), `https://3-2-499-open.tapekit.org/index.html` (server-verified with `x-tape-sha256` and `x-tape-verified: 1`)
+
+---
+
+## 6. Agent HTTP Gateway (Streamable HTTP MCP + OpenAPI 3.1)
+
+Hosted live on Railway in `chain` mode (bound to X Layer mainnet vault `0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817`):
+- Base URL: `https://gateway-production-26d85310.up.railway.app`
+- **Public discovery endpoints (no auth, CORS `*`):**
+  - `GET /health` -> `{ ok, service, version, mode, chainId, vault, mcpEndpoint, openapiEndpoint, authRequired }`
+  - `GET /openapi.json` -> OpenAPI 3.1.0 specification
+  - `GET /llms.txt` -> Concise text/plain discovery index
+  - `GET /.well-known/agent-card.json` -> A2A Agent Card with skills & mainnet proof coordinates
+  - `GET /.well-known/mcp.json` -> Streamable HTTP MCP discovery manifest + tool schemas
+- **Protected endpoints (`Authorization: Bearer <CEILING_GATEWAY_TOKEN>`):**
+  - `POST /mcp` -> Streamable HTTP MCP JSON-RPC 2.0 (`initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`)
+  - `GET /v1/status` -> Vault balance, spent today vs caps, active cover, pool solvency, pending holds
+  - `GET /v1/certificate[?certId=0x...]` -> Policy limits, gate count, netlist hash, P1-P7 summary
+  - `GET /v1/payments[?limit=N]` -> Payment history (`Paid`, `Held`, `Refused`, `Released`, `Flagged`, `Settled`)
+  - `POST /v1/simulate-pay` -> Dry-run `{ payee, amountCents, memo? }` -> `{ outcome, reason, packedInputsHex, dryRunHash }`
+  - `POST /v1/pay` -> Chip-gated payment (dry-run by default in `chain` mode; enforces `localLimitCents`; MCP never broadcasts on mainnet)
+  - `POST /v1/quote-cover` -> Weekly cover quote for `{ limitCents }`
+  - `POST /v1/buy-cover` -> Dry-run or guarded buy via 4-arg `CoverDesk.buy(vault, certId, limit, maxPremium)`
+  - `POST /v1/demo/attack` -> Sandbox-mode-only staged prompt-injection sequence
+- **MCP Tool Names (6 tools):** `ceiling_status`, `ceiling_certificate`, `ceiling_simulate_pay`, `ceiling_pay`, `ceiling_quote_cover`, `ceiling_list_payments`.
+
+---
+
+## 7. Security Audit Summary (PR #4 Freeze `720b462`)
+
+### Fixed Findings (All Merged on `main` & Deployed to Mainnet)
+- `H-01`: Trigger A requires post-payment flag (`flagged > record.timestamp && flagged <= record.timestamp + 7 days`); allowlisted payees excluded from both triggers.
+- `M-01`: `policy.end + CLAIM_WINDOW` gates filing only; filed claims stay settleable after breaker/pause delays and block `CoverDesk.expire`.
+- `M-04`: `CoverDesk._buy` reverts while `pool.payoutsHalted()`; guardian pause is a 7-day expiring halt (`PAUSE_DURATION = 7 days`), cannot unpause early, cannot move funds.
+- `M-05`: Role separation enforced in constructors & deploy script (`guardian != msg.sender`, `admin != msg.sender`, chain 196 deployer cannot hold admin/reviewer/guardian roles).
+- `M-06`: Trigger B remains payable on partial refunds (`floor((loss - refunded)/2) - $1`); post-settlement refund clawback tracks `halvedReimbursement[payId]`.
+- `L-03`: Vault emits `Allowed`, `VaultWithdrawal`, `PayoutRecorded`.
+- `L-05`: Timelocked `CoverDesk` and `FlagRegistry` proposals can be cancelled and expire after `PROPOSAL_GRACE = 7 days`.
+- `L-06`: `FlagRegistry.flaggedAt` counts only currently active flaggers.
+- `L-07`: Hardened 4-arg `CoverDesk.buy(vault, certId, limit, maxPremium)` reverts on `"Premium too high"`.
+- `L-09 / P7`: Added `P7` (`pay => amount <= holdAbove`) to both Z3 prover (`prover/proof.ts`) and on-chain `CertificateRegistry.challenge`.
+
+### Accepted v1 Limitations (Disclosed)
+- `M-02`: Anyone with a certified vault can buy cover and lock free pool capital for up to 14 days.
+- `M-03`: LP share price ignores unearned premium and pending unsettled flags (mitigated at launch: sole team LP).
+- `L-01` / `L-02`: `MAX_CLAIMS_PER_TERM = 7` enforced at permissionless `settle` time, keyed per `policyId`.
+- `L-04`: Daily payout breaker (`1/7` of day's first-payout `totalAssets`) baseline can shift with same-day LP deposits/withdrawals.
+- `L-08`: Trigger choice (`0` vs `1`) is final per `(policyId, payId)` at filing time.
+- Fixed 2-of-N flagger threshold (`CONFIRMATIONS = 2`); event-only `sealedRef`; owner actions outside cover; TapeOut factory `isSealed() == false`; Trigger B fork-verified only due to 72h+72h window.
+
+---
+
+## 8. Independent Verification Commands
+
+```bash
+# 1. Verify all 7 live mainnet & ecosystem proofs in one read-only command
+npm run verify:judge
+npm run verify:judge -- --json
+
+# 2. Re-verify mainnet Policy #3 P1-P7 in Z3 directly
+npm run ceiling -- verify deployments/xlayer-mainnet-cert.json \
+  --vault-codehash 0x8260d123948aa89dff28e7229e891e796d18234d98b588619eec6bf97a12509c
+
+# 3. Run full offline TypeScript + Solidity verification
+npm run typecheck
+npm test
+forge test --root contracts --no-match-contract XLayerForkTest
+npm run lint:md
+```
