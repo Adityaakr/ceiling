@@ -1,0 +1,155 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "ceiling_status",
+      "description": "GET /v1/status — Inspect the Ceiling vault balance, today's spend vs capDay and capDayNew, active cover policy remaining capacity, CoverPool solvency, and pending Held payments.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ceiling_certificate",
+      "description": "GET /v1/certificate — Read the vault's TapeOut policy chip certificate, exact spending limits, NAND gate count, netlist hash, and P1-P7 proof verification summary.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "certId": {
+            "type": "string",
+            "description": "Optional 32-byte certificate id (0x...). Omit to inspect this vault's certificate."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ceiling_list_payments",
+      "description": "GET /v1/payments — List recent vault payments and statuses (Paid, Held, Refused, Flagged, Settled).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "Optional maximum number of most recent payments to return."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ceiling_simulate_pay",
+      "description": "POST /v1/simulate-pay — Dry-run a USDT0 payment through the TapeOut NAND policy chip without moving funds. Returns Paid, Held, or Refused with the exact chip reason and packed 54-bit inputs.",
+      "parameters": {
+        "type": "object",
+        "required": ["payee", "amountCents"],
+        "properties": {
+          "payee": {
+            "type": "string",
+            "description": "Destination EVM address (0x-prefixed 20-byte address)."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Payment amount in whole USDT cents (100 = $1.00)."
+          },
+          "memo": {
+            "type": "string",
+            "description": "Optional UTF-8 memo (<= 31 bytes) or 32-byte 0x hex string."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ceiling_pay",
+      "description": "POST /v1/pay — Execute a chip-gated USDT0 payment from the Ceiling vault. Enforces chip caps and optional gateway localLimitCents; never lets a model override limits.",
+      "parameters": {
+        "type": "object",
+        "required": ["payee", "amountCents"],
+        "properties": {
+          "payee": {
+            "type": "string",
+            "description": "Destination EVM address (0x-prefixed 20-byte address)."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Payment amount in whole USDT cents (100 = $1.00)."
+          },
+          "memo": {
+            "type": "string",
+            "description": "Optional UTF-8 memo (<= 31 bytes) or 32-byte 0x hex string."
+          },
+          "send": {
+            "type": "boolean",
+            "description": "In chain mode, defaults to false (dry-run). Set true only for guarded fork broadcasts within localLimitCents."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ceiling_quote_cover",
+      "description": "POST /v1/quote-cover — Quote weekly parametric cover premium in USDT0 cents from the 370-NAND pricing chip.",
+      "parameters": {
+        "type": "object",
+        "required": ["limitCents"],
+        "properties": {
+          "limitCents": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Desired 7-day cover limit in whole USDT cents (must be <= 7 * capDay)."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ceiling_buy_cover",
+      "description": "POST /v1/buy-cover — Simulate or buy 7-day parametric cover with on-chain maxPremium slippage protection (4-arg CoverDesk.buy).",
+      "parameters": {
+        "type": "object",
+        "required": ["limitCents"],
+        "properties": {
+          "limitCents": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Desired 7-day cover limit in whole USDT cents."
+          },
+          "maxPremiumCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Maximum weekly premium in USDT cents enforced locally and on-chain."
+          },
+          "send": {
+            "type": "boolean",
+            "description": "In chain mode, defaults to false (dry-run)."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+]

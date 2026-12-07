@@ -26,22 +26,37 @@ Do not use it to buy cover. The owner buys cover in the app or with the SDK. Do 
 
 ## Setup
 
+Choose either the **stdio MCP server** (local Claude/Codex/Onchain OS agents) or the **HTTP MCP + OpenAPI 3.1 Gateway** (remote ChatGPT Dots, OpenAI Custom Actions, and multi-agent HTTP clients).
+
+### Option A: Local stdio MCP (`agent/mcp.ts`)
+
 1. The operator supplies a deployment JSON. It names the RPC and the contract addresses. This skill does not embed a mainnet RPC or any address. A chain 196 URL must be https, except `http://127.0.0.1` for an Anvil fork.
 2. Set `CEILING_CONFIG` to that file.
 3. Set `CEILING_AGENT_KEY` in the process environment. Never ask for the key in the chat, never paste it into a tool argument, and never print it.
 4. Start the stdio server: `npx tsx agent/mcp.ts` from the repo root, with those two variables set.
 5. `localLimitCents` in the deployment file is enforced by the server. If it is omitted, it is 0 and every payment is over the limit. No tool argument changes that number.
 
-Fork broadcasts also need `CEILING_FORK_SEND=1` and a pinned Anvil RPC on `http://127.0.0.1`. This server still refuses a mainnet broadcast even if `CEILING_MAINNET_SEND` is set. The SDK is the path for a mainnet agent payment, and that path requires `CEILING_MAINNET_SEND=1`, `send: true`, and `confirm` equal to the dry-run hash.
+### Option B: Streamable HTTP MCP + OpenAPI 3.1 Gateway (`api/gateway/`)
+
+Use `npm run gateway` to expose a remote Streamable HTTP MCP endpoint (`POST /mcp`) alongside an OpenAPI 3.1 REST API (`GET /openapi.json`, `/v1/*`) for **ChatGPT Dots**, OpenAI Custom Actions, Claude, Codex, and OKX Onchain OS agents:
+
+- **Sandbox mode** (`CEILING_GATEWAY_MODE=sandbox`, default when `CEILING_CONFIG` is unset): zero spend; runs the real compiled TapeOut policy, pricing, and claims NAND chips in memory with a micro-demo vault (`$3/day`, `$2` new-payee, `$2.50` hold, `$7` pool, `$6` cover) and labels every response `"mode": "sandbox"`.
+- **Chain mode** (`CEILING_GATEWAY_MODE=chain` + `CEILING_CONFIG=...`): wraps `agent/client.ts` with all dry-run, `localLimitCents`, `CEILING_FORK_SEND=1`, and `CEILING_MAINNET_SEND=1` guards intact.
+- Set `CEILING_GATEWAY_TOKEN` to require `Authorization: Bearer <token>` on `/v1/*` and `/mcp`.
+- For ChatGPT Dots setup, standing instructions, and OpenAI function-calling definitions, see `agent/dots/README.md`, `agent/dots/DOT_INSTRUCTIONS.md`, and `agent/dots/tools.openai.json`.
+
+Fork broadcasts also need `CEILING_FORK_SEND=1` and a pinned Anvil RPC on `http://127.0.0.1`. Both MCP servers still refuse a mainnet broadcast even if `CEILING_MAINNET_SEND` is set. The SDK is the path for a mainnet agent payment, and that path requires `CEILING_MAINNET_SEND=1`, `send: true`, and `confirm` equal to the dry-run hash.
 
 ## Tools
 
-| Tool | Arguments | Returns |
-| --- | --- | --- |
-| `ceiling_status` | none | Balance, counters, pool, policies. Amounts that are big integers are decimal strings. |
-| `ceiling_certificate` | optional `certId` | On-chain certificate and chip limits, in cents. |
-| `ceiling_pay` | `payee`, `amountCents`, optional `memo`, `send` | Simulated outcome `Paid`, `Held`, or `Refused`, plus the packed chip inputs. |
-| `ceiling_buy_cover` | `limitCents` | A premium quote. It does not buy cover. |
+| Tool | Transport | Arguments | Returns |
+| --- | --- | --- | --- |
+| `ceiling_status` | stdio & HTTP MCP | none | Balance, counters, pool, policies, and pending holds. Amounts that are big integers are decimal strings. |
+| `ceiling_certificate` | stdio & HTTP MCP | optional `certId` | Certificate, chip limits in cents, gate count, netlist hash, and P1–P7 proof summary. |
+| `ceiling_simulate_pay` | HTTP MCP (`POST /v1/simulate-pay`) | `payee`, `amountCents`, optional `memo` | Pure dry-run outcome `Paid`, `Held`, or `Refused`, exact chip reason, and packed 54-bit inputs. |
+| `ceiling_pay` | stdio & HTTP MCP (`POST /v1/pay`) | `payee`, `amountCents`, optional `memo`, `send` | Simulated or guarded-fork payment outcome `Paid`, `Held`, or `Refused`, plus packed chip inputs. |
+| `ceiling_quote_cover` / `ceiling_buy_cover` | HTTP MCP (`ceiling_quote_cover`) / stdio MCP (`ceiling_buy_cover`) | `limitCents` | Weekly premium quote from the pricing chip. MCP does not buy cover on mainnet. |
+| `ceiling_list_payments` | HTTP MCP (`GET /v1/payments`) | optional `limit` | Recent payment history (`Paid`, `Held`, `Refused`, `Flagged`, `Settled`). |
 
 Amounts are whole USDT cents. One cent is 10,000 token base units. `memo` is UTF-8 of at most 31 bytes, or a 32-byte hex string.
 
