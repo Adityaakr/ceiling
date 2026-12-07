@@ -22,6 +22,8 @@ contract CertificateRegistry {
         Limits limits;
     }
 
+    /// secp256k1n / 2. Signatures with a larger s are malleable and rejected.
+    uint256 private constant HALF_N = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0;
     IProcessor public immutable processor;
     address public immutable prover;
     uint256 public immutable bounty;
@@ -31,6 +33,7 @@ contract CertificateRegistry {
 
     event Registered(bytes32 indexed certId, uint256 indexed circuitId, bytes32 jsonHash);
     event Challenged(bytes32 indexed certId, address indexed challenger, uint256 inputs);
+    event RewardPaid(address indexed challenger, uint256 amount);
 
     constructor(IProcessor processor_, address prover_, uint256 bounty_) {
         require(address(processor_).code.length != 0 && prover_ != address(0), "Invalid registry");
@@ -58,8 +61,11 @@ contract CertificateRegistry {
         if (msg.sender != prover) {
             require(sig.length == 65, "Prover signature required");
             bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", certId));
+            bytes32 r = bytes32(sig[:32]);
+            bytes32 s = bytes32(sig[32:64]);
             uint8 v = uint8(sig[64]);
-            require(ecrecover(digest, v, bytes32(sig[:32]), bytes32(sig[32:64])) == prover, "Invalid signature");
+            require((v == 27 || v == 28) && uint256(s) <= HALF_N, "Invalid signature");
+            require(ecrecover(digest, v, r, s) == prover, "Invalid signature");
         }
 
         Limits calldata limits = cert.limits;
@@ -96,7 +102,8 @@ contract CertificateRegistry {
         require(
             amount > limits.capTx || spent + amount > limits.capDay
                 || (!approved && (spentNew + amount > limits.capDayNew || amount > limits.capTxNew))
-                || hour < limits.hourStart || hour >= limits.hourEnd || output == 3,
+                || hour < limits.hourStart || hour >= limits.hourEnd || output == 3
+                || amount > limits.holdAbove,
             "No counterexample"
         );
         revoked[certId] = true;
@@ -104,11 +111,13 @@ contract CertificateRegistry {
         emit Challenged(certId, msg.sender, inputs);
     }
 
-    function withdrawReward(address payable to) external {
+    /// Pull the caller's own bounty. There is no recipient argument, so the bond cannot be redirected.
+    function withdrawReward() external {
         uint256 amount = rewards[msg.sender];
-        require(amount != 0 && to != address(0), "Invalid reward withdrawal");
+        require(amount != 0, "Invalid reward withdrawal");
         rewards[msg.sender] = 0;
-        (bool ok,) = to.call{value: amount}("");
+        emit RewardPaid(msg.sender, amount);
+        (bool ok,) = msg.sender.call{value: amount}("");
         require(ok, "Reward transfer failed");
     }
 }

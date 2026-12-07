@@ -61,12 +61,17 @@ library TapeOut {
 }
 
 abstract contract NonReentrant {
-    bool private entered;
+    uint256 private entered;
 
+    // The lock is read in assembly so its release is not treated as a stale write after the body.
     modifier nonReentrant() {
-        require(!entered, "Reentrant call");
-        entered = true;
+        uint256 active;
+        assembly ("memory-safe") {
+            active := sload(entered.slot)
+        }
+        require(active == 0, "Reentrant call");
+        entered = 1;
         _;
-        entered = false;
+        entered = 0;
     }
 }

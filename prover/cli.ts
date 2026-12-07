@@ -42,7 +42,7 @@ if (command === "compile" && ["policy", "pricing", "claims"].includes(first)) {
   const source = values.netlist ? await local(values.netlist) :
     await readCircuit(rpc, cert.processor, cert.circuitId, cert.block);
   await verify(cert, source, vault ?? ZeroHash);
-  console.log("Verified P1–P6");
+  console.log("Verified P1–P7");
 } else {
   console.error("Usage: compile policy|pricing|claims [--params FILE] [--out FILE]\n" +
     "       prove PROCESSOR ID --vault-codehash HASH [--block BLOCK] [--params FILE] [--out FILE]\n" +

@@ -17,7 +17,7 @@ npm run ceiling -- prove --netlist /tmp/ceiling-policy.json --out /tmp/ceiling-l
 npm run ceiling -- verify /tmp/ceiling-local-cert.json --netlist /tmp/ceiling-policy.json
 ```
 
-`compile` also accepts `pricing` and `claims`. Use `--params` with the policy's seven integer constants to override the demo defaults when compiling and proving. The CLI reports packed counterexamples when any property fails and emits a certificate only when P1–P6 are all proven. Local certificates use chain ID zero.
+`compile` also accepts `pricing` and `claims`. Use `--params` with the policy's seven integer constants to override the demo defaults when compiling and proving. The CLI reports packed counterexamples when any property fails and emits a certificate only when P1–P7 are all proven. P7 is pay implies the amount is at most holdAbove. Local certificates use chain ID zero.
 
 To certify a deployed policy, supply the expected vault implementation code hash and optionally a block. Verification fetches the circuit again at the certificate's block and checks it against the independently supplied vault hash.
 

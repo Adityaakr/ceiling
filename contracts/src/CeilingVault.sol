@@ -36,6 +36,7 @@ contract CeilingVault is NonReentrant {
     mapping(address => bool) public allowed;
     mapping(uint256 => Record) public payments;
     mapping(uint256 => uint256) public reimbursement;
+    mapping(uint256 => bool) public halvedReimbursement;
 
     event Payment(
         uint256 indexed payId,
@@ -49,6 +50,10 @@ contract CeilingVault is NonReentrant {
     event Refunded(uint256 indexed payId, uint256 amount);
     event Released(uint256 indexed payId);
     event Recovered(uint256 indexed payId, uint256 amount);
+    event AgentUpdated(address agent);
+    event Allowed(address indexed payee, bool on);
+    event VaultWithdrawal(address indexed to, uint256 amount);
+    event PayoutRecorded(uint256 indexed payId, uint256 amount);
 
     constructor(CoverPool pool_) {
         pool = pool_;
@@ -57,7 +62,11 @@ contract CeilingVault is NonReentrant {
     }
 
     function initialize(address owner_, address agent_, IProcessor processor_, uint256 circuitId_) external {
-        require(owner == address(0) && owner_ != address(0) && address(processor_).code.length != 0, "Invalid vault");
+        require(
+            owner == address(0) && owner_ != address(0) && agent_ != address(0)
+                && address(processor_).code.length != 0,
+            "Invalid vault"
+        );
         owner = owner_;
         agent = agent_;
         processor = processor_;
@@ -71,10 +80,13 @@ contract CeilingVault is NonReentrant {
 
     function setAllowed(address payee, bool on) external onlyOwner {
         allowed[payee] = on;
+        emit Allowed(payee, on);
     }
 
     function setAgent(address key) external onlyOwner {
+        require(key != address(0), "Invalid agent");
         agent = key;
+        emit AgentUpdated(key);
     }
 
     function pay(address payee, uint256 amount, bytes32 memo) external nonReentrant returns (uint256 payId) {
@@ -101,29 +113,33 @@ contract CeilingVault is NonReentrant {
         }
         payId = ++paymentCount;
         payments[payId] = Record(payee, uint64(block.timestamp), outcome, approved, amount, 0, memo);
-        if (outcome == Outcome.Paid) Stablecoin.send(token, payee, amount);
         emit Payment(payId, payee, amount, approved, outcome, inputs, circuitId);
+        if (outcome == Outcome.Paid) Stablecoin.send(token, payee, amount);
     }
 
     function payment(uint256 payId) external view returns (Record memory) {
         return payments[payId];
     }
 
-    function release(uint256 payId) external onlyOwner nonReentrant {
+    function release(uint256 payId) external nonReentrant onlyOwner {
         Record storage record = payments[payId];
         require(record.outcome == Outcome.Held, "Payment is not held");
         record.outcome = Outcome.Released;
-        Stablecoin.send(token, record.payee, record.amount);
         emit Released(payId);
+        Stablecoin.send(token, record.payee, record.amount);
     }
 
-    function withdraw(address to, uint256 amount) external onlyOwner nonReentrant {
+    function withdraw(address to, uint256 amount) external nonReentrant onlyOwner {
+        require(to != address(0), "Invalid recipient");
+        emit VaultWithdrawal(to, amount);
         Stablecoin.send(token, to, amount);
     }
 
-    function recordPayout(uint256 payId, uint256 amount) external {
+    function recordPayout(uint256 payId, uint256 amount, bool halved) external {
         require(msg.sender == pool.claimsDesk(), "Claims desk required");
         reimbursement[payId] = amount;
+        halvedReimbursement[payId] = halved;
+        emit PayoutRecorded(payId, amount);
     }
 
     function refund(uint256 payId, uint256 amount) external nonReentrant {
@@ -136,18 +152,21 @@ contract CeilingVault is NonReentrant {
             amount != 0 && amount % Stablecoin.CENT == 0 && amount <= record.amount - record.refunded, "Invalid refund"
         );
         record.refunded += amount;
-        Stablecoin.pull(token, msg.sender, address(this), amount);
+        uint256 recovery = 0;
         uint256 paid = reimbursement[payId];
         if (paid != 0) {
-            uint256 loss = (record.amount - record.refunded) / Stablecoin.CENT * Stablecoin.CENT;
-            uint256 compensable = loss > DEDUCTIBLE ? loss - DEDUCTIBLE : 0;
+            uint256 cents = (record.amount - record.refunded) / Stablecoin.CENT;
+            uint256 base = halvedReimbursement[payId] ? cents >> 1 : cents;
+            uint256 gross = base * Stablecoin.CENT;
+            uint256 compensable = gross > DEDUCTIBLE ? gross - DEDUCTIBLE : 0;
             if (paid > compensable) {
                 reimbursement[payId] = compensable;
-                uint256 recovery = paid - compensable;
-                Stablecoin.send(token, address(pool), recovery);
-                emit Recovered(payId, recovery);
+                recovery = paid - compensable;
             }
         }
         emit Refunded(payId, amount);
+        if (recovery != 0) emit Recovered(payId, recovery);
+        Stablecoin.pull(token, msg.sender, address(this), amount);
+        if (recovery != 0) Stablecoin.send(token, address(pool), recovery);
     }
 }

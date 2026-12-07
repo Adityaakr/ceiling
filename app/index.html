@@ -334,7 +334,7 @@ form("buy", async (fields, output, action) => {
   }
   const vault = address(fields.vault);
   await approve(deployment.cover, premium, output);
-  const receipt = await send(deployment.cover,"buy",[vault,cert,limit],output);
+  const receipt = await send(deployment.cover,"buy",[vault,cert,limit,premium],output);
   const policy = BigInt(eventTopic(receipt,"cover","policy"));
   $("file").elements.policy.value = policy;
   status(output, "Cover active. Policy " + policy + " · " + dollars(premium) + " premium");

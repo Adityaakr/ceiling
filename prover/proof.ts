@@ -2,7 +2,7 @@ import { hexlify } from "ethers";
 import { init, type BitVec as BitVector } from "z3-solver";
 import { decode, pack, policyParams, type Chip, type Policy } from "../chips/index.js";
 
-export const propertyNames = ["P1", "P2", "P3", "P4", "P5", "P6"] as const;
+export const propertyNames = ["P1", "P2", "P3", "P4", "P5", "P6", "P7"] as const;
 let z3: ReturnType<typeof init> | undefined;
 
 export async function prove(chip: Chip, params: Policy) {
@@ -36,6 +36,7 @@ export async function prove(chip: Chip, params: Policy) {
     And(pay, unapproved, amount.ugt(p.capTxNew)),
     And(pay, Or(hour.ult(p.hourStart), hour.uge(p.hourEnd))),
     And(pay, hold),
+    And(pay, amount.ugt(p.holdAbove)),
   ];
   const properties = {} as Record<typeof propertyNames[number], "proven" | "unknown" | {counterexample: string}>;
   for (const [i, name] of propertyNames.entries()) {
