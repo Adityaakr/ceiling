@@ -19,9 +19,23 @@ export class PlaceholderError extends Error {
 
 export interface Access {
   repo: string;
+  vercel?: string | null;
+  gateway?: string | null;
   deweb: string | null;
   tapeName: string | null;
   demoVideo: string | null;
+}
+
+export interface MainnetEvidence {
+  certId?: string;
+  certTx?: string;
+  vault?: string;
+  policyId?: number;
+  deployBlock?: number;
+  dewebContainer?: string;
+  dewebSha256?: string;
+  dewebServerFileUrl?: string;
+  txs?: Record<string, string>;
 }
 
 export interface Deployment {
@@ -41,6 +55,7 @@ export interface Deployment {
   flags: string;
   vaultCodehash: string;
   access: Access;
+  evidence?: MainnetEvidence;
 }
 
 export function placeholderPaths(value: unknown, path = ""): string[] {
@@ -111,12 +126,69 @@ export function loadDeployment(value: unknown): Deployment {
   if (root.chainId !== 196) throw new Error("Expected X Layer chain ID 196");
   if (typeof root.fork !== "boolean") throw new Error("Expected fork to be a boolean");
   if (typeof root.network !== "string" || root.network.length === 0) throw new Error("Expected a network name");
-  const circuits = needRecord(root.circuits, "circuits");
+  const circuits = isRecord(root.circuits) ? root.circuits : null;
+  const pricingId = circuits && typeof circuits.pricing === "number"
+    ? circuitId(circuits.pricing, "circuits.pricing")
+    : circuitId(root.pricingChip, "pricingChip");
+  const claimsId = circuits && typeof circuits.claims === "number"
+    ? circuitId(circuits.claims, "circuits.claims")
+    : circuitId(root.claimsChip, "claimsChip");
+  const policyFromId = circuits && typeof circuits.policyFrom === "number"
+    ? circuitId(circuits.policyFrom, "circuits.policyFrom")
+    : circuitId(root.policyChip, "policyChip");
   const access = needRecord(root.access, "access");
   const token = address(needString(root, "token", "token"), "token");
   if (token !== USDT0) throw new Error("Expected X Layer USDT0 as token");
   const repo = needString(access, "repo", "access.repo");
   if (!repo.startsWith("https://")) throw new Error("Expected an https repo URL");
+  const dewebRec = isRecord(root.deweb) ? root.deweb : null;
+  const certRec = isRecord(root.certificate) ? root.certificate : null;
+  const demoRec = isRecord(root.liveDemo) ? root.liveDemo : null;
+  const txMap: Record<string, string> = {};
+  if (isRecord(root.txs)) {
+    for (const [k, v] of Object.entries(root.txs)) if (typeof v === "string") txMap[`tapeout.${k}`] = v;
+  }
+  if (isRecord(root.transactions)) {
+    for (const [k, v] of Object.entries(root.transactions)) if (typeof v === "string") txMap[`deploy.${k}`] = v;
+  }
+  if (certRec && typeof certRec.registerTx === "string") txMap["cert.register"] = certRec.registerTx;
+  if (demoRec && isRecord(demoRec.insureTxs)) {
+    for (const [k, v] of Object.entries(demoRec.insureTxs)) if (typeof v === "string") txMap[`insure.${k}`] = v;
+  }
+  if (demoRec && Array.isArray(demoRec.payments)) {
+    for (const p of demoRec.payments) {
+      if (isRecord(p) && typeof p.label === "string" && typeof p.tx === "string") {
+        txMap[`attack.${p.label}`] = p.tx;
+      }
+    }
+  }
+  if (demoRec && isRecord(demoRec.flags)) {
+    for (const [k, v] of Object.entries(demoRec.flags)) {
+      if (isRecord(v) && typeof v.tx === "string") txMap[`flag.${k}`] = v.tx;
+    }
+  }
+  if (demoRec && isRecord(demoRec.claim)) {
+    if (typeof demoRec.claim.fileTx === "string") txMap["claim.file"] = demoRec.claim.fileTx;
+    if (typeof demoRec.claim.settleTx === "string") txMap["claim.settle"] = demoRec.claim.settleTx;
+  }
+  if (dewebRec && Array.isArray(dewebRec.sent)) {
+    for (const item of dewebRec.sent) {
+      if (isRecord(item) && typeof item.method === "string" && typeof item.hash === "string") {
+        if (item.method === "open" || item.method === "bind") txMap[`deweb.${item.method}`] = item.hash;
+      }
+    }
+  }
+  const evidence: MainnetEvidence | undefined = Object.keys(txMap).length > 0 ? {
+    certId: typeof root.certId === "string" ? root.certId : undefined,
+    certTx: certRec && typeof certRec.registerTx === "string" ? certRec.registerTx : undefined,
+    vault: typeof root.vault === "string" ? address(root.vault, "vault") : undefined,
+    policyId: typeof root.policyId === "number" ? root.policyId : undefined,
+    deployBlock: typeof root.deployBlock === "number" ? root.deployBlock : undefined,
+    dewebContainer: dewebRec && typeof dewebRec.container === "string" ? address(dewebRec.container, "deweb.container") : undefined,
+    dewebSha256: dewebRec && typeof dewebRec.sha256 === "string" ? dewebRec.sha256 : undefined,
+    dewebServerFileUrl: dewebRec && typeof dewebRec.serverFileUrl === "string" ? dewebRec.serverFileUrl : undefined,
+    txs: txMap,
+  } : undefined;
   return {
     network: root.network,
     chainId: 196,
@@ -126,9 +198,9 @@ export function loadDeployment(value: unknown): Deployment {
     token,
     processor: address(needString(root, "processor", "processor"), "processor"),
     circuits: {
-      pricing: circuitId(circuits.pricing, "circuits.pricing"),
-      claims: circuitId(circuits.claims, "circuits.claims"),
-      policyFrom: circuitId(circuits.policyFrom, "circuits.policyFrom"),
+      pricing: pricingId,
+      claims: claimsId,
+      policyFrom: policyFromId,
     },
     factory: address(needString(root, "factory", "factory"), "factory"),
     registry: address(needString(root, "registry", "registry"), "registry"),
@@ -139,10 +211,13 @@ export function loadDeployment(value: unknown): Deployment {
     vaultCodehash: codehash(needString(root, "vaultCodehash", "vaultCodehash"), "vaultCodehash"),
     access: {
       repo,
-      deweb: optionalString(access.deweb, "access.deweb"),
-      tapeName: optionalString(access.tapeName, "access.tapeName"),
+      vercel: access.vercel !== undefined ? optionalString(access.vercel, "access.vercel") : null,
+      gateway: access.gateway !== undefined ? optionalString(access.gateway, "access.gateway") : null,
+      deweb: optionalString(access.deweb ?? (dewebRec?.gatewayUrl ?? null), "access.deweb"),
+      tapeName: optionalString(access.tapeName ?? (dewebRec?.name ?? null), "access.tapeName"),
       demoVideo: optionalString(access.demoVideo, "access.demoVideo"),
     },
+    evidence,
   };
 }
 
@@ -168,7 +243,9 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
   const { circuits, access } = deployment;
   const isRecordedMainnet = deployment.status === "recorded" && !deployment.fork;
   const where = origin(deployment);
-  const deweb = missing(access.deweb, "not published yet (single-file source builds from app/index.html for TapeKit DeWEB SHA-256 verification).");
+  const deweb = access.deweb
+    ? `[${access.deweb}](${access.deweb})`
+    : "not published yet (single-file source builds from app/index.html for TapeKit DeWEB SHA-256 verification).";
   const tape = missing(access.tapeName, "not bound yet");
   const video = missing(access.demoVideo, "Not uploaded yet (3-minute EN+ZH shot list in docs/VIDEO_SHOTLIST.md).");
   const deployQualifier = isRecordedMainnet
@@ -214,7 +291,13 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     ),
     row(
       "Access link",
-      `Repo: [GitHub repository](${access.repo}). DeWEB: ${deweb} Tape name: ${tape}.`,
+      [
+        `Repo: [GitHub repository](${access.repo}).`,
+        access.vercel ? `Dashboard: [ceiling-cover.vercel.app](${access.vercel}).` : "",
+        access.gateway ? `ChatGPT Dots / MCP Gateway: [Railway gateway](${access.gateway}).` : "",
+        `DeWEB: ${deweb}`,
+        `Tape name: ${tape}.`,
+      ].filter(Boolean).join(" "),
     ),
     row(
       "TapeOut features used",
@@ -272,6 +355,23 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     row("Claims desk", deployment.claims),
     row("Flag registry", deployment.flags),
     row("Vault code hash", deployment.vaultCodehash),
+    ...(deployment.evidence?.certId ? [row("Certificate ID (P1-P7)", deployment.evidence.certId)] : []),
+    ...(deployment.evidence?.vault ? [row("Insured agent vault", deployment.evidence.vault)] : []),
+    ...(deployment.evidence?.policyId ? [row("Active cover policy ID", String(deployment.evidence.policyId))] : []),
+    ...(deployment.evidence?.deployBlock ? [row("Deploy block", String(deployment.evidence.deployBlock))] : []),
+    ...(deployment.evidence?.dewebContainer ? [row("DeWEB container", deployment.evidence.dewebContainer)] : []),
+    ...(deployment.evidence?.dewebSha256 ? [row("DeWEB bundle SHA-256", deployment.evidence.dewebSha256)] : []),
+    ...(deployment.evidence?.dewebServerFileUrl ? [row("DeWEB verified HTML", `[${deployment.evidence.dewebServerFileUrl}](${deployment.evidence.dewebServerFileUrl})`)] : []),
+    ...(deployment.evidence?.txs && Object.keys(deployment.evidence.txs).length > 0 ? [
+      "",
+      "## Live X Layer mainnet transactions (OKLink)",
+      "",
+      "| Action | Transaction |",
+      "| --- | --- |",
+      ...Object.entries(deployment.evidence.txs).map(([label, hash]) =>
+        row(label, `[${hash}](https://www.oklink.com/xlayer/tx/${hash})`),
+      ),
+    ] : []),
     "",
     "## What this draft does not claim",
     "",

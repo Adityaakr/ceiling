@@ -51,7 +51,10 @@ test("the fork fixture fills a submission with no placeholder left", async () =>
   assert.match(markdown, /720b462/);
   assert.match(markdown, /OUTREACH_CERTS\.md/);
   assert.match(markdown, /not a finished mainnet payout/);
-  assert.equal(markdown, await readFile(join(root, "docs/SUBMISSION.md"), "utf8"));
+
+  const mainnetDoc = await submissionFromFile(join(root, "deployments/xlayer-mainnet.json"));
+  assert.equal(placeholder.test(mainnetDoc), false);
+  assert.equal(mainnetDoc, await readFile(join(root, "docs/SUBMISSION.md"), "utf8"));
 
   const directory = await mkdtemp(join(tmpdir(), "ceiling-submission-"));
   const out = join(directory, "SUBMISSION.md");

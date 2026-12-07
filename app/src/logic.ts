@@ -24,6 +24,9 @@ export interface AppConfig {
   readRpc?: string;
   gatewayUrl?: string;
   enableGatewayHealth?: boolean;
+  defaultCertId?: string;
+  defaultVault?: string;
+  defaultPolicyId?: number;
   fork: boolean;
   fromBlock?: string;
   templates: Template[];
@@ -400,15 +403,34 @@ export function prepareConfig(raw: Record<string, unknown>, checksum: (address: 
     gatewayUrl = url.href.replace(/\/+$/, "");
   }
   let fromBlock: string | undefined;
-  if (raw.fromBlock != null && raw.fromBlock !== "") {
-    if (typeof raw.fromBlock !== "number" && typeof raw.fromBlock !== "string") throw new Error("Invalid fromBlock");
-    const block = BigInt(raw.fromBlock);
+  const rawFromBlock = raw.fromBlock ?? raw.deployBlock;
+  if (rawFromBlock != null && rawFromBlock !== "") {
+    if (typeof rawFromBlock !== "number" && typeof rawFromBlock !== "string") throw new Error("Invalid fromBlock");
+    const block = BigInt(rawFromBlock);
     if (block < 0n) throw new Error("Invalid fromBlock");
     fromBlock = "0x" + block.toString(16);
+  }
+  let defaultCertId: string | undefined;
+  if (raw.defaultCertId != null && raw.defaultCertId !== "") {
+    if (typeof raw.defaultCertId !== "string") throw new Error("Invalid defaultCertId");
+    defaultCertId = parseBytes32(raw.defaultCertId);
+  }
+  let defaultVault: string | undefined;
+  if (raw.defaultVault != null && raw.defaultVault !== "") {
+    if (typeof raw.defaultVault !== "string") throw new Error("Invalid defaultVault");
+    defaultVault = checksum(raw.defaultVault);
+    if (/^0x0+$/i.test(defaultVault)) throw new Error("Zero defaultVault");
+  }
+  let defaultPolicyId: number | undefined;
+  if (raw.defaultPolicyId != null && raw.defaultPolicyId !== "") {
+    const parsed = Number(raw.defaultPolicyId);
+    if (!Number.isSafeInteger(parsed) || parsed < 1) throw new Error("Invalid defaultPolicyId");
+    defaultPolicyId = parsed;
   }
   if (!templates.length) throw new Error("Expected a templates array");
   return {
     chainId: 196, ...addresses, readRpc, gatewayUrl, enableGatewayHealth: false,
+    defaultCertId, defaultVault, defaultPolicyId,
     fork: raw.fork === true, fromBlock, templates,
     selectors: selectorMap(hash), events: eventMap(hash),
   };

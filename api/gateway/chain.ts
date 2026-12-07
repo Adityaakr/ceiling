@@ -71,7 +71,7 @@ export class ChainGateway implements GatewayBackend {
       throw new Error("Chain mode requires CEILING_CONFIG pointing to a deployment JSON");
     }
     const ceiling = await Ceiling.connect(config);
-    const provider = new JsonRpcProvider(config.rpc, config.chainId, { staticNetwork: true, cacheTimeout: -1 });
+    const provider = new JsonRpcProvider(config.rpc, config.chainId, { staticNetwork: true, cacheTimeout: -1, batchMaxCount: 1 });
     let fork = false;
     try {
       fork = await isPinnedAnvilFork(provider, config.rpc);
@@ -456,7 +456,7 @@ export class ChainGateway implements GatewayBackend {
   }
 
   private async readGateCount(circuitId: bigint): Promise<number | null> {
-    const provider = new JsonRpcProvider(this.config.rpc, this.config.chainId, { staticNetwork: true, cacheTimeout: -1 });
+    const provider = new JsonRpcProvider(this.config.rpc, this.config.chainId, { staticNetwork: true, cacheTimeout: -1, batchMaxCount: 1 });
     try {
       const cpu = new Contract(this.config.processor, PROCESSOR_READ_ABI, provider);
       const hex = String(await cpu.getFunction("netlist").staticCall(circuitId));

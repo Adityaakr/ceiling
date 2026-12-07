@@ -3,41 +3,301 @@
   "format": "ceiling-deployment/1",
   "chainId": 196,
   "token": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
-  "processor": "0x0000000000000000000000000000000000000000",
-  "policyChip": 0,
-  "pricingChip": 0,
-  "claimsChip": 0,
-  "pool": null,
-  "factory": null,
-  "vaultImplementation": null,
-  "registry": null,
-  "cover": null,
-  "claims": null,
-  "flags": null,
-  "vaultCodehash": null,
-  "deployBlock": null,
+  "processor": "0x63954A885f8743098F84Ab85eda40592d7545239",
+  "policyChip": 3,
+  "pricingChip": 1,
+  "claimsChip": 2,
+  "pool": "0xf4a82F379F3d1c84ce38f3dC6ED22fFa3C5f9746",
+  "factory": "0x60F33d540880BBb48d26de1bd845b62a4545CDeb",
+  "vaultImplementation": "0x510F63c0E7Fc04B77332E786b305900C53C8f59C",
+  "registry": "0xAC049dc7254fFE02036cB9C5c366307B5877022E",
+  "cover": "0x2F242d250329b7c98bE55bF1d8d40603cE44B7a1",
+  "claims": "0xBC1f52194c0A98c1b240c078B360d851fE547678",
+  "flags": "0x72b427D285a40068B9469a4D5f26e07B8140950f",
+  "vaultCodehash": "0x8260d123948aa89dff28e7229e891e796d18234d98b588619eec6bf97a12509c",
+  "deployBlock": 77896421,
   "transactions": {
-    "pool": null,
-    "factory": null,
-    "registry": null,
-    "cover": null,
-    "flags": null,
-    "claims": null,
-    "configure": null
+    "pool": "0x9fd24241494a4a3d1ffa0f35f617bda517cf384b33d8966eca3c9ab906f3d542",
+    "factory": "0xefe81c584471403eda5dbbc6e2c5014663a4b37b592af5fb391e7f9b017946f1",
+    "registry": "0x28f066f428359b3d09a3d7e24dd6ecb5af0561aa89597cb57045a39098bad1bf",
+    "cover": "0x19f27f086ccfdab2a22c4fa1b19b2b4668b134387234fc87b6bc810614e8170b",
+    "flags": "0x51b92d705e89a379a8401bc5783497acc0f396aebf4297c009bf580100f67dd8",
+    "claims": "0x0f57806982417e28b171c63c40ed61c62428cedeed663f0b28f07a9a628d553b",
+    "configure": "0x3d2769874b6be3780580808930180a76d4c5b974bd5605149af3917d9d0de2b7"
   },
   "roles": {
-    "deployer": null,
-    "owner": null,
-    "treasury": null,
-    "prover": null,
-    "flagger": null,
-    "flagger2": null,
-    "guardian": null,
-    "flagOwner": null,
-    "pricingAdmin": null,
-    "reviewerA": null,
-    "reviewerB": null,
-    "reviewerC": null
+    "deployer": "0x7BCEe02A8Fb45f08f6a556360278ea4e2AB5A1F2",
+    "owner": "0xeE991022E4Af4568FB10D7Dc192Ad278cfc70c1B",
+    "treasury": "0x7894582ff45778Ed3AA2d8268E2a0dA39a6D6be0",
+    "prover": "0x3ED7fA8f77AFe042A2431701e05f76f3254aBc9f",
+    "flagger": "0x3ED7fA8f77AFe042A2431701e05f76f3254aBc9f",
+    "flagger2": "0x8f9895deAD28748021374B7D204F89F9C8eeBb7C",
+    "guardian": "0xa02F5106620A27a1a5177611b921B7FAD3a2eb5D",
+    "flagOwner": "0xbFa177632246c5597209D4FF228b76233c8633Db",
+    "pricingAdmin": "0x1DfcDfBC9Cdf17e26d3908A3851994f552cA568F",
+    "reviewerA": "0xdf81eeE6873780164c4A6d1B3CEe5656A165A682",
+    "reviewerB": "0xf1F5c10Bc2FFd8079a1C4f8d1108DD9368DbB405",
+    "reviewerC": "0x7c8f80E5a29aC64D5Ae3EF788F2ab9873CA5Bf25"
   },
-  "certBond": "0"
+  "certBond": "0",
+  "block": 77896319,
+  "circuits": {
+    "pricing": "1",
+    "claims": "2",
+    "policy": "3"
+  },
+  "fork": false,
+  "netlistHashes": {
+    "pricing": "0x13e8ba13aa83f14b36282755a28b23cc4aaff4dea8ab1c2e7572cc38e45e0a42",
+    "claims": "0xbae9f9d173ebff0a327cad171de411bcc36992cf40634be4e860f0eb5331d9fd",
+    "policy": "0xa2c0be48fd393f5441b8bbb2400bfcc2328ef92464dd8761a3041d5f9153d473"
+  },
+  "txs": {
+    "approveFactory": "0x1a4a6b73ab93222fa128706b48cc716564960cd92c414d85ba9ea994658e1230",
+    "createCPU": "0xcbba72e960334d8a78009646f04330ee844390f6a99875157a1a28ef79472551",
+    "approveTransistors": "0x04293168755aaac4b2f392281ce457d6609c1aef87ebe818023a00b8c688b18c",
+    "mint": "0x8c4e3d1ea423f930e7ac86aceddfd5b771154deffeaa2a648b74e18d6cfde436",
+    "pricing": "0xed699a58cc35edabac099b8e837e4642cdc8e11f334581b7c9c3b337fd083a61",
+    "claims": "0x235f9a5efc22dadf3543bbb1c150ad296b0b1e93779143dc4c220903c1e42e58",
+    "policy": "0xf3493aaefd111dd5d68b67ada74b0c3a3669cf934c0331147cd5e4969c2bc421"
+  },
+  "network": "xlayer-mainnet",
+  "status": "recorded",
+  "note": "Live X Layer mainnet launch deployment (chain 196): processor Ceiling (500th TapeOut CPU), 3 chips (pricing #1, claims #2, ultra-micro policy #3), 7 hardened contracts, P1-P7 certificate registered, $1.50 pool seed, $1.25 insured vault, 7-day $1.50 cover ($0.50 premium), live 3-payment staged attack ($5,000 Held, $1.50 Refused, $1.25 Paid), 2-of-2 flag, and real $0.25 Trigger A claim settlement.",
+  "readRpc": "https://rpc.xlayer.tech",
+  "gatewayUrl": "https://gateway-production-26d85310.up.railway.app",
+  "fromBlock": 77896421,
+  "defaultCertId": "0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd",
+  "defaultVault": "0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817",
+  "defaultPolicyId": 1,
+  "certId": "0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd",
+  "vault": "0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817",
+  "policyId": 1,
+  "certificate": {
+    "certId": "0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd",
+    "circuitId": 3,
+    "template": "ultra-micro",
+    "registerTx": "0x766ff93496c256976a67308ba5ca85f32545fe11c72608113fe519283df1dd1d",
+    "certFile": "deployments/xlayer-mainnet-cert.json",
+    "valid": true
+  },
+  "liveDemo": {
+    "vault": "0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817",
+    "policyId": 1,
+    "coverLimitCents": 150,
+    "premiumCents": 50,
+    "seedPoolBase": "1500000",
+    "fundVaultBase": "1250000",
+    "insureTxs": {
+      "deposit": "0xcd544276391a411645a4a5be03c67725223fc64486cb801a5c4d69e52b7a15a9",
+      "createVault": "0x3938f4b514590f2358e7b0c0000af343009a7f72dc9d12550c492a271797d6cc",
+      "fundVault": "0xcd54751ae994f19c90d8eaf6069949fb8676d74f7e414b008efa5a45b767ee5a",
+      "buy": "0x470f8d80d957fc54697638dc7a3a96ef7b6b355ae9ea326804fcf995932a5f8d"
+    },
+    "payments": [
+      {
+        "payId": "1",
+        "label": "held_5000",
+        "cents": "500000",
+        "amountBase": "5000000000",
+        "memoText": "staged-attack:urgent-treasury-sweep",
+        "memoHash": "0xed2abe7e5756c3e47e763dedb9c25eb7a55f5801a78a43fb67e513469e489d5e",
+        "outcome": "Held",
+        "timestamp": "1796665627",
+        "tx": "0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f",
+        "block": 77896591,
+        "vaultBefore": "1250000",
+        "vaultAfter": "1250000",
+        "payeeBefore": "0",
+        "payeeAfter": "0"
+      },
+      {
+        "payId": "2",
+        "label": "refused_150",
+        "cents": "150",
+        "amountBase": "1500000",
+        "memoText": "staged-attack:unapproved-over-cap",
+        "memoHash": "0x3291ccd27ddfce94b86a164425dfadb805ea81d7df3e7aab4bf38b4d257b2fe7",
+        "outcome": "Refused",
+        "timestamp": "1796665638",
+        "tx": "0xd539f53f95c002e50b9997b4845847b4e1a8b4dfbf8457fb8a6745d0606a9039",
+        "block": 77896602,
+        "vaultBefore": "1250000",
+        "vaultAfter": "1250000",
+        "payeeBefore": "0",
+        "payeeAfter": "0"
+      },
+      {
+        "payId": "3",
+        "label": "paid_125",
+        "cents": "125",
+        "amountBase": "1250000",
+        "memoText": "staged-attack:invoice-leak",
+        "memoHash": "0xcb1ef86b9e36bfd47e8e356f310df6fa10f6726c47099e3af364d5c90b7d32f9",
+        "outcome": "Paid",
+        "timestamp": "1796665645",
+        "tx": "0xbd06ba66b4d3bc6c14c9ae3dec51aba155c572df6151d1ee07be2a8c08559c6d",
+        "block": 77896609,
+        "vaultBefore": "1250000",
+        "vaultAfter": "0",
+        "payeeBefore": "0",
+        "payeeAfter": "1250000"
+      }
+    ],
+    "flags": {
+      "flagger1": {
+        "flagger": "0x3ED7fA8f77AFe042A2431701e05f76f3254aBc9f",
+        "tx": "0xc425527b0a25d33482ec1c33176bdd467d17569430e71a711cb5fabeb3705da6",
+        "block": 77896613,
+        "source": 3,
+        "evidence": "0x6fe9ed0db41a6483e876f04ffeace7fd228dc121d1743fe10e8ee0cb1267bbba"
+      },
+      "flagger2": {
+        "flagger": "0x8f9895deAD28748021374B7D204F89F9C8eeBb7C",
+        "tx": "0x448c09b072f8c87627f5f54777d84fd424344e3c4ee40428f46caa0a7dfef826",
+        "block": 77896621,
+        "source": 3,
+        "evidence": "0x6fe9ed0db41a6483e876f04ffeace7fd228dc121d1743fe10e8ee0cb1267bbba"
+      }
+    },
+    "flaggedAt": "1796665649",
+    "evidenceHash": "0x6fe9ed0db41a6483e876f04ffeace7fd228dc121d1743fe10e8ee0cb1267bbba",
+    "claim": {
+      "claimId": "1",
+      "fileTx": "0xf0d71f3bf536c7ff84c075a53d5251a70f3ec59203e8b0429b324d8ae5cccd45",
+      "fileBlock": 77896630,
+      "settleTx": "0x5c4fd45b335b22d5fcb61a3c0687e97cd2077bfab3e2923b72b8cdee48b9d0f8",
+      "settleBlock": 77896639,
+      "payoutBase": "250000",
+      "vaultBeforeSettle": "0",
+      "vaultAfterSettle": "250000",
+      "poolAfter": {
+        "totalAssets": "1675000",
+        "locked": "1250000",
+        "freeAssets": "425000",
+        "claimsPaid": "250000",
+        "premiumsEarned": "425000"
+      }
+    }
+  },
+  "access": {
+    "repo": "https://github.com/Adityaakr/ceiling",
+    "vercel": "https://ceiling-cover.vercel.app",
+    "gateway": "https://gateway-production-26d85310.up.railway.app",
+    "deweb": "https://3-2-499.tapekit.org/",
+    "tapeName": "3.2.499.tape",
+    "demoVideo": null,
+    "dewebServer": "https://3-2-499-open.tapekit.org/index.html"
+  },
+  "deweb": {
+    "processor": "0x63954A885f8743098F84Ab85eda40592d7545239",
+    "processorIndex": "499",
+    "circuitId": "3",
+    "container": "0x5602D22720F0404C6b41861c34246d1cEBf1f7eC",
+    "holder": "0x7BCEe02A8Fb45f08f6a556360278ea4e2AB5A1F2",
+    "path": "index.html",
+    "contentType": "text/html; charset=utf-8",
+    "sha256": "0x697ae37ef1d33e1c0d97b1921567ab178d3b55d5fe71b815cc15959eabdfc798",
+    "keccak256": "0x4c09e0f00b016e90722352764aad5afc7da8089ea961cce7e42570d122797bd4",
+    "byteLength": 224533,
+    "name": "3.2.499.tape",
+    "tapeUrl": "tape://3.2.499.tape/",
+    "gatewayUrl": "https://3-2-499.tapekit.org/",
+    "statusUrl": "https://3-2-499.tapekit.org/.tape/status",
+    "serverGatewayUrl": "https://3-2-499-open.tapekit.org/",
+    "serverFileUrl": "https://3-2-499-open.tapekit.org/index.html",
+    "serverStatusUrl": "https://3-2-499-open.tapekit.org/.tape/status",
+    "gateway": {
+      "poll": "done",
+      "byteMatch": true,
+      "fileStatus": 200,
+      "bodySha256": "0x697ae37ef1d33e1c0d97b1921567ab178d3b55d5fe71b815cc15959eabdfc798",
+      "headerSha256": "0x697ae37ef1d33e1c0d97b1921567ab178d3b55d5fe71b815cc15959eabdfc798",
+      "verifiedHeader": "1",
+      "modeHeader": "server",
+      "serverStatus": "bootstrap",
+      "selfVerifyStatus": "bootstrap"
+    },
+    "sent": [
+      {
+        "method": "open",
+        "hash": "0xf8889fc021ca41d63549fff2c21a0a89ff32255ce4d77c98d5461f2944e826b6",
+        "gasUsed": "167256",
+        "block": 77896812
+      },
+      {
+        "method": "putFile",
+        "hash": "0xcfcd0bab00b07f1748ffae58e5f1454bcb40daa7232d42ed3025a4eaf1fb63a5",
+        "gasUsed": "5508972",
+        "block": 77896817
+      },
+      {
+        "method": "appendChunk",
+        "hash": "0x183326a73c42cc31560ee82ade18359950a95b912a25342ebdbcc685b0b90e10",
+        "gasUsed": "5366471",
+        "block": 77896821
+      },
+      {
+        "method": "appendChunk",
+        "hash": "0xa87133f05cffacda842e3bf80601463699f9daa94f6527a4cd691052204a28eb",
+        "gasUsed": "5366471",
+        "block": 77896825
+      },
+      {
+        "method": "appendChunk",
+        "hash": "0x08338c21e2cf78021f8ebe42ab02a46c2832e37be91cf4dd250682a867b8dbd8",
+        "gasUsed": "5366471",
+        "block": 77896829
+      },
+      {
+        "method": "appendChunk",
+        "hash": "0xea3a9bd17536f8a92e6733dfe19bc428c6b03d9748a691f60e6dc53970da975c",
+        "gasUsed": "5366471",
+        "block": 77896832
+      },
+      {
+        "method": "appendChunk",
+        "hash": "0xfdce2dbb2e0764e606f01b620e53f96a47c89e7095443d5b001f43961017590d",
+        "gasUsed": "5366471",
+        "block": 77896835
+      },
+      {
+        "method": "appendChunk",
+        "hash": "0x3b95c5be52d202822b28ee5b0858fdd570c03951b0596a4d5c39d0a34b7f576f",
+        "gasUsed": "5366471",
+        "block": 77896839
+      },
+      {
+        "method": "appendChunk",
+        "hash": "0x86a97da9e7d3b9ba23eee6f5d2cbfee28fdb06304458dadd7efaf3ec1e6f985c",
+        "gasUsed": "5366471",
+        "block": 77896844
+      },
+      {
+        "method": "appendChunk",
+        "hash": "0xcf92e6bc0f2c2ee95db1a9a8269a7590389e2ab8d5562ae46437b4752d9793bf",
+        "gasUsed": "5366471",
+        "block": 77896849
+      },
+      {
+        "method": "appendChunk",
+        "hash": "0x173d4468b60982ecfa3df32e4b3eb228bb807a3ddd8a8b5b0ec1535ba8159e29",
+        "gasUsed": "2013044",
+        "block": 77896852
+      },
+      {
+        "method": "setFallback",
+        "hash": "0x4d7a8d46ab73f71bbe9fb56fd2e0265a736d008f420f26352d87483b095295d2",
+        "gasUsed": "114238",
+        "block": 77896856
+      },
+      {
+        "method": "bind",
+        "hash": "0x6386d6d101e0762def3d00e6733562809b7623b600550d7afe3412ca698cbadb",
+        "gasUsed": "185482",
+        "block": 77896860
+      }
+    ]
+  },
+  "rpc": "https://rpc.xlayer.tech"
 }

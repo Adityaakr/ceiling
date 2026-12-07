@@ -21,10 +21,28 @@ Chip amounts are USDT cents. Contract token amounts are 6-decimal base units. 1 
 | Keeper suite (flag, expire, watch, review, reward, flagger) | On main | `api/keeper/` |
 | x402 paid cover quote/buy HTTP endpoint | On main | `api/x402/` |
 | DeWEB chunked publish CLI and TapeSend encrypted notices | On main | `scripts/deweb-publish.ts`, `api/tapesend/`, `docs/DEWEB.md`, `docs/TAPESEND.md` |
-| Mainnet tape-out, deploy, OKLink verify, and `$20` max-budget micro-cap runbook | On main (gated; no live broadcast yet) | `chips/tapeout-mainnet.ts`, `scripts/deploy-mainnet.sh`, `scripts/preflight.ts`, `scripts/insure.ts`, `scripts/status.ts`, `docs/MAINNET_RUNBOOK.md` |
+| Mainnet tape-out, deploy, OKLink verify, and micro-cap runbook | Live on X Layer mainnet (chain 196) | `chips/tapeout-mainnet.ts`, `scripts/deploy-mainnet.sh`, `scripts/preflight.ts`, `scripts/insure.ts`, `scripts/status.ts`, `docs/MAINNET_RUNBOOK.md` |
 | Full Gate-0 X Layer Anvil fork E2E (`$20` micro-budget flow) | On main | `scripts/e2e.sh` (`npm run e2e:fork`) |
-| Submission pack, audit report, video shotlist, X thread, outreach certs | On main | `docs/AUDIT-REPORT.md`, `docs/SUBMISSION.md`, `docs/VIDEO_SHOTLIST.md`, `docs/X_THREAD.md`, `docs/OUTREACH_CERTS.md`, `scripts/fill-submission.ts` |
-| Mainnet deployment (`deployments/xlayer-mainnet.json`) | Not yet broadcast (Gate-0 rehearsal verified) | `deployments/xlayer-mainnet.example.json` |
+| Submission pack, audit report, video shotlist, X thread, outreach certs | Stamped with live mainnet addresses & OKLink tx hashes | `docs/AUDIT-REPORT.md`, `docs/SUBMISSION.md`, `docs/VIDEO_SHOTLIST.md`, `docs/X_THREAD.md`, `docs/OUTREACH_CERTS.md`, `scripts/fill-submission.ts` |
+| Mainnet deployment (`deployments/xlayer-mainnet.json`) | **LIVE on X Layer mainnet** (block `77896421`) | `deployments/xlayer-mainnet.json`, `deployments/xlayer-mainnet-cert.json` |
+
+## Live X Layer Mainnet Deployment (Chain 196)
+
+| Component | Address / Link |
+| --- | --- |
+| Dashboard (Vercel) | [https://ceiling-cover.vercel.app](https://ceiling-cover.vercel.app) |
+| DeWEB App (TapeKit / `.tape`) | [https://3-2-499.tapekit.org/](https://3-2-499.tapekit.org/) (`3.2.499.tape`, container `0x5602D22720F0404C6b41861c34246d1cEBf1f7eC`) |
+| ChatGPT Dots / MCP Gateway (Railway, `chain` mode) | [https://gateway-production-26d85310.up.railway.app](https://gateway-production-26d85310.up.railway.app) |
+| TapeOut Processor (`Ceiling`, index 499) | [`0x63954A885f8743098F84Ab85eda40592d7545239`](https://www.oklink.com/xlayer/address/0x63954A885f8743098F84Ab85eda40592d7545239) (Pricing `#1`, Claims `#2`, Ultra-micro Policy `#3`) |
+| CoverPool | [`0xf4a82F379F3d1c84ce38f3dC6ED22fFa3C5f9746`](https://www.oklink.com/xlayer/address/0xf4a82F379F3d1c84ce38f3dC6ED22fFa3C5f9746) |
+| VaultFactory | [`0x60F33d540880BBb48d26de1bd845b62a4545CDeb`](https://www.oklink.com/xlayer/address/0x60F33d540880BBb48d26de1bd845b62a4545CDeb) (impl `0x510F63c0E7Fc04B77332E786b305900C53C8f59C`) |
+| CertificateRegistry | [`0xAC049dc7254fFE02036cB9C5c366307B5877022E`](https://www.oklink.com/xlayer/address/0xAC049dc7254fFE02036cB9C5c366307B5877022E) |
+| CoverDesk | [`0x2F242d250329b7c98bE55bF1d8d40603cE44B7a1`](https://www.oklink.com/xlayer/address/0x2F242d250329b7c98bE55bF1d8d40603cE44B7a1) |
+| FlagRegistry | [`0x72b427D285a40068B9469a4D5f26e07B8140950f`](https://www.oklink.com/xlayer/address/0x72b427D285a40068B9469a4D5f26e07B8140950f) |
+| ClaimsDesk | [`0xBC1f52194c0A98c1b240c078B360d851fE547678`](https://www.oklink.com/xlayer/address/0xBC1f52194c0A98c1b240c078B360d851fE547678) |
+| Insured Agent Vault (`policyId = 1`) | [`0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817`](https://www.oklink.com/xlayer/address/0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817) |
+| P1–P7 Certificate ID | `0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd` ([register tx](https://www.oklink.com/xlayer/tx/0x766ff93496c256976a67308ba5ca85f32545fe11c72608113fe519283df1dd1d)) |
+| Live Staged Attack & Trigger A Claim Settlement | `$5,000` [Held](https://www.oklink.com/xlayer/tx/0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f) · `$1.50` [Refused](https://www.oklink.com/xlayer/tx/0xd539f53f95c002e50b9997b4845847b4e1a8b4dfbf8457fb8a6745d0606a9039) · `$1.25` [Paid](https://www.oklink.com/xlayer/tx/0xbd06ba66b4d3bc6c14c9ae3dec51aba155c572df6151d1ee07be2a8c08559c6d) · `$0.25` [Settled](https://www.oklink.com/xlayer/tx/0x5c4fd45b335b22d5fcb61a3c0687e97cd2077bfab3e2923b72b8cdee48b9d0f8) |
 
 ## Known limits and accepted v1 disclosures
 

@@ -344,7 +344,7 @@ export class Ceiling {
 
   static async connect(config: CeilingConfig): Promise<Ceiling> {
     assertMainnetRpc(config.chainId, config.rpc);
-    const provider = new JsonRpcProvider(config.rpc, config.chainId, { staticNetwork: true, cacheTimeout: -1 });
+    const provider = new JsonRpcProvider(config.rpc, config.chainId, { staticNetwork: true, cacheTimeout: -1, batchMaxCount: 1 });
     try {
       const network = await provider.getNetwork();
       if (network.chainId !== BigInt(config.chainId)) {

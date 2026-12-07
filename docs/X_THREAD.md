@@ -1,8 +1,8 @@
 # X thread draft
 
-Draft for launch announcement on X. **Do not post until `deployments/xlayer-mainnet.json` is recorded with live mainnet addresses**, and never paste fixture addresses from `deployments/xlayer-fork.example.json`.
+Launch announcement draft on X, stamped with the live X Layer mainnet deployment recorded in `deployments/xlayer-mainnet.json` (chain 196, deploy block `77896421`).
 
-Tag [@XLayerOfficial](https://x.com/XLayerOfficial) and [@TapeOutWorld](https://x.com/TapeOutWorld) (confirm handle verification before posting). Keep **Held** on the `$5,000` shot, **Refused** on `$2.20`, and **Paid** on `$2.00`. Ceiling sells discretionary cover, not a regulated insurance contract.
+Tag [@XLayerOfficial](https://x.com/XLayerOfficial) and [@TapeOutWorld](https://x.com/TapeOutWorld) (confirm handle verification before posting). Keep **Held** on the `$5,000` shot, **Refused** on `$1.50`, and **Paid** on `$1.25`. Ceiling sells discretionary cover, not a regulated insurance contract.
 
 ## Posts
 
@@ -15,14 +15,14 @@ Tag [@XLayerOfficial](https://x.com/XLayerOfficial) and [@TapeOutWorld](https://
    - Shared Pricing chip quotes 7-day cover in `CoverDesk` (`maxPremium` slippage guard)
    - Shared Claims chip computes payouts in `ClaimsDesk`
 
-4. Live staged attack on our own agent (micro-cap mainnet demo: `$7` USDT0 pool, `$6` cover, `$0.50` premium):
-   - `$5,000` → **Held** (outcome 2, saturates above `holdAbove`, `$0` moved)
-   - `$2.20` → **Refused** (outcome 0, over `$2.00` new-payee cap, `$0` moved)
-   - `$2.00` → **Paid** (outcome 1, bounded leak inside cap)
+4. Live staged attack on our own agent on X Layer mainnet (`ultra-micro`: `$1.50` USDT0 pool seed, `$1.25` vault, `$1.50` 7-day cover, `$0.50` premium):
+   - `$5,000` → **Held** (outcome 2, saturates above `$1.75` `holdAbove`, `$0` moved: `https://www.oklink.com/xlayer/tx/0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f`)
+   - `$1.50` → **Refused** (outcome 0, over `$1.25` new-payee cap, `$0` moved: `https://www.oklink.com/xlayer/tx/0xd539f53f95c002e50b9997b4845847b4e1a8b4dfbf8457fb8a6745d0606a9039`)
+   - `$1.25` → **Paid** (outcome 1, bounded leak inside cap: `https://www.oklink.com/xlayer/tx/0xbd06ba66b4d3bc6c14c9ae3dec51aba155c572df6151d1ee07be2a8c08559c6d`)
 
-5. After the `$2.00` leak, 2-of-2 listed flaggers confirm the staged scam payee *after* payment (H-01 fix prevents pre-flagged farming). Owner files Trigger A, anyone calls `settle`, and the claims chip pays **`$1.00`** (`$2` loss minus `$1` deductible) straight back into the vault.
+5. After the `$1.25` leak, 2-of-2 listed flaggers confirm the staged scam payee *after* payment (H-01 fix prevents pre-flagged farming). Owner files Trigger A, calls `settle`, and the claims chip pays **`$0.25`** (`$1.25` loss minus `$1` deductible) straight back into the vault (`https://www.oklink.com/xlayer/tx/0x5c4fd45b335b22d5fcb61a3c0687e97cd2077bfab3e2923b72b8cdee48b9d0f8`).
 
-6. Full reserving means `locked <= totalAssets` at every block (`$5.00 <= $6.425` after settlement)—every live policy's worst case is funded up front. The app itself is served from TapeOut DeWEB with byte-for-byte SHA-256 verification and zero off-chain scripts.
+6. Full reserving means `locked <= totalAssets` at every block (`$1.25 <= $1.675` after settlement, `$0.425` free)—every live policy's worst case is funded up front. The app itself is served on-chain from TapeOut DeWEB (`3.2.499.tape`) with byte-for-byte SHA-256 verification and zero off-chain scripts.
 
 7. We also inspected live TapeOut mainnet circuits on X Layer at block `77,854,323`—Latch (#2, 101 NAND), Bastion Warden (#6, 25 NAND), TapeFlow (#1, 10 NAND), and ChipShop (#33, 92 NAND). All pass boolean flags from Solidity; pairing a 1-step Ceiling chip proves the exact USDT0 ceiling. Free 1-week launch cover + P1–P7 cert for TapeOut teams (`docs/OUTREACH_CERTS.md`).
 
@@ -31,23 +31,28 @@ Tag [@XLayerOfficial](https://x.com/XLayerOfficial) and [@TapeOutWorld](https://
    - Trigger B (not intended, 72h refund window + 2-of-3 review) is Foundry time-warped tested; Trigger A is live mainnet.
    - Guardian halt expires after 7 days (`PAUSE_DURATION`); daily payout breaker resets at UTC midnight; TapeOut factory `isSealed()` is currently `false`.
 
-9. 3-minute demo (EN + 中文 subtitles, staged attack clearly labeled): `<DEMO_VIDEO_URL>`
-   Repo: [github.com/Adityaakr/ceiling](https://github.com/Adityaakr/ceiling)
-   DeWEB app: `<DEWEB_URL>`
-   Mainnet processor, circuit IDs, and OKLink links go in the reply directly from `docs/SUBMISSION.md` after mainnet deploy.
+9. Live X Layer mainnet links:
+   - Repo: [github.com/Adityaakr/ceiling](https://github.com/Adityaakr/ceiling)
+   - Dashboard: [https://ceiling-cover.vercel.app](https://ceiling-cover.vercel.app)
+   - DeWEB app (`3.2.499.tape`): [https://3-2-499.tapekit.org/](https://3-2-499.tapekit.org/)
+   - ChatGPT Dots / MCP Gateway: [https://gateway-production-26d85310.up.railway.app](https://gateway-production-26d85310.up.railway.app)
+   - Processor (`Ceiling`, chips `#1/#2/#3`): `0x63954A885f8743098F84Ab85eda40592d7545239`
+   - Insured Vault (`policyId=1`): `0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817`
+   - P1–P7 Certificate: `0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd`
+   - 3-minute demo video: `<DEMO_VIDEO_URL>`
 
 ## Chinese summary (中文版速览)
 
-Separate post for the TapeOut / X Layer Chinese community. Review before posting and replace `<DEWEB_URL>` / `<DEMO_VIDEO_URL>` after mainnet deploy.
+Separate post for the TapeOut / X Layer Chinese community.
 
-保险公司读不懂大模型，但他们读得懂芯片。Ceiling 是部署在 X Layer 上的 AI 代理自主赔付保障协议（非受监管保险合同）：把代理的每笔上限、每日上限、新收款人上限与暂扣线固化进 471 门 NAND TapeOut 芯片，任何人都能在浏览器里直接运行 `window.ceilingRecheck` 对全部 2^54 种输入重验 P1–P7 SAT 证明。
+保险公司读不懂大模型，但他们读得懂芯片。Ceiling 是已部署在 X Layer 主网上的 AI 代理自主赔付保障协议（非受监管保险合同）：把代理的每笔上限、每日上限、新收款人上限与暂扣线固化进 TapeOut 芯片（处理器 `0x63954A885f8743098F84Ab85eda40592d7545239`，定价 `#1`、理赔 `#2`、策略 `#3`），任何人都能在浏览器里直接运行 `window.ceilingRecheck` 对全部 2^54 种输入重验 P1–P7 SAT 证明。
 
-主网微型实盘演练（7 美元 USDT0 资金池 / 6 美元七天保障 / 0.50 美元保费）：代理尝试转出 5,000 美元 → **暂扣（Held）**，零资金转出；尝试 2.20 美元 → **拒绝（Refused）**，零资金转出；上限内的 2.00 美元 → **已支付（Paid）**。两名标记员在支付后确认诈骗地址，触发条件 A 由理赔芯片扣除 1 美元免赔额，自动将 **1.00 美元**退回保险库，资金池全程满足 `locked <= totalAssets`。
+X Layer 主网实盘演练（`1.50` 美元 USDT0 资金池 / `1.25` 美元保险库 / `1.50` 美元七天保障 / `0.50` 美元保费）：代理尝试转出 5,000 美元 → **暂扣（Held）**，零资金转出；尝试 1.50 美元 → **拒绝（Refused）**，零资金转出；上限内的 1.25 美元 → **已支付（Paid）**。两名标记员在支付后确认诈骗地址，触发条件 A 由理赔芯片扣除 1 美元免赔额，自动将 **0.25 美元**退回保险库，资金池全程满足 `locked <= totalAssets`（`$1.25 <= $1.675`）。
 
-我们已完成 Latch、Bastion Warden、TapeFlow、ChipShop 主网电路查验，主网上线后即为外部 TapeOut 团队提供免费 P1–P7 证明证书与首周保障。触发条件 B（72 小时退款窗口）仅在 Foundry 时间快进测试中验证，未在主网截止前走完。处理器地址与主网链接见下方回复。
+DeWEB 链上前端：[https://3-2-499.tapekit.org/](https://3-2-499.tapekit.org/)（`3.2.499.tape`） · 仪表盘：[https://ceiling-cover.vercel.app](https://ceiling-cover.vercel.app) · 触发条件 B（72 小时退款窗口）仅在 Foundry 时间快进测试中验证，未在主网截止前走完。
 
 ## Pre-flight checklist before posting
 
 - Verify every live address and OKLink tx hash comes from recorded `deployments/xlayer-mainnet.json` and regenerated `docs/SUBMISSION.md`.
-- Confirm `$5,000` says **Held** (`暂扣（Held）`), `$2.20` says **Refused** (`拒绝（Refused）`), and `$2.00` says **Paid** (`已支付（Paid）`).
+- Confirm `$5,000` says **Held** (`暂扣（Held）`), `$1.50` says **Refused** (`拒绝（Refused）`), and `$1.25` says **Paid** (`已支付（Paid）`).
 - Never include `0x...` ellipsis placeholders, fixture addresses, private keys, or mnemonics.

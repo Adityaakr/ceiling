@@ -18,7 +18,7 @@ export interface GatewayEnvConfig {
 
 export function resolveGatewayEnv(env: NodeJS.ProcessEnv = process.env): GatewayEnvConfig {
   const rawMode = env.CEILING_GATEWAY_MODE?.trim().toLowerCase();
-  const configPath = env.CEILING_CONFIG?.trim() || undefined;
+  const configPath = env.CEILING_CONFIG?.trim() || env.CEILING_DEPLOYMENT?.trim() || undefined;
   let mode: GatewayMode;
   if (!rawMode) {
     mode = configPath ? "chain" : "sandbox";
@@ -39,7 +39,7 @@ export function resolveGatewayEnv(env: NodeJS.ProcessEnv = process.env): Gateway
   const publicUrl = env.CEILING_GATEWAY_PUBLIC_URL?.trim() || undefined;
 
   let localLimitCents: number | null | undefined;
-  const rawLocalLimit = env.CEILING_GATEWAY_LOCAL_LIMIT_CENTS?.trim();
+  const rawLocalLimit = env.CEILING_GATEWAY_LOCAL_LIMIT_CENTS?.trim() ?? env.CEILING_LOCAL_LIMIT_CENTS?.trim();
   if (rawLocalLimit !== undefined && rawLocalLimit !== "") {
     const parsed = Number(rawLocalLimit);
     if (!Number.isSafeInteger(parsed) || parsed < 0) {

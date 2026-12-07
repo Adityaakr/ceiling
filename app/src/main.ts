@@ -453,6 +453,15 @@ function setWorkspaceMode(mode: WorkspaceMode) {
     loadedLedgerRows = [];
     renderPaymentTable();
     void refreshPool();
+    if (config.defaultVault) {
+      setVault(config.defaultVault);
+      void loadPayments(config.defaultVault).catch(() => undefined);
+    }
+    if (config.defaultCertId) {
+      const lookup = $<HTMLFormElement>("cert-lookup").elements.namedItem("certificate");
+      if (lookup instanceof HTMLInputElement && !lookup.value.trim()) lookup.value = config.defaultCertId;
+      void openCertificate(config.defaultCertId, outputOf($("cert-open"))).catch(() => undefined);
+    }
   }
 }
 
@@ -487,6 +496,12 @@ function show(name: AppView) {
     const vInput = $<HTMLFormElement>("payments-form").elements.namedItem("vault");
     if (vInput instanceof HTMLInputElement && !vInput.value.trim()) vInput.value = activeVault;
     renderPaymentTable();
+  } else if (name === "claims" && workspaceMode === "live" && !loadedLedgerRows.length && cfg().defaultVault) {
+    setVault(cfg().defaultVault!);
+    void loadPayments(cfg().defaultVault!).catch(() => undefined);
+  }
+  if (name === "cert" && workspaceMode === "live" && cfg().defaultCertId && $("cert-page").hidden) {
+    void openCertificate(cfg().defaultCertId!, outputOf($("cert-open"))).catch(() => undefined);
   }
   if (name === "pool" || isLanding || name === "overview") {
     if (workspaceMode === "sandbox" && !isLanding) renderSandboxPool();
@@ -2180,6 +2195,20 @@ function boot() {
   $("tapeout-command").textContent = TAPEOUT_COMMAND;
   renderTemplates();
   selectTemplate(config.templates[0].id);
+
+  // Pre-fill live mainnet defaults if provided in deployment config
+  if (config.defaultVault) setVault(config.defaultVault);
+  if (config.defaultCertId) {
+    activeCert = config.defaultCertId;
+    const buyCert = $<HTMLFormElement>("buy").elements.namedItem("certificate");
+    const lookupCert = $<HTMLFormElement>("cert-lookup").elements.namedItem("certificate");
+    if (buyCert instanceof HTMLInputElement) buyCert.value = config.defaultCertId;
+    if (lookupCert instanceof HTMLInputElement) lookupCert.value = config.defaultCertId;
+  }
+  if (config.defaultPolicyId) {
+    const filePolicy = $<HTMLFormElement>("file").elements.namedItem("policy");
+    if (filePolicy instanceof HTMLInputElement) filePolicy.value = String(config.defaultPolicyId);
+  }
 
   // Default mode: Live when readRpc is configured (e.g. X Layer Fork E2E), Sandbox when no RPC/wallet
   setWorkspaceMode(config.readRpc ? "live" : "sandbox");

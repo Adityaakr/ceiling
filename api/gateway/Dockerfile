@@ -10,6 +10,7 @@ COPY tsconfig.json ./
 COPY chips ./chips
 COPY prover ./prover
 COPY agent ./agent
+COPY deployments ./deployments
 COPY api/gateway ./api/gateway
 
 ENV CEILING_GATEWAY_HOST=0.0.0.0
