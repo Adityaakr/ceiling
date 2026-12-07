@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:http";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdtemp, readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BaseContract, Contract, ContractFactory, InterfaceAbi, JsonRpcProvider, getAddress, id, keccak256, toUtf8Bytes,
-  type ContractTransactionReceipt, type Log } from "ethers";
+import {
+  BaseContract, Contract, ContractFactory, InterfaceAbi, JsonRpcProvider, getAddress, id, keccak256,
+  toUtf8Bytes, type ContractTransactionReceipt, type Log,
+} from "ethers";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { compileClaims, compilePolicy, compilePricing, type Chip } from "../../chips/index.js";
 import { builtinTemplates } from "../src/logic.js";
@@ -20,29 +22,51 @@ const USDT0 = "0x779Ded0c9e1022225f8E0630b35a9b54bE713736";
 const BEM = "0x60e62efa9405d6873c5deabd4e6cc91c25363952";
 const LATCH = "0x3728a5dfE596F6bF7309cA911e61ecaC9b0b6813";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const SHOTS = "/tmp/ceiling-ce08-shots";
-const ARTIFACTS = "/opt/cursor/artifacts";
+const SHOTS = process.env.CEILING_SHOTS_DIR ?? join(tmpdir(), "ceiling-e2e-shots");
 
-test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
+function findAnvil(): string {
+  if (process.env.ANVIL_PATH) return process.env.ANVIL_PATH;
+  const local = join(homedir(), ".foundry/bin/anvil");
+  return existsSync(local) ? local : "anvil";
+}
+
+function findChrome(): string | undefined {
+  if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
+  const linux = "/usr/local/bin/google-chrome";
+  if (existsSync(linux)) return linux;
+  const macPw = join(homedir(), "Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing");
+  if (existsSync(macPw)) return macPw;
+  return undefined;
+}
+
+test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
   const anvil = startAnvil();
   let browser: Browser | undefined;
   let server: Server | undefined;
   let page: Page | undefined;
+  let provider: JsonRpcProvider | undefined;
   const consoleErrors: string[] = [];
   const extraRequests: string[] = [];
   try {
     await waitForRpc(anvil);
-    const provider = new JsonRpcProvider(RPC);
+    provider = new JsonRpcProvider(RPC);
     // Anvil's unlocked dev accounts carry EIP-7702 code, so ERC-1155 mints reject them.
     const owner = getAddress("0x000000000000000000000000000000000000c0e1");
     const agent = getAddress("0x000000000000000000000000000000000000a9e1");
     const payee = getAddress("0x000000000000000000000000000000000000b0ee");
     const treasury = getAddress("0x00000000000000000000000000000000000007ea");
-    for (const account of [owner, agent]) {
+    const guardian = getAddress("0x0000000000000000000000000000000000009001");
+    const admin = getAddress("0x000000000000000000000000000000000000ad01");
+    const flagger2 = getAddress("0x000000000000000000000000000000000000f1a2");
+    const revA = getAddress("0x0000000000000000000000000000000000005e01");
+    const revB = getAddress("0x0000000000000000000000000000000000005e02");
+    const revC = getAddress("0x0000000000000000000000000000000000005e03");
+    for (const account of [owner, agent, flagger2]) {
       await provider.send("anvil_impersonateAccount", [account]);
       await provider.send("anvil_setBalance", [account, "0x" + (1_000n * 10n ** 18n).toString(16)]);
     }
     const signer = await provider.getSigner(owner);
+    const flagger2Signer = await provider.getSigner(flagger2);
     const params = builtinTemplates[0].params;
     const policy = compilePolicy(params);
     const pricing = compilePricing();
@@ -50,7 +74,9 @@ test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
     await fundToken(provider, USDT0, owner, 300n * 1_000_000n);
     await fundToken(provider, BEM, owner, 10n ** 18n);
     const chips = await tapeOut(signer, [policy, pricing, claims]);
-    const deployed = await deployCeiling(signer, chips.pricing, chips.claims, treasury);
+    const deployed = await deployCeiling(signer, chips.pricing, chips.claims, {
+      treasury, guardian, admin, flaggers: [owner, flagger2], reviewers: [revA, revB, revC],
+    });
     const certId = await register(deployed.registry, deployed.factory, chips.policy, policy, params);
     const token = new Contract(USDT0, ["function approve(address,uint256) returns (bool)"], signer);
     await (await token.approve(deployed.pool.target, 200n * 1_000_000n)).wait();
@@ -66,9 +92,19 @@ test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
       cover: String(deployed.cover.target), claims: String(deployed.claims.target),
       pool: String(deployed.pool.target),
     }));
-    const htmlPath = join(dir, "index.html");
-    await run(process.execPath, ["app/build.mjs", configPath, htmlPath]);
+    const htmlPath = join(dir, "ceiling.html");
+    const vercelDir = join(dir, "dist-vercel");
+    await run(process.execPath, ["app/build.mjs", configPath, htmlPath, "--vercel", vercelDir]);
     const html = await readFile(htmlPath);
+    await mkdir(SHOTS, {recursive: true});
+    if (process.env.CEILING_SHOTS_DIR) {
+      await copyFile(htmlPath, join(SHOTS, "ceiling.html"));
+      await mkdir(join(SHOTS, "dist-vercel"), {recursive: true});
+      await copyFile(join(vercelDir, "index.html"), join(SHOTS, "dist-vercel", "index.html"));
+      await copyFile(join(vercelDir, "vercel.json"), join(SHOTS, "dist-vercel", "vercel.json"));
+      await copyFile(join(vercelDir, "og-card.svg"), join(SHOTS, "dist-vercel", "og-card.svg"));
+    }
+
     server = createServer((_req, res) => {
       res.writeHead(200, {"content-type": "text/html; charset=utf-8", "cache-control": "no-store"});
       res.end(html);
@@ -79,14 +115,11 @@ test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
     const origin = `http://127.0.0.1:${address.port}`;
 
     browser = await chromium.launch({
-      executablePath: process.env.CHROME_PATH ?? "/usr/local/bin/google-chrome",
+      executablePath: findChrome(),
       headless: true,
       args: ["--no-sandbox", "--disable-dev-shm-usage"],
     });
-    const context = await browser.newContext({
-      viewport: {width: 1280, height: 900},
-      recordVideo: {dir: join(dir, "video"), size: {width: 1280, height: 900}},
-    });
+    const context = await browser.newContext({viewport: {width: 1440, height: 900}});
     await context.addInitScript({content: walletScript(RPC, owner)});
     page = await context.newPage();
     page.on("pageerror", error => consoleErrors.push(error.message));
@@ -96,26 +129,58 @@ test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
       if (request.resourceType() === "document" || url.startsWith(RPC) || url.startsWith(origin)) return;
       extraRequests.push(`${request.resourceType()} ${url}`);
     });
-    await mkdir(SHOTS, {recursive: true});
+
+    // 1. Flagship Landing Page (#/) + Live Solvency Strip + Interactive 3-Chip Simulator
+    await page.goto(`${origin}/#/`, {waitUntil: "load"});
+    await until("hero solvency strip", async () => (await page?.locator("#hero-assets").innerText()) === "$200.00");
+    assert.equal(await page.locator("#hero-locked").innerText(), "$0.00");
+    assert.equal(await page.locator("#sim-outcome").innerText(), "HELD");
+    await page.screenshot({path: join(SHOTS, "desktop_landing_hero.png")});
+
+    await page.locator("#landing-sim").scrollIntoViewIfNeeded();
+    await page.locator('[data-preset="unapproved-220"]').click();
+    assert.equal(await page.locator("#sim-outcome").innerText(), "REFUSED");
+    await page.locator('[data-preset="scam-200"]').click();
+    assert.equal(await page.locator("#sim-outcome").innerText(), "PAID");
+    assert.equal(await page.locator("#sim-payout").innerText(), "$1");
+    assert.equal(await page.locator("#sim-premium").innerText(), "$0.50 / wk");
+    await page.locator("#sim-prove-btn").click();
+    await until("sim SAT proof", async () => (await page?.locator("#sim-sat-status").innerText())?.includes("Verified all") ?? false);
+    await page.locator("#landing-sim").screenshot({path: join(SHOTS, "desktop_simulator.png")});
+
+    // Full-page desktop landing screenshot (and zero horizontal overflow check)
+    const overflowDesktop = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(overflowDesktop, false, "Desktop landing page has horizontal overflow");
+    await page.screenshot({path: join(SHOTS, "desktop_landing_full.png"), fullPage: true});
+
+    // 2. Insure flow (#/insure) + local SAT proof + tamper detection + PR #4 4-arg buy
     await page.goto(`${origin}/#/insure`, {waitUntil: "load"});
     await until("chip sentence", async () => (await page?.locator("#sentence").innerText())?.includes("more than $20 a day") ?? false);
-    await shot(page, "#step-template", "screenshot_template.png");
-    await shot(page, "#step-chip", "screenshot_chip.png");
+    await page.locator("#insure-prove").click();
+    await until("insure SAT proof", async () => (await page?.locator("#insure-proof-panel [data-testid=proof-verdict]").innerText())?.includes("ALL 7 PROVEN") ?? false);
+    await page.screenshot({path: join(SHOTS, "desktop_insure_sat.png")});
+    await page.locator("#insure-tamper").click();
+    await until("insure tamper check", async () => (await page?.locator("#insure-proof-panel [data-testid=proof-verdict]").innerText())?.includes("COUNTEREXAMPLE") ?? false);
+    assert.ok(await page.locator("#insure-proof-panel [data-testid=cx-P2]").isVisible());
 
     await page.getByRole("button", {name: "Connect wallet"}).click();
     await until("wallet", async () => (await page?.locator("#wallet-status").innerText())?.includes("OKX Wallet") ?? false);
     await page.locator("#circuit input[name=circuit]").fill(chips.policy.toString());
     await page.locator("#circuit button").click();
     await until("netlist match", async () => (await page?.locator("#circuit-match").innerText())?.includes("matches this chip") ?? false);
-    await shot(page, "#step-tapeout", "screenshot_tapeout.png");
     await page.getByRole("button", {name: "Find by circuit"}).click();
     await until("certificate", async () => (await page?.locator("#cert-lookup output").innerText())?.includes("valid") ?? false);
+
+    // 3. Certificate page (#/cert/<id>) + CE-12 In-Browser SAT Proof Re-Check
     await page.locator("#cert-preview a", {hasText: "Certificate page"}).click();
     await until("certificate page", async () => (await page?.locator("#cert-page").innerText())?.includes("Valid") ?? false);
-    await shot(page, "#view-cert", "screenshot_certificate.png");
     assert.match(await page.locator("[data-testid=verify-command]").innerText(), /npm run ceiling -- verify/);
     assert.match(await page.locator("[data-testid=badge-html]").inputValue(), /Insured by Ceiling/);
+    await page.locator("[data-testid=recheck-btn]").click();
+    await until("cert SAT recheck", async () => (await page?.locator("#cert-recheck-panel [data-testid=proof-verdict]").innerText())?.includes("ALL 7 PROVEN") ?? false);
+    await page.locator("#view-cert").screenshot({path: join(SHOTS, "desktop_cert_recheck.png")});
 
+    // 4. Vault creation, funding, and PR #4 4-arg CoverDesk.buy(vault, cert, limit, maxPremium)
     await page.getByRole("link", {name: "Insure"}).click();
     await page.locator("#create input[name=agent]").fill(agent);
     await page.locator("#create button").click();
@@ -129,14 +194,17 @@ test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
     const assetsBefore = await provider.call({to: String(deployed.pool.target), data: id("totalAssets()").slice(0, 10)});
     await page.locator("#buy button[value=buy]").click();
     await until("cover", async () => (await page?.locator("#buy output").innerText())?.includes("Cover active") ?? false);
+
+    // 5. Pool Solvency view
     await page.getByRole("link", {name: "Pool"}).click();
     await until("locked cover", async () => (await page?.locator("#locked").innerText()) === "$140.00");
     assert.notEqual(await page.locator("#assets").innerText(), "$200.00");
     assert.match(await page.locator("#block-number").innerText(), /[0-9]/);
-    await shot(page, "#view-pool", "screenshot_pool.png");
+    await page.screenshot({path: join(SHOTS, "desktop_pool.png")});
     const assetsAfter = await provider.call({to: String(deployed.pool.target), data: id("totalAssets()").slice(0, 10)});
     assert.notEqual(BigInt(assetsAfter), BigInt(assetsBefore));
 
+    // 6. Agent payment -> 2-of-2 FlagRegistry confirmation -> PR #4 4-arg Filed claim -> settle
     const vault = getAddress(await page.locator("#fund input[name=vault]").inputValue());
     const vaultContract = new Contract(vault, [
       "function pay(address,uint256,bytes32) returns (uint256)",
@@ -145,12 +213,15 @@ test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
     const paid = await (await vaultContract.pay(payee, 5_000_000n, keccak256(toUtf8Bytes("fork")))).wait();
     assert.ok(paid);
     assert.equal((await vaultContract.payment(1))[2], 1n);
-    await (await deployed.flags.connect(signer).getFunction("flag")(payee, 3, keccak256(toUtf8Bytes("staged flag")))).wait();
+    // PR #4 requires flag timestamp > payment timestamp and 2 flagger confirmations
+    await provider.send("evm_increaseTime", [60]);
+    await provider.send("evm_mine", []);
+    await (await deployed.flags.connect(signer).getFunction("flag")(payee, 3, keccak256(toUtf8Bytes("staged flag 1")))).wait();
+    await (await deployed.flags.connect(flagger2Signer).getFunction("flag")(payee, 1, keccak256(toUtf8Bytes("staged flag 2")))).wait();
 
     await page.getByRole("link", {name: "Claims"}).click();
     await page.locator("#payments-form button").click();
     await until("payment list", async () => (await page?.locator("#payments").innerText())?.includes("Paid") ?? false);
-    await shot(page, "#view-claims", "screenshot_claims.png");
     await page.getByRole("button", {name: "File this payment"}).click();
     await page.locator("#file button").click();
     await until("filed", async () => (await page?.locator("#file output").innerText())?.includes("Claim") ?? false);
@@ -159,19 +230,34 @@ test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
     await page.getByRole("link", {name: "Pool"}).click();
     await until("payout", async () => (await page?.locator("#payouts").innerText()) === "$4.00");
     assert.equal(await page.locator("#locked").innerText(), "$136.00");
-    await shot(page, "#view-pool", "screenshot_pool_after_claim.png");
+
+    // 7. Mobile (390x844) layout & overflow check + screenshots
+    const mobileCtx = await browser.newContext({viewport: {width: 390, height: 844}});
+    await mobileCtx.addInitScript({content: walletScript(RPC, owner)});
+    const mobilePage = await mobileCtx.newPage();
+    mobilePage.on("pageerror", error => consoleErrors.push(error.message));
+    await mobilePage.goto(`${origin}/#/`, {waitUntil: "load"});
+    await until("mobile hero solvency", async () => (await mobilePage.locator("#hero-locked").innerText()) === "$136.00");
+    const overflowMobile = await mobilePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(overflowMobile, false, "Mobile landing page has horizontal overflow");
+    await mobilePage.screenshot({path: join(SHOTS, "mobile_landing_hero.png")});
+    await mobilePage.locator("#landing-sim").scrollIntoViewIfNeeded();
+    await mobilePage.locator('[data-preset="scam-200"]').click();
+    await mobilePage.locator("#sim-prove-btn").click();
+    await until("mobile sim SAT", async () => (await mobilePage.locator("#sim-sat-status").innerText())?.includes("Verified all") ?? false);
+    await mobilePage.screenshot({path: join(SHOTS, "mobile_simulator.png")});
+    await mobilePage.goto(`${origin}/#/cert/${certId}`, {waitUntil: "load"});
+    await until("mobile cert", async () => (await mobilePage.locator("#cert-page").innerText())?.includes("Valid") ?? false);
+    await mobilePage.locator("[data-testid=recheck-btn]").click();
+    await until("mobile cert SAT", async () => (await mobilePage.locator("#cert-recheck-panel [data-testid=proof-verdict]").innerText())?.includes("ALL 7 PROVEN") ?? false);
+    const overflowMobileCert = await mobilePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(overflowMobileCert, false, "Mobile certificate page has horizontal overflow");
+    await mobilePage.locator("#cert-recheck-panel").scrollIntoViewIfNeeded();
+    await mobilePage.screenshot({path: join(SHOTS, "mobile_cert_recheck.png")});
+    await mobileCtx.close();
+
     assert.deepEqual(consoleErrors, []);
     assert.deepEqual(extraRequests, []);
-    const video = page.video();
-    await page.close();
-    page = undefined;
-    await mkdir(ARTIFACTS, {recursive: true});
-    for (const name of ["screenshot_template.png", "screenshot_chip.png", "screenshot_tapeout.png",
-      "screenshot_certificate.png", "screenshot_pool.png", "screenshot_pool_after_claim.png", "screenshot_claims.png"]) {
-      await copyFile(join(SHOTS, name), join(ARTIFACTS, name));
-    }
-    if (video) await copyFile(await video.path(), join(ARTIFACTS, "owner_flow_fork_anvil.webm"));
-    provider.destroy();
   } catch (error) {
     if (page) {
       const outputs = await page.locator("output").allTextContents().catch(() => []);
@@ -181,6 +267,7 @@ test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
     console.error("REQUESTS", extraRequests);
     throw error;
   } finally {
+    provider?.destroy();
     server?.close();
     await browser?.close().catch(() => undefined);
     anvil.kill("SIGTERM");
@@ -188,7 +275,7 @@ test("owner flow on an X Layer Anvil fork", {timeout: 300_000}, async () => {
 });
 
 function startAnvil(): ChildProcess {
-  return spawn("anvil", [
+  return spawn(findAnvil(), [
     "--fork-url", "https://rpc.xlayer.tech", "--fork-block-number", String(FORK_BLOCK),
     "--chain-id", "196", "--host", "127.0.0.1", "--port", String(PORT), "--silent",
   ], {stdio: ["ignore", "pipe", "pipe"]});
@@ -198,7 +285,7 @@ async function waitForRpc(anvil: ChildProcess) {
   let log = "";
   anvil.stdout?.on("data", chunk => { log += chunk; });
   anvil.stderr?.on("data", chunk => { log += chunk; });
-  for (let attempt = 0; attempt < 50; attempt++) {
+  for (let attempt = 0; attempt < 60; attempt++) {
     if (anvil.exitCode != null) break;
     try {
       const response = await fetch(RPC, {
@@ -273,7 +360,12 @@ function eventValue(contract: BaseContract, receipt: ContractTransactionReceipt,
   throw new Error(`${name} event missing`);
 }
 
-async function deployCeiling(signer: Awaited<ReturnType<JsonRpcProvider["getSigner"]>>, pricing: bigint, claims: bigint, treasury: string) {
+async function deployCeiling(
+  signer: Awaited<ReturnType<JsonRpcProvider["getSigner"]>>,
+  pricing: bigint,
+  claims: bigint,
+  roles: {treasury: string; guardian: string; admin: string; flaggers: string[]; reviewers: [string, string, string]},
+) {
   async function deploy(name: string, args: unknown[]) {
     const {abi, bytecode} = artifact(name);
     const factory = new ContractFactory(abi, bytecode.object, signer);
@@ -281,12 +373,12 @@ async function deployCeiling(signer: Awaited<ReturnType<JsonRpcProvider["getSign
     await contract.waitForDeployment();
     return contract;
   }
-  const pool = await deploy("CoverPool", [USDT0]);
+  const pool = await deploy("CoverPool", [USDT0, roles.guardian]);
   const factory = await deploy("VaultFactory", [pool.target]);
   const registry = await deploy("CertificateRegistry", [LATCH, signer.address, 0]);
-  const cover = await deploy("CoverDesk", [registry.target, factory.target, pool.target, treasury, pricing]);
-  const flags = await deploy("FlagRegistry", [[signer.address]]);
-  const claimsDesk = await deploy("ClaimsDesk", [cover.target, flags.target, claims]);
+  const cover = await deploy("CoverDesk", [registry.target, factory.target, pool.target, roles.treasury, roles.admin, pricing]);
+  const flags = await deploy("FlagRegistry", [roles.admin, roles.flaggers]);
+  const claimsDesk = await deploy("ClaimsDesk", [cover.target, flags.target, claims, ...roles.reviewers]);
   await (await pool.getFunction("configure")(cover.target, claimsDesk.target)).wait();
   return {pool, factory, registry, cover, flags, claims: claimsDesk};
 }
@@ -333,10 +425,4 @@ async function until(label: string, predicate: () => Promise<boolean>) {
     await new Promise(resolve => setTimeout(resolve, 200));
   }
   throw new Error(`Timed out waiting for ${label}`);
-}
-
-async function shot(page: Page, selector: string, name: string) {
-  const locator = page.locator(selector);
-  await locator.scrollIntoViewIfNeeded();
-  await locator.screenshot({path: join(SHOTS, name)});
 }

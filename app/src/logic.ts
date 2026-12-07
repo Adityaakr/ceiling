@@ -1,4 +1,7 @@
-import { policyParams, type Policy } from "../../chips/index.js";
+import {
+  compileClaims, compilePolicy, compilePricing, pack, packPolicy, policyParams, simulator, unpack,
+  type Chip, type Policy,
+} from "../../chips/index.js";
 
 export type { Policy };
 
@@ -40,7 +43,7 @@ export const CALLS = {
   approve: "approve(address,uint256)",
   allowance: "allowance(address,address)",
   transfer: "transfer(address,uint256)",
-  buy: "buy(address,bytes32,uint32)",
+  buy: "buy(address,bytes32,uint32,uint256)",
   deposit: "deposit(uint256)",
   withdraw: "withdraw(uint256)",
   sharesOf: "sharesOf(address)",
@@ -63,7 +66,7 @@ export const CALLS = {
 export const EVENTS = {
   vault: "VaultCreated(address,address,address,uint256)",
   policy: "Bought(uint256,address,bytes32,uint32,uint256)",
-  claim: "Filed(uint256,uint256,uint256)",
+  claim: "Filed(uint256,uint256,uint256,bytes32)",
   registered: "Registered(bytes32,uint256,bytes32)",
 } as const;
 
@@ -85,7 +88,106 @@ export const builtinTemplates: Template[] = [
     {capTx: 1000, capTxNew: 1000, capDay: 1000, capDayNew: 1000, holdAbove: 500, hourStart: 0, hourEnd: 24}),
   template("shopper", "Shopper", "$50 a day to new stores, no hold",
     {capTx: 10000, capTxNew: 5000, capDay: 10000, capDayNew: 5000, holdAbove: 65534, hourStart: 0, hourEnd: 24}),
+  template("micro-cap", "Micro-cap demo", "$3/day, $2 new-payee, $2.50 hold · $6 cover / $0.50 wk",
+    {capTx: 300, capTxNew: 200, capDay: 300, capDayNew: 200, holdAbove: 250, hourStart: 0, hourEnd: 24}),
 ];
+
+let cachedPricing: {chip: Chip; evalChip: (input: Uint8Array) => Uint8Array} | null = null;
+let cachedClaims: {chip: Chip; evalChip: (input: Uint8Array) => Uint8Array} | null = null;
+
+function pricingRunner() {
+  if (!cachedPricing) {
+    const chip = compilePricing();
+    cachedPricing = {chip, evalChip: simulator(chip)};
+  }
+  return cachedPricing;
+}
+
+function claimsRunner() {
+  if (!cachedClaims) {
+    const chip = compileClaims();
+    cachedClaims = {chip, evalChip: simulator(chip)};
+  }
+  return cachedClaims;
+}
+
+export interface SimInput {
+  amountCents: number;
+  spentCents: number;
+  spentNewCents: number;
+  approved: boolean;
+  hour: number;
+  coverLimitCents: number;
+  flagged: boolean;
+}
+
+export interface SimOutput {
+  policyChip: Chip;
+  policyGates: number;
+  pricingGates: number;
+  claimsGates: number;
+  netlistHash: string;
+  saturatedAmountCents: number;
+  pay: boolean;
+  hold: boolean;
+  outcome: "Paid" | "Held" | "Refused";
+  flags: {A: boolean; B: boolean};
+  maxCover: number;
+  coverLimitCents: number;
+  weeklyPremiumCents: number;
+  claimEligible: boolean;
+  claimPayoutCents: number;
+}
+
+export function simulateThreeChips(params: Policy, input: SimInput): SimOutput {
+  const limits = policyParams(params);
+  const policyChip = compilePolicy(limits);
+  const evalPolicy = simulator(policyChip);
+  const saturatedAmountCents = Math.min(Math.max(0, Math.round(input.amountCents)), 65535);
+  const packedPolicy = packPolicy(
+    saturatedAmountCents,
+    Math.max(0, Math.round(input.spentCents)),
+    Math.max(0, Math.round(input.spentNewCents)),
+    input.approved,
+    Math.min(23, Math.max(0, Math.round(input.hour))),
+  );
+  const policyBits = evalPolicy(packedPolicy)[0];
+  const pay = (policyBits & 1) !== 0;
+  const hold = (policyBits & 2) !== 0;
+  const outcome: "Paid" | "Held" | "Refused" = pay ? "Paid" : hold ? "Held" : "Refused";
+
+  const flags = riskFlags(limits);
+  const maxCover = maxCoverCents(limits);
+  const coverLimitCents = Math.min(Math.max(100, Math.round(input.coverLimitCents)), Math.max(100, maxCover));
+  const pricing = pricingRunner();
+  const pricingBits = BigInt(coverLimitCents) | (flags.A ? 1n << 20n : 0n) | (flags.B ? 1n << 21n : 0n);
+  const weeklyPremiumCents = Number(unpack(pricing.evalChip(pack(pricingBits, 22))));
+
+  const claims = claimsRunner();
+  const claimEligible = pay && !input.approved && input.flagged;
+  const loss = pay ? saturatedAmountCents : 0;
+  const facts = (pay ? 1 : 0) | 2 | (claimEligible ? 4 : 0);
+  const claimsBits = BigInt(loss) | (BigInt(coverLimitCents) << 17n) | (BigInt(facts) << 37n);
+  const claimPayoutCents = Number(unpack(claims.evalChip(pack(claimsBits, 44))));
+
+  return {
+    policyChip,
+    policyGates: policyChip.netlist.length / 7,
+    pricingGates: pricing.chip.netlist.length / 7,
+    claimsGates: claims.chip.netlist.length / 7,
+    netlistHash: keccak256(policyChip.netlist),
+    saturatedAmountCents,
+    pay,
+    hold,
+    outcome,
+    flags,
+    maxCover,
+    coverLimitCents,
+    weeklyPremiumCents,
+    claimEligible,
+    claimPayoutCents,
+  };
+}
 
 export function parseLimits(fields: Record<string, string>): Policy {
   const params = {} as Record<(typeof PARAM_KEYS)[number], number>;

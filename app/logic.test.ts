@@ -11,7 +11,7 @@ import {
   encodeCall, eventMap, formatBaseUnits, formatCents, injectConfig, insuredBadge, keccak256,
   maxCoverCents, oklinkAddress, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
   parseUsdt, pickProvider, policyFile, prepareConfig, quoteWithdrawal, riskFlags, rulesInWords,
-  selectorMap, verifyCommand, type Eip1193,
+  selectorMap, simulateThreeChips, verifyCommand, type Eip1193,
 } from "./src/logic.js";
 
 const limits = (over: Partial<Policy> = {}): Policy => ({
@@ -59,19 +59,50 @@ test("ceiling sentence uses the daily caps", () => {
   assert.equal(formatBaseUnits(200_000_000n), "$200.00");
 });
 
-test("builtin templates match the published premiums", () => {
-  const [api, social, shopper] = builtinTemplates;
+test("builtin templates match the published premiums including micro-cap demo", () => {
+  const [api, social, shopper, micro] = builtinTemplates;
   assert.deepEqual(riskFlags(api.params), {A: false, B: false});
   assert.deepEqual(riskFlags(social.params), {A: true, B: false});
   assert.deepEqual(riskFlags(shopper.params), {A: true, B: true});
+  assert.deepEqual(riskFlags(micro.params), {A: true, B: false});
   assert.equal(pricingSpec(maxCoverCents(api.params), false, false), 109);
   assert.equal(pricingSpec(maxCoverCents(social.params), true, false), 81);
   assert.equal(pricingSpec(20_000, true, true), 312);
+  assert.equal(pricingSpec(600, true, false), 50);
   assert.equal(maxCoverCents(api.params), 14_000);
+  assert.equal(maxCoverCents(micro.params), 2_100);
   assert.match(rulesInWords(api.params).join(" "), /\$20/);
   assert.match(rulesInWords(shopper.params).join(" "), /No payment waits/);
   assert.equal(TAPEOUT_COMMAND, "npm run tapeout:mainnet -- --policy <file>");
   assert.deepEqual(policyParams(JSON.parse(policyFile(api.params))), api.params);
+
+  // Verify the 3 staged presets through the real compiled Policy, Pricing, and Claims NAND chips
+  const held = simulateThreeChips(micro.params, {
+    amountCents: 500_000, spentCents: 0, spentNewCents: 0, approved: false, hour: 14, coverLimitCents: 600, flagged: false,
+  });
+  assert.equal(held.outcome, "Held");
+  assert.equal(held.pay, false);
+  assert.equal(held.hold, true);
+  assert.equal(held.saturatedAmountCents, 65535);
+  assert.equal(held.weeklyPremiumCents, 50);
+  assert.equal(held.claimPayoutCents, 0);
+
+  const refused = simulateThreeChips(micro.params, {
+    amountCents: 220, spentCents: 0, spentNewCents: 0, approved: false, hour: 14, coverLimitCents: 600, flagged: false,
+  });
+  assert.equal(refused.outcome, "Refused");
+  assert.equal(refused.pay, false);
+  assert.equal(refused.hold, false);
+  assert.equal(refused.claimPayoutCents, 0);
+
+  const paidClaim = simulateThreeChips(micro.params, {
+    amountCents: 200, spentCents: 0, spentNewCents: 0, approved: false, hour: 14, coverLimitCents: 600, flagged: true,
+  });
+  assert.equal(paidClaim.outcome, "Paid");
+  assert.equal(paidClaim.pay, true);
+  assert.equal(paidClaim.hold, false);
+  assert.equal(paidClaim.weeklyPremiumCents, 50);
+  assert.equal(paidClaim.claimPayoutCents, 100);
 });
 
 test("templates.json accepts the CE-05 object or a bare array", () => {
@@ -80,7 +111,7 @@ test("templates.json accepts the CE-05 object or a bare array", () => {
     limits: {capTx: 10, capTxNew: 10, capDay: 10, capDayNew: 10, holdAbove: 10, hourStart: 0, hourEnd: 24},
   }]});
   assert.equal(parsed[0].summary, "A tight chip");
-  assert.deepEqual(parseTemplates(builtinTemplates).map(item => item.id), ["api-buyer", "social-tipper", "shopper"]);
+  assert.deepEqual(parseTemplates(builtinTemplates).map(item => item.id), ["api-buyer", "social-tipper", "shopper", "micro-cap"]);
   assert.throws(() => parseTemplates([{name: "Broken", params: {capTx: 1}}]), /capTxNew/);
 });
 
@@ -108,6 +139,8 @@ test("config injection checksums addresses and embeds selectors", () => {
   assert.equal(config.selectors.transfer, "0xa9059cbb");
   assert.equal(config.selectors.balanceOf, "0x70a08231");
   assert.equal(config.selectors.allowance, "0xdd62ed3e");
+  assert.equal(config.selectors.buy, "0xe83fd198");
+  assert.equal(config.events.claim, id("Filed(uint256,uint256,uint256,bytes32)"));
   for (const [key, signature] of Object.entries(CALLS)) assert.equal(config.selectors[key], id(signature).slice(0, 10));
   for (const [key, signature] of Object.entries(EVENTS)) assert.equal(config.events[key], id(signature));
   assert.deepEqual(selectorMap(signature => id(signature)).create, id(CALLS.create).slice(0, 10));
@@ -149,9 +182,9 @@ test("selectors, calldata, and ABI decoders match ethers", () => {
   const chip = compilePolicy(builtinTemplates[0].params);
   assert.equal(circuitMatches(chip.netlist, chip.netlist, {nIn: 54, nOut: 2, nState: 0, gates: chip.netlist.length / 7}), true);
   assert.equal(circuitMatches(chip.netlist, netlist, {nIn: 54, nOut: 2, nState: 0, gates: 1}), false);
-  const data = encodeCall(id(CALLS.buy).slice(0, 10), ["0x00000000000000000000000000000000000000ab", "0x" + "33".repeat(32), 14000n]);
-  assert.equal(data.slice(0, 10), id(CALLS.buy).slice(0, 10));
-  assert.equal(data.length, 10 + 64 * 3);
+  const data = encodeCall(id(CALLS.buy).slice(0, 10), ["0x00000000000000000000000000000000000000ab", "0x" + "33".repeat(32), 14000n, 1_090_000n]);
+  assert.equal(data.slice(0, 10), "0xe83fd198");
+  assert.equal(data.length, 10 + 64 * 4);
   assert.equal(parseUsdt("140.00").cents, 14000n);
   assert.equal(parseUsdt("1.09").base, 109n * CENT_BASE_UNITS);
   assert.throws(() => parseUsdt("1.091"), /two decimal/);
@@ -194,10 +227,11 @@ test("wallet choice, chain prompt, badge, and OKLink links", () => {
   assert.equal(typeof unused.request, "function");
 });
 
-test("node app/build.mjs writes one HTML file", async () => {
+test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle", async () => {
   const dir = await mkdtemp(join(tmpdir(), "ceiling-build-"));
   const config = join(dir, "deployments.json");
-  const output = join(dir, "out.html");
+  const output = join(dir, "ceiling.html");
+  const vercel = join(dir, "dist-vercel");
   await writeFile(config, JSON.stringify({
     chainId: 196,
     token: "0x779ded0c9e1022225f8e0630b35a9b54be713736",
@@ -212,7 +246,7 @@ test("node app/build.mjs writes one HTML file", async () => {
   }));
   const {spawn} = await import("node:child_process");
   const code = await new Promise<number>((resolve, reject) => {
-    const child = spawn(process.execPath, ["app/build.mjs", config, output], {stdio: "inherit"});
+    const child = spawn(process.execPath, ["app/build.mjs", config, output, "--vercel", vercel], {stdio: "inherit"});
     child.on("error", reject);
     child.on("exit", status => resolve(status ?? 1));
   });
@@ -220,14 +254,26 @@ test("node app/build.mjs writes one HTML file", async () => {
   const page = await readFile(output, "utf8");
   assert.equal(page.includes("/*__CEILING_CONFIG__*/"), false);
   assert.equal(page.includes("/*__CEILING_BUNDLE__*/"), false);
+  assert.equal(page.includes("<!--__CEILING_META__-->"), false);
   assert.match(page, /0x779Ded0c9e1022225f8E0630b35a9b54bE713736/);
   assert.match(page, /0x095ea7b3/);
+  assert.match(page, /0xe83fd198/);
+  assert.match(page, /Insurers can't read an LLM/);
+  assert.match(page, /Micro-cap demo/);
   assert.match(page, /payees you haven't approved/);
   assert.match(page, /npm run tapeout:mainnet -- --policy <file>/);
   assert.match(page, /API buyer/);
   assert.doesNotMatch(page, /<script[^>]+src=/i);
   assert.doesNotMatch(page, /\beval\s*\(/);
   assert.doesNotMatch(page, /fonts\.googleapis|satoshi/i);
-  assert.equal(Buffer.byteLength(page) < 300 * 1024, true);
+  assert.equal(Buffer.byteLength(page) < 160 * 1024, true, `DeWEB bundle too large: ${Buffer.byteLength(page)} bytes`);
+
+  const vercelIndex = await readFile(join(vercel, "index.html"), "utf8");
+  assert.match(vercelIndex, /property="og:title"/);
+  assert.match(vercelIndex, /name="twitter:card"/);
+  const vercelCfg = JSON.parse(await readFile(join(vercel, "vercel.json"), "utf8"));
+  assert.equal(vercelCfg.cleanUrls, true);
+  const ogSvg = await readFile(join(vercel, "og-card.svg"), "utf8");
+  assert.match(ogSvg, /Insurers can't read an LLM/);
   await rm(dir, {recursive: true});
 });
