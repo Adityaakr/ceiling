@@ -196,7 +196,7 @@ test("state file stays outside the worktree, mode 0600, and key-free", async () 
   rmSync(dir, {recursive: true});
 });
 
-test("templates use the confirmed limits including micro-demo", () => {
+test("templates use the confirmed limits including micro-demo and ultra-micro", () => {
   const file = JSON.parse(readFileSync(new URL("../deployments/templates.json", import.meta.url), "utf8"));
   const byId = Object.fromEntries(file.templates.map((template: {id: string}) => [template.id, template]));
   const keys = ["capTx", "capTxNew", "capDay", "capDayNew", "holdAbove", "hourStart", "hourEnd"];
@@ -205,11 +205,13 @@ test("templates use the confirmed limits including micro-demo", () => {
     assert.deepEqual(keys.map(key => byId[id].params[key]), values);
     assert.equal(byId[id].status, "confirmed");
     assert.deepEqual(loadPolicyParams(byId[id]), Object.fromEntries(keys.map((key, i) => [key, values[i]])));
+    assert.deepEqual(loadPolicyParams(file, id), Object.fromEntries(keys.map((key, i) => [key, values[i]])));
   };
   expectParams("api-buyer", [2000, 500, 2000, 500, 1000, 0, 24]);
   expectParams("social-tipper", [1000, 1000, 1000, 1000, 500, 0, 24]);
   expectParams("shopper", [10000, 5000, 10000, 5000, 65534, 0, 24]);
   expectParams("micro-demo", [300, 200, 300, 200, 250, 0, 24]);
+  expectParams("ultra-micro", [200, 125, 200, 125, 175, 0, 24]);
   assert.equal(JSON.stringify(file).includes("TODO(aditya)"), false);
 });
 
@@ -267,6 +269,9 @@ test("deployment merge keeps existing fields and adds tape-out records", () => {
 test("argument and eval-count parsing", () => {
   assert.deepEqual(parseArgs(["--fork", "--policy", "a.json", "--name", "API buyer", "--eval-cases", "32"]), {
     send: false, fork: true, confirm: undefined, policy: "a.json", name: "API buyer", evalCases: 32,
+  });
+  assert.deepEqual(parseArgs(["--policy", "ultra-micro"]), {
+    send: false, fork: false, confirm: undefined, policy: "ultra-micro", name: "ultra-micro", evalCases: undefined,
   });
   assert.throws(() => parseArgs(["--policy", "a.json"]), /requires --name/);
   assert.throws(() => parseArgs(["--send", "--wat"]), /Unknown argument/);

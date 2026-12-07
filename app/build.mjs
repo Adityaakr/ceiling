@@ -75,7 +75,8 @@ try {
       '<meta name="twitter:description" content="Formally verified TapeOut policy chips backed by full-reserve USDT0 cover on X Layer.">',
       '<meta name="twitter:image" content="/og-card.svg">',
     ].join("\n");
-    const vercelPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", () => ogMeta), config);
+    const vercelConfig = {...config, enableGatewayHealth: true};
+    const vercelPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", () => ogMeta), vercelConfig);
     assertCleanPage(vercelPage, 230 * 1024);
     const vercelHtml = join(vercelDir, "index.html");
     const vercelJson = join(vercelDir, "vercel.json");

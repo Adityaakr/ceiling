@@ -151,8 +151,13 @@ export function chipKey(name: string): string {
   return key;
 }
 
-export function loadPolicyParams(value: unknown): Policy {
+export function loadPolicyParams(value: unknown, templateId?: string): Policy {
   const record = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  if (Array.isArray(record.templates) && templateId) {
+    const found = (record.templates as Array<Record<string, unknown>>).find(item => item && item.id === templateId);
+    if (!found) throw new Error(`Unknown policy template "${templateId}"`);
+    return loadPolicyParams(found);
+  }
   const params = record.params && typeof record.params === "object" ? record.params : value;
   return policyParams(params as Policy);
 }
@@ -209,7 +214,13 @@ export function parseArgs(argv: string[]) {
     else if (token === "--eval-cases") args.evalCases = Number(requiredValue(argv, ++i, token));
     else throw new Error(`Unknown argument ${token}`);
   }
-  if (args.policy && !args.name) throw new Error("--policy requires --name");
+  if (args.policy && !args.name) {
+    if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(args.policy)) {
+      args.name = args.policy;
+    } else {
+      throw new Error("--policy requires --name");
+    }
+  }
   if (args.name && !args.policy) throw new Error("--name requires --policy");
   return args;
 }

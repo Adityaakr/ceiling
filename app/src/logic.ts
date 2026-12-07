@@ -22,12 +22,16 @@ export interface AppConfig {
   claims: string;
   pool: string;
   readRpc?: string;
+  gatewayUrl?: string;
+  enableGatewayHealth?: boolean;
   fork: boolean;
   fromBlock?: string;
   templates: Template[];
   selectors: Record<string, string>;
   events: Record<string, string>;
 }
+
+export const DEFAULT_GATEWAY_URL = "https://gateway-production-26d85310.up.railway.app";
 
 export const PARAM_KEYS = ["capTx", "capTxNew", "capDay", "capDayNew", "holdAbove", "hourStart", "hourEnd"] as const;
 export const CENT_BASE_UNITS = 10_000n;
@@ -385,6 +389,16 @@ export function prepareConfig(raw: Record<string, unknown>, checksum: (address: 
     }
     readRpc = url.href;
   }
+  let gatewayUrl = DEFAULT_GATEWAY_URL;
+  if (raw.gatewayUrl != null && raw.gatewayUrl !== "") {
+    if (typeof raw.gatewayUrl !== "string") throw new Error("Invalid gateway URL");
+    const url = new URL(raw.gatewayUrl);
+    const local = url.protocol === "http:" && url.hostname === "127.0.0.1";
+    if ((!local && url.protocol !== "https:") || url.username || url.password) {
+      throw new Error("Expected a public HTTPS gateway URL or a loopback URL");
+    }
+    gatewayUrl = url.href.replace(/\/+$/, "");
+  }
   let fromBlock: string | undefined;
   if (raw.fromBlock != null && raw.fromBlock !== "") {
     if (typeof raw.fromBlock !== "number" && typeof raw.fromBlock !== "string") throw new Error("Invalid fromBlock");
@@ -394,7 +408,8 @@ export function prepareConfig(raw: Record<string, unknown>, checksum: (address: 
   }
   if (!templates.length) throw new Error("Expected a templates array");
   return {
-    chainId: 196, ...addresses, readRpc, fork: raw.fork === true, fromBlock, templates,
+    chainId: 196, ...addresses, readRpc, gatewayUrl, enableGatewayHealth: false,
+    fork: raw.fork === true, fromBlock, templates,
     selectors: selectorMap(hash), events: eventMap(hash),
   };
 }

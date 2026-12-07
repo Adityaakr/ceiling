@@ -74,6 +74,24 @@
       "flags": {"A": true, "B": false},
       "exampleCoverCents": 600,
       "exampleWeeklyPremiumCents": 50
+    },
+    {
+      "id": "ultra-micro",
+      "name": "Ultra micro",
+      "summary": "$2 a day, $1.25 to new payees, holds payments over $1.75",
+      "status": "confirmed",
+      "params": {
+        "capTx": 200,
+        "capTxNew": 125,
+        "capDay": 200,
+        "capDayNew": 125,
+        "holdAbove": 175,
+        "hourStart": 0,
+        "hourEnd": 24
+      },
+      "flags": {"A": true, "B": false},
+      "exampleCoverCents": 150,
+      "exampleWeeklyPremiumCents": 50
     }
   ]
 }

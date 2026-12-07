@@ -1,5 +1,5 @@
 import { chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { AbiCoder, Contract, Interface, JsonRpcProvider, JsonRpcSigner, Wallet, getAddress,
@@ -424,14 +424,19 @@ function loadPrimaryPolicy(path: string) {
   return loadPolicyParams(JSON.parse(text));
 }
 
-function loadExtra(path: string, name: string) {
-  const text = readFileSync(path, "utf8");
+function loadExtra(pathOrTemplate: string, name: string) {
+  const isTemplateSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathOrTemplate) && !existsSync(pathOrTemplate);
+  const sourcePath = isTemplateSlug ? resolve(repoRoot, "deployments/templates.json") : pathOrTemplate;
+  const text = readFileSync(sourcePath, "utf8");
   if (text.length > 100_000) throw new Error("Policy params file is too large");
-  const key = chipKey(name);
+  const key = chipKey(name || pathOrTemplate);
   try {
-    return {name: key, chip: compilePolicy(loadPolicyParams(JSON.parse(text)))};
+    const templateId = isTemplateSlug ? pathOrTemplate : name || undefined;
+    return {name: key, chip: compilePolicy(loadPolicyParams(JSON.parse(text), templateId))};
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith("Chip name")) throw error;
+    if (error instanceof Error && (error.message.startsWith("Chip name") || error.message.startsWith("Unknown policy template"))) {
+      throw error;
+    }
     throw new Error("Policy params must be integers. Template gaps are TODO(aditya).");
   }
 }

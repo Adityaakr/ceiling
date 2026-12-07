@@ -1,6 +1,6 @@
 import { compilePolicy, type Chip } from "../../chips/index.js";
 import {
-  type AppConfig, type Eip1193, type OnChainCert, type PaymentRow, type Policy,
+  type AppConfig, DEFAULT_GATEWAY_URL, type Eip1193, type OnChainCert, type PaymentRow, type Policy,
   SHARE_VIRTUAL, TAPEOUT_COMMAND, assetsForShares, ceilingSentence, chainMessage, circuitMatches,
   decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment, encodeCall, formatBaseUnits,
   formatCents, hexToWords, insuredBadge, keccak256, maxCoverCents, oklinkAddress, parseAddress,
@@ -491,6 +491,9 @@ function show(name: AppView) {
   if (name === "pool" || isLanding || name === "overview") {
     if (workspaceMode === "sandbox" && !isLanding) renderSandboxPool();
     else void refreshPool();
+  }
+  if (name === "connect") {
+    void checkGatewayHealth();
   }
   window.scrollTo({top: 0, behavior: "instant" as ScrollBehavior});
 }
@@ -1095,10 +1098,52 @@ function setConnectTab(tab: "dots" | "mcp" | "okx" | "rest") {
   }
 }
 
+let gatewayHealthChecked = false;
+
+function gatewayBaseUrl(): string {
+  return (cfg().gatewayUrl || DEFAULT_GATEWAY_URL).replace(/\/+$/, "");
+}
+
+async function checkGatewayHealth() {
+  const badge = document.getElementById("pg-gateway-health");
+  if (!badge) return;
+  if (!cfg().enableGatewayHealth) {
+    badge.textContent = "Local chip · Offline-safe";
+    badge.className = "pill";
+    return;
+  }
+  if (gatewayHealthChecked) return;
+  gatewayHealthChecked = true;
+  badge.textContent = "Checking /health…";
+  badge.className = "pill";
+  try {
+    const res = await fetch(`${gatewayBaseUrl()}/health`, {cache: "no-store"});
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json() as {ok?: boolean; mode?: string};
+    if (data.ok) {
+      badge.textContent = `Live · ${data.mode ?? "sandbox"} · 200 OK`;
+      badge.className = "pill emerald";
+      return;
+    }
+    badge.textContent = "Degraded";
+    badge.className = "pill amber";
+  } catch {
+    gatewayHealthChecked = false;
+    badge.textContent = "Offline / unreachable";
+    badge.className = "pill amber";
+  }
+}
+
 function renderConnectSnippets() {
   const vault = activeVault || SAMPLE_VAULT_DOT;
   const cert = activeCert || SAMPLE_CERT_MICRO;
   const p = limits ?? SAMPLE_MICRO_PARAMS;
+  const gw = gatewayBaseUrl();
+
+  $("dots-mcp-url").textContent = `${gw}/mcp`;
+  $("dots-openapi-url").textContent = `${gw}/openapi.json`;
+  const pgGw = document.getElementById("pg-gateway-url");
+  if (pgGw) pgGw.textContent = gw;
 
   $("dots-instructions").textContent = [
     `You operate a Ceiling-insured agent vault (${vault}) on X Layer (chain 196).`,
@@ -1136,16 +1181,21 @@ function renderConnectSnippets() {
   ].join("\n");
 
   $("rest-curl-snippet").textContent = [
-    "# 1. Policy-checked vault payment (REST gateway)",
-    "curl -X POST https://api.ceiling.cover/v1/pay \\",
-    "  -H 'Content-Type: application/json' \\",
-    `  -d '{"vault":"${vault}","payee":"${SAMPLE_PAYEE_API}","amountCents":200,"memo":"api-call"}'`,
+    "# 1. Public health & OpenAPI 3.1 schema",
+    `curl ${gw}/health`,
+    `curl ${gw}/openapi.json`,
     "",
-    "# 2. Gasless 7-day cover via x402 (HTTP 402 + EIP-3009)",
-    `curl "https://api.ceiling.cover/quote?vault=${vault}&certId=${cert}&limit=600"`,
-    "curl -X POST https://api.ceiling.cover/cover \\",
-    "  -H 'Content-Type: application/json' -H 'X-PAYMENT: <eip3009-sig>' \\",
-    `  -d '{"vault":"${vault}","certId":"${cert}","limit":600}'`,
+    "# 2. Policy-checked vault payment (REST gateway, Bearer token required)",
+    `curl -X POST ${gw}/v1/simulate-pay \\`,
+    "  -H 'Authorization: Bearer <CEILING_GATEWAY_TOKEN>' \\",
+    "  -H 'Content-Type: application/json' \\",
+    `  -d '{"payee":"${SAMPLE_PAYEE_API}","amountCents":200,"memo":"api-call"}'`,
+    "",
+    "# 3. Weekly cover quote (370-NAND pricing chip)",
+    `curl -X POST ${gw}/v1/quote-cover \\`,
+    "  -H 'Authorization: Bearer <CEILING_GATEWAY_TOKEN>' \\",
+    "  -H 'Content-Type: application/json' \\",
+    `  -d '{"limitCents":600}' # cert ${cert.slice(0, 10)}…`,
   ].join("\n");
 
   // Pre-fill vault security forms with active vault if empty

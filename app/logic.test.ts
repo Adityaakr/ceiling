@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { AbiCoder, getAddress, id, keccak256 as ethersKeccak } from "ethers";
 import { compilePolicy, policyParams, pricingSpec, type Policy } from "../chips/index.js";
 import {
-  CALLS, CENT_BASE_UNITS, EVENTS, TAPEOUT_COMMAND, assetsForShares, builtinTemplates, ceilingSentence,
+  CALLS, CENT_BASE_UNITS, DEFAULT_GATEWAY_URL, EVENTS, TAPEOUT_COMMAND, assetsForShares, builtinTemplates, ceilingSentence,
   chainMessage, circuitMatches, decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment,
   encodeCall, eventMap, formatBaseUnits, formatCents, injectConfig, insuredBadge, keccak256,
   maxCoverCents, oklinkAddress, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
@@ -134,6 +134,11 @@ test("config injection checksums addresses and embeds selectors", () => {
   assert.equal(config.token, getAddress(raw.token));
   assert.equal(config.fork, true);
   assert.equal(config.readRpc, "http://127.0.0.1:18547/");
+  assert.equal(config.gatewayUrl, DEFAULT_GATEWAY_URL);
+  assert.equal(config.enableGatewayHealth, false);
+  const customGw = prepareConfig({...raw, gatewayUrl: "https://gw.example.com/"}, getAddress, id, config.templates);
+  assert.equal(customGw.gatewayUrl, "https://gw.example.com");
+  assert.throws(() => prepareConfig({...raw, gatewayUrl: "http://example.com"}, getAddress, id, config.templates), /gateway URL/);
   assert.equal(BigInt(config.fromBlock ?? "0"), 77763195n);
   assert.equal(config.selectors.approve, "0x095ea7b3");
   assert.equal(config.selectors.transfer, "0xa9059cbb");

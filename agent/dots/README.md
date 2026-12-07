@@ -13,7 +13,33 @@ Prompt guardrails fail when an autonomous agent reads untrusted web pages, email
 
 ---
 
-## Step 1: Run the Ceiling Agent HTTP Gateway (60 seconds)
+## Live Hosted Sandbox Gateway (Ready Now)
+
+Ceiling hosts a live zero-spend **sandbox** gateway on Railway running the real compiled TapeOut policy, pricing, and claims NAND chips in memory:
+
+- **Base URL**: `https://gateway-production-26d85310.up.railway.app`
+- **Public Health**: `GET https://gateway-production-26d85310.up.railway.app/health`
+- **Public OpenAPI 3.1 Schema**: `GET https://gateway-production-26d85310.up.railway.app/openapi.json`
+- **Remote Streamable HTTP MCP** (Bearer token required): `POST https://gateway-production-26d85310.up.railway.app/mcp`
+- **REST API** (Bearer token required): `/v1/status`, `/v1/payments`, `/v1/certificate`, `/v1/simulate-pay`, `/v1/pay`, `/v1/quote-cover`, `/v1/buy-cover`, `/v1/demo/attack`
+
+Protected routes (`/mcp` and `/v1/*`) require `Authorization: Bearer <CEILING_GATEWAY_TOKEN>` (requests without a valid Bearer token return HTTP `401`). Quick curl test:
+
+```bash
+# Public endpoints
+curl -s https://gateway-production-26d85310.up.railway.app/health
+curl -s https://gateway-production-26d85310.up.railway.app/openapi.json | head -c 300
+
+# Authenticated MCP tools/list
+curl -s -X POST https://gateway-production-26d85310.up.railway.app/mcp \
+  -H "Authorization: Bearer $CEILING_GATEWAY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+---
+
+## Step 1: Run Your Own Ceiling Agent HTTP Gateway (Optional, 60 seconds)
 
 Start the gateway in zero-spend **sandbox mode** (runs the real compiled policy, pricing, and claims NAND chips in memory):
 
@@ -50,7 +76,7 @@ Choose **Option A (Recommended: Remote MCP)** or **Option B (OpenAPI 3.1 Actions
 2. Go to **Tools / Connectors -> Add MCP Server (Remote HTTP)**.
 3. Configure:
    - **Name**: `Ceiling Vault`
-   - **Server URL**: `https://<your-gateway-domain>/mcp`
+   - **Server URL**: `https://gateway-production-26d85310.up.railway.app/mcp` (or your own self-hosted gateway URL)
    - **Authentication**: `Bearer Token` -> paste your `CEILING_GATEWAY_TOKEN`
 4. Save and verify that all 6 tools appear:
    - `ceiling_status`
@@ -63,7 +89,7 @@ Choose **Option A (Recommended: Remote MCP)** or **Option B (OpenAPI 3.1 Actions
 ### Option B: OpenAPI 3.1 Custom Actions (`GET /openapi.json`)
 
 1. In your Dot or Custom GPT settings, select **Add Action -> Import from URL**.
-2. Enter `https://<your-gateway-domain>/openapi.json`.
+2. Enter `https://gateway-production-26d85310.up.railway.app/openapi.json` (or your own self-hosted gateway URL).
 3. Set **Authentication** to **API Key -> Bearer** and paste `CEILING_GATEWAY_TOKEN`.
 4. (For OpenAI / xAI API agents using direct function calling, import [`tools.openai.json`](./tools.openai.json).)
 
