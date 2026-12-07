@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { buildAgentCard, buildGatewayLlmsTxt, buildMcpManifest } from "./discovery.js";
 import { scrubSecrets } from "./explain.js";
 import { handleMcpPayload } from "./mcp-http.js";
 import { buildOpenApiSpec } from "./openapi.js";
@@ -101,6 +102,27 @@ async function handleRequest(
         authRequired: Boolean(options.token),
       });
       sendJson(res, 200, spec);
+      return;
+    }
+
+    if (method === "GET" && pathname === "/llms.txt") {
+      const serverUrl = options.publicUrl ?? inferServerUrl(req);
+      const health = await backend.health(Boolean(options.token));
+      sendText(res, 200, buildGatewayLlmsTxt({ serverUrl, health }));
+      return;
+    }
+
+    if (method === "GET" && pathname === "/.well-known/agent-card.json") {
+      const serverUrl = options.publicUrl ?? inferServerUrl(req);
+      const health = await backend.health(Boolean(options.token));
+      sendJson(res, 200, buildAgentCard({ serverUrl, health }));
+      return;
+    }
+
+    if (method === "GET" && pathname === "/.well-known/mcp.json") {
+      const serverUrl = options.publicUrl ?? inferServerUrl(req);
+      const health = await backend.health(Boolean(options.token));
+      sendJson(res, 200, buildMcpManifest({ serverUrl, health }));
       return;
     }
 
@@ -283,6 +305,22 @@ function sendJson(
     ...extraHeaders,
   });
   res.end(payload);
+}
+
+function sendText(
+  res: ServerResponse,
+  status: number,
+  body: string,
+  extraHeaders?: Record<string, string>,
+): void {
+  res.writeHead(status, {
+    ...CORS_HEADERS,
+    "content-type": "text/plain; charset=utf-8",
+    "content-length": String(Buffer.byteLength(body)),
+    "cache-control": "no-store",
+    ...extraHeaders,
+  });
+  res.end(body);
 }
 
 async function readJsonObject(req: IncomingMessage): Promise<Record<string, unknown>> {

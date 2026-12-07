@@ -6,6 +6,30 @@ Built for X Layer TapeOut Accelerate. The deadline is 7 December 2026, 23:59 UTC
 
 Chip amounts are USDT cents. Contract token amounts are 6-decimal base units. 1 cent is 10,000 base units (`Stablecoin.CENT` in `contracts/src/TapeOut.sol`).
 
+## Verify Everything Live in 15 Seconds (`npm run verify:judge`)
+
+Read-only, zero private keys, `$0` spend — independently re-verifies all 7 live X Layer mainnet & ecosystem proofs (TapeOut Processor `#499` & 3 chip netlists, live Z3 SMT **P1–P7** re-proof of mainnet Policy `#3`, `CertificateRegistry.isValid`, `CoverPool` full-reserve solvency, 3-outcome staged attack receipts + `$0.25` Trigger A settlement, TapeKit DeWEB byte-for-byte SHA-256, and live Railway gateway discovery):
+
+```sh
+npm ci
+npm run verify:judge            # Markdown verdict table (7/7 CHECKS PASSED)
+npm run verify:judge -- --json  # Machine-readable JSON for autonomous agents
+```
+
+| Live Surface | Link / Path |
+| --- | --- |
+| Dashboard (Vercel) | [https://ceiling-cover.vercel.app](https://ceiling-cover.vercel.app) |
+| DeWEB App (`3.2.499.tape`) | [https://3-2-499.tapekit.org/](https://3-2-499.tapekit.org/) (`x-tape-verified: 1`, SHA-256 `0x697ae37e…`) |
+| ChatGPT Dots / MCP Gateway (Railway, `chain` mode) | [https://gateway-production-26d85310.up.railway.app](https://gateway-production-26d85310.up.railway.app) (`/health`, `/openapi.json`, `/llms.txt`, `/.well-known/agent-card.json`, `/.well-known/mcp.json`) |
+| Agent & Reviewer Guide | [AGENTS.md](AGENTS.md) · [llms.txt](llms.txt) · [llms-full.txt](llms-full.txt) |
+| Installable Multi-Harness Agent Skill | [skills/ceiling/SKILL.md](skills/ceiling/SKILL.md) (`npx skills add Adityaakr/ceiling`, mirrored at `.agents/skills/ceiling/SKILL.md`) |
+
+### Connect ChatGPT Dots, Claude, Codex, or OKX Onchain OS in 3 Steps
+
+1. **Discover live gateway & schema (no auth):** `curl -s https://gateway-production-26d85310.up.railway.app/health` and `/.well-known/agent-card.json` (or `/openapi.json` for OpenAI Actions).
+2. **Attach Remote Streamable HTTP MCP:** Point your ChatGPT Dot or MCP client at `https://gateway-production-26d85310.up.railway.app/mcp` with `Authorization: Bearer <CEILING_GATEWAY_TOKEN>` (all 6 tools: `ceiling_status`, `ceiling_certificate`, `ceiling_simulate_pay`, `ceiling_pay`, `ceiling_quote_cover`, `ceiling_list_payments`).
+3. **Add standing guardrails & install skill:** Paste [agent/dots/DOT_INSTRUCTIONS.md](agent/dots/DOT_INSTRUCTIONS.md) into your Dot (or install [skills/ceiling/SKILL.md](skills/ceiling/SKILL.md)). Full walkthrough: [agent/dots/README.md](agent/dots/README.md).
+
 ## Status on main
 
 | Piece | Status | Where |
@@ -68,6 +92,7 @@ npm run lint:md
 
 | Command | Purpose |
 | --- | --- |
+| `npm run verify:judge` | Independently verify all 7 live X Layer mainnet, Z3 P1–P7, DeWEB SHA-256, and Railway gateway proofs (read-only, `-- --json` supported) |
 | `npm run typecheck` | Typecheck root (`tsc --noEmit`) and `agent/` (`tsc --noEmit -p agent`) |
 | `npm test` | Run all unit tests across `chips/`, `prover/`, `app/`, `agent/`, `agent/demo/`, `api/keeper/`, `api/x402/`, `api/tapesend/`, and `scripts/` |
 | `npm run test:browser` | Run Playwright browser E2E against a local Anvil fork (`app/e2e/fork.test.ts`) |

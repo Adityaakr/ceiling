@@ -31,7 +31,8 @@
     "deweb": "tsx scripts/deweb-publish.ts",
     "tapesend": "tsx api/tapesend/cli.ts",
     "tapesend:fork": "tsx api/tapesend/fork-run.ts",
-    "submission": "tsx scripts/fill-submission.ts"
+    "submission": "tsx scripts/fill-submission.ts",
+    "verify:judge": "tsx scripts/verify-judge.ts"
   },
   "dependencies": {
     "@noble/ciphers": "2.4.0",

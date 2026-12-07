@@ -1,6 +1,9 @@
 {
   "globs": [
     "README.md",
+    "AGENTS.md",
+    "skills/ceiling/SKILL.md",
+    ".agents/skills/ceiling/SKILL.md",
     "docs/VIDEO_SHOTLIST.md",
     "docs/X_THREAD.md",
     "docs/SUBMISSION.md",

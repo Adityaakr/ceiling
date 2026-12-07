@@ -87,6 +87,37 @@ test("health, CORS, OpenAPI 3.1 schema, and Bearer auth enforcement", async () =
       }
     }
 
+    // Public AI-native discovery routes work without auth and return permissive CORS.
+    const llmsRes = await fetch(`${server.url}/llms.txt`);
+    assert.equal(llmsRes.status, 200);
+    assert.equal(llmsRes.headers.get("access-control-allow-origin"), "*");
+    assert.match(llmsRes.headers.get("content-type") ?? "", /^text\/plain/i);
+    const llmsText = await llmsRes.text();
+    assert.match(llmsText, /Ceiling Agent HTTP Gateway/);
+    assert.match(llmsText, /https:\/\/gateway\.ceiling\.example\/mcp/);
+    assert.match(llmsText, /0x63954A885f8743098F84Ab85eda40592d7545239/);
+    assert.match(llmsText, /npm run verify:judge/);
+
+    const card = await jsonRequest(server.url, "/.well-known/agent-card.json");
+    assert.equal(card.status, 200);
+    assert.equal(card.headers.get("access-control-allow-origin"), "*");
+    assert.match(card.headers.get("content-type") ?? "", /^application\/json/i);
+    assert.equal(card.body.url, "https://gateway.ceiling.example");
+    assert.equal((card.body.runtime as { mode: string; authRequired: boolean }).mode, "sandbox");
+    assert.equal((card.body.runtime as { authRequired: boolean }).authRequired, true);
+    assert.equal((card.body.interfaces as { mcp: string }).mcp, "https://gateway.ceiling.example/mcp");
+    assert.equal((card.body.verification as { chainId: number }).chainId, 196);
+    assert.equal((card.body.skills as unknown[]).length, 6);
+
+    const mcpManifest = await jsonRequest(server.url, "/.well-known/mcp.json");
+    assert.equal(mcpManifest.status, 200);
+    assert.equal(mcpManifest.headers.get("access-control-allow-origin"), "*");
+    assert.match(mcpManifest.headers.get("content-type") ?? "", /^application\/json/i);
+    assert.equal((mcpManifest.body.transport as { type: string; url: string }).type, "streamable-http");
+    assert.equal((mcpManifest.body.transport as { url: string }).url, "https://gateway.ceiling.example/mcp");
+    assert.equal((mcpManifest.body.authentication as { type: string }).type, "bearer");
+    assert.equal((mcpManifest.body.tools as unknown[]).length, 6);
+
     // Missing or invalid Bearer token is rejected with 401 on /v1/* and /mcp.
     for (const [method, path, body] of [
       ["GET", "/v1/status", undefined],
