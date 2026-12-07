@@ -53,7 +53,7 @@ try {
 
   // Primary: pure single-file DeWEB HTML
   const dewebPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", ""), config);
-  assertCleanPage(dewebPage, 160 * 1024);
+  assertCleanPage(dewebPage, 220 * 1024);
   await writeFile(output, dewebPage);
   const bytes = Buffer.byteLength(dewebPage);
   console.log(`Wrote DeWEB bundle ${output} (${bytes} bytes)`);
@@ -76,7 +76,7 @@ try {
       '<meta name="twitter:image" content="/og-card.svg">',
     ].join("\n");
     const vercelPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", () => ogMeta), config);
-    assertCleanPage(vercelPage, 170 * 1024);
+    assertCleanPage(vercelPage, 230 * 1024);
     const vercelHtml = join(vercelDir, "index.html");
     const vercelJson = join(vercelDir, "vercel.json");
     const ogCard = join(vercelDir, "og-card.svg");

@@ -61,6 +61,9 @@ export const CALLS = {
   payments: "payments(uint256)",
   balanceOf: "balanceOf(address)",
   vaultCodehash: "vaultCodehash()",
+  setAllowed: "setAllowed(address,bool)",
+  setAgent: "setAgent(address)",
+  release: "release(uint256)",
 } as const;
 
 export const EVENTS = {

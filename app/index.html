@@ -110,13 +110,13 @@ header {
 
 .brand svg { width: 26px; height: 26px; display: block; }
 
-nav {
+#marketing-header nav {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-nav a {
+#marketing-header nav a {
   text-decoration: none;
   font-size: 0.88rem;
   font-weight: 500;
@@ -126,9 +126,9 @@ nav a {
   transition: color 160ms var(--ease-ui), background 160ms var(--ease-ui);
 }
 
-nav a:hover { color: var(--ink); background: var(--surface); }
+#marketing-header nav a:hover { color: var(--ink); background: var(--surface); }
 
-nav a[aria-current="page"] {
+#marketing-header nav a[aria-current="page"] {
   color: var(--ink);
   background: var(--surface-2);
   font-weight: 600;
@@ -1278,67 +1278,593 @@ h3 {
 
 .final-cta .btn.ghost:hover { background: rgba(255, 255, 255, 0.08); }
 
-/* ==================== PRODUCT APP SHELL ==================== */
-.app-shell {
-  padding: 36px 0 68px;
+/* ==================== FULL-BLEED WORKSPACE SHELL ==================== */
+body.app-mode #marketing-header,
+body.app-mode #marketing-footer {
+  display: none !important;
 }
 
-.app-head {
+.ws-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  background: var(--surface);
+}
+
+.ws-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 14, 23, 0.36);
+  backdrop-filter: blur(2px);
+  z-index: 55;
+}
+
+.ws-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: var(--canvas);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 14px 16px;
+  gap: 18px;
+  z-index: 60;
+  overflow-y: auto;
+}
+
+.ws-brand-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+}
+
+.ws-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.ws-brand svg { width: 28px; height: 28px; display: block; flex-shrink: 0; }
+.ws-brand-text { display: grid; line-height: 1.15; }
+.ws-brand-text strong { font-size: 0.98rem; font-weight: 760; letter-spacing: -0.03em; color: var(--ink); }
+.ws-brand-text span { font-size: 0.72rem; color: var(--ink-muted); font-weight: 500; }
+
+.ws-close-btn {
+  display: none;
+  min-height: 32px;
+  width: 32px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-body);
+  border: 1px solid var(--border);
+}
+
+.ws-nav {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  flex: 1;
+}
+
+.ws-nav-section {
+  font-size: 0.69rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  padding: 8px 10px 4px;
+}
+
+.ws-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  text-decoration: none;
+  font-size: 0.87rem;
+  font-weight: 540;
+  color: var(--ink-body);
+  transition: background 140ms var(--ease-ui), color 140ms var(--ease-ui), border-color 140ms var(--ease-ui);
+}
+
+.ws-nav a svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.82;
+}
+
+.ws-nav a:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.ws-nav a[aria-current="page"],
+.ws-nav a[aria-current="page"]:hover {
+  background: var(--cobalt-soft);
+  border-color: rgba(37, 99, 235, 0.18);
+  color: var(--cobalt);
+  font-weight: 640;
+  transition: none;
+}
+
+.ws-nav a[aria-current="page"] svg { opacity: 1; }
+
+.ws-nav-badge {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 650;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  border: 1px solid var(--amber-border);
+}
+
+.ws-sidebar-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.ws-net-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 560;
+  color: var(--ink-body);
+}
+
+.ws-back-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 520;
+  color: var(--ink-muted);
+  transition: color 140ms var(--ease-ui), background 140ms var(--ease-ui);
+}
+
+.ws-back-link:hover { color: var(--ink); background: var(--surface); }
+
+.ws-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ws-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  min-height: 60px;
+  padding: 10px 28px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ws-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ws-menu-btn {
+  display: none;
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+
+.ws-topbar-title {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Segmented Mode Switcher */
+.mode-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.mode-switch button {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.mode-switch button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.55); }
+
+.mode-switch button[aria-pressed="true"],
+.mode-switch button[aria-pressed="true"]:hover {
+  background: var(--canvas);
+  color: var(--ink);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: none;
+}
+
+.ws-content {
+  width: min(1160px, 100%);
+  margin: 0 auto;
+  padding: 24px 28px 56px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+
+.ws-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--canvas);
+  border: 1px solid var(--cobalt-border);
+  font-size: 0.82rem;
+  color: var(--ink-body);
+}
+
+.ws-banner strong { color: var(--cobalt); font-weight: 660; }
+
+#wallet-status {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--ink-body);
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+}
+
+#wallet-status:empty { display: none; }
+#wallet-status[data-error] {
+  color: var(--crimson-ink);
+  background: var(--crimson-soft);
+  border-color: var(--crimson-border);
+}
+
+.ws-view-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
 }
 
-.app-head h1 {
-  font-size: clamp(1.75rem, 3.2vw, 2.35rem);
-  letter-spacing: -0.035em;
+.ws-view-head h2 {
+  font-size: 1.32rem;
+  letter-spacing: -0.028em;
 }
 
-.app-head p {
-  margin: 6px 0 0;
+.ws-view-head p {
+  margin: 3px 0 0;
+  font-size: 0.88rem;
   color: var(--ink-body);
-  font-size: 0.94rem;
-  max-width: 60ch;
 }
 
-#wallet-status {
-  display: block;
-  min-height: 1.2em;
-  font-size: 0.84rem;
+/* Overview KPI Strip & Fleet Cards */
+.kpi-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kpi-tile {
+  background: var(--canvas);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  padding: 16px 18px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.kpi-tile .kpi-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 560;
   color: var(--ink-muted);
-  margin-top: 6px;
 }
 
-#wallet-status[data-error] { color: var(--crimson); }
+.kpi-tile .kpi-val {
+  font-family: var(--mono);
+  font-size: 1.38rem;
+  font-weight: 740;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
 
-/* Guided Stepper */
+.kpi-tile .kpi-val.emerald { color: var(--emerald); }
+.kpi-tile .kpi-val.amber { color: var(--amber-ink); }
+.kpi-tile .kpi-sub { font-size: 0.76rem; color: var(--ink-muted); }
+
+.ov-attack-strip {
+  background: var(--canvas);
+  border: 1px solid var(--cobalt-border);
+  border-radius: 12px;
+  padding: 13px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.ov-attack-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+
+.ov-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.agent-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.agent-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 13px;
+  transition: border-color 160ms var(--ease-ui), background 160ms var(--ease-ui);
+}
+
+.agent-card:hover {
+  border-color: var(--border-strong);
+  background: var(--canvas);
+}
+
+.agent-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.agent-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+
+.agent-meta {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.agent-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.agent-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ink-body);
+}
+
+.agent-progress-head strong {
+  font-family: var(--mono);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.bar-thin {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.bar-thin > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cobalt-bright);
+  transition: width 320ms var(--ease-out);
+}
+
+.bar-thin > span.warn { background: var(--amber); }
+.bar-thin > span.emerald { background: var(--emerald); }
+
+.agent-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.agent-cover-meta {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-family: var(--mono);
+}
+
+/* Pending Holds & Activity Feed */
+.hold-card {
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.hold-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hold-amount {
+  font-family: var(--mono);
+  font-size: 1.15rem;
+  font-weight: 740;
+  color: var(--ink);
+}
+
+.hold-reason {
+  font-size: 0.8rem;
+  color: var(--amber-ink);
+  line-height: 1.4;
+}
+
+.activity-list {
+  display: grid;
+  gap: 0;
+}
+
+.activity-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.activity-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.activity-row:first-child { padding-top: 0; }
+
+.activity-title {
+  font-size: 0.84rem;
+  font-weight: 620;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-sub {
+  font-family: var(--mono);
+  font-size: 0.73rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-amt {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  font-weight: 660;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Guided 1-Step-Per-Screen Wizard Stepper */
 .stepper {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 10px;
 }
 
 .step-pill {
+  min-height: 0;
   background: var(--canvas);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 12px 16px;
+  padding: 12px 15px;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 12px;
-  text-decoration: none;
-  transition: border-color 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui);
+  text-align: left;
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: none;
+  transition: border-color 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui), background 160ms var(--ease-ui);
 }
 
-.step-pill:hover { border-color: var(--border-strong); }
+.step-pill:hover { background: var(--canvas); border-color: var(--border-strong); }
 
 .step-pill.active {
+  background: var(--canvas);
   border-color: var(--cobalt-bright);
-  box-shadow: 0 0 0 2px var(--cobalt-soft);
+  box-shadow: 0 0 0 2px var(--cobalt-soft), var(--shadow-sm);
 }
 
 .step-num {
@@ -1359,31 +1885,238 @@ h3 {
 .step-pill.done .step-num { background: var(--emerald); color: #FFFFFF; }
 
 .step-pill strong { display: block; font-size: 0.86rem; font-weight: 660; color: var(--ink); }
-.step-pill > div > span { display: block; font-size: 0.76rem; color: var(--ink-muted); }
+.step-pill > div > span { display: block; font-size: 0.75rem; color: var(--ink-muted); }
+
+.wizard-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+}
+
+.confirm-card {
+  background: var(--emerald-soft);
+  border: 1px solid var(--emerald-border);
+  border-radius: 13px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+
+.confirm-card.idle {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+/* Connect Agent Hub & Tool Playground */
+.connect-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.seg-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.seg-tab {
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seg-tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.65); }
+
+.seg-tab[aria-selected="true"] {
+  background: var(--canvas);
+  color: var(--cobalt);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.endpoint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.endpoint-url {
+  font-family: var(--mono);
+  font-size: 0.79rem;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-block-wrap {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.code-block-wrap > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.code-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.78rem;
+  font-weight: 620;
+  color: var(--ink-body);
+  min-width: 0;
+}
+
+.code-block-head > span:first-child {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-block-head .buttons {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.code-block-wrap pre {
+  margin: 0;
+  max-height: 220px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.playground-sticky {
+  position: sticky;
+  top: 76px;
+}
+
+.pg-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pg-tool-btn {
+  min-height: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  justify-content: stretch;
+  font-weight: 500;
+}
+
+.pg-tool-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.pg-tool-btn[aria-pressed="true"] {
+  background: var(--canvas);
+  border-color: var(--cobalt-bright);
+  box-shadow: 0 0 0 2px var(--cobalt-soft);
+}
+
+.pg-tool-btn strong { font-family: var(--mono); font-size: 0.78rem; font-weight: 660; color: var(--ink); }
+.pg-tool-btn small { font-size: 0.73rem; color: var(--ink-muted); }
+
+.pg-console {
+  background: #0F172A;
+  color: #E2E8F0;
+  border-radius: 11px;
+  padding: 14px 16px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.52;
+  overflow: auto;
+  max-height: 360px;
+  margin: 0;
+  border: 1px solid #1E293B;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Filter Pills (Claims) */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-pill {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-body);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.filter-pill:hover { color: var(--ink); border-color: var(--border-strong); background: var(--surface-2); }
+.filter-pill[aria-pressed="true"] {
+  background: var(--ink);
+  color: #FFFFFF;
+  border-color: var(--ink);
+}
 
 /* App Cards & Grids */
-.stack { display: grid; gap: 20px; min-width: 0; }
+.stack { display: grid; gap: 18px; min-width: 0; }
 .stack > * { min-width: 0; }
 
 .app-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  gap: 18px;
   align-items: start;
 }
 
 .app-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 16px;
   align-items: start;
 }
 
 .panel {
   background: var(--canvas);
-  border-radius: 16px;
-  box-shadow: var(--shadow-md);
-  padding: 24px;
+  border-radius: 15px;
+  box-shadow: var(--shadow-sm);
+  padding: 22px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1394,12 +2127,17 @@ h3 {
   align-items: flex-start;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+}
+
+.panel-head h2, .panel-head h3 {
+  font-size: 1.06rem;
+  letter-spacing: -0.02em;
 }
 
 .panel-sub {
   margin: 4px 0 0;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   color: var(--ink-body);
 }
 
@@ -1408,12 +2146,12 @@ h3 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 button.choice {
   min-height: 0;
-  padding: 11px 13px;
+  padding: 10px 12px;
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
@@ -1424,7 +2162,7 @@ button.choice {
   align-content: start;
   justify-content: stretch;
   font-weight: 620;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
 }
 
 button.choice:hover { background: var(--surface-2); border-color: var(--border-strong); }
@@ -1432,8 +2170,8 @@ button.choice:hover { background: var(--surface-2); border-color: var(--border-s
 button.choice small {
   color: var(--ink-muted);
   font-weight: 450;
-  font-size: 0.76rem;
-  line-height: 1.35;
+  font-size: 0.74rem;
+  line-height: 1.32;
 }
 
 button.choice[aria-pressed="true"] {
@@ -1446,13 +2184,24 @@ button.choice[aria-pressed="true"] {
 button.choice[aria-pressed="true"] small { color: var(--ink-body); }
 
 form { display: grid; align-content: start; gap: 12px; }
-form.limits { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; margin-top: 14px; }
+form.limits { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; margin-top: 12px; }
+
+.insure-sliders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
 
 label {
   display: grid;
   align-content: start;
   gap: 5px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 560;
   color: var(--ink-body);
 }
@@ -1460,9 +2209,9 @@ label {
 .hint {
   color: var(--cobalt);
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   font-weight: 550;
-  min-height: 1.1em;
+  min-height: 1.05em;
 }
 
 .span2 { grid-column: 1 / -1; }
@@ -1470,8 +2219,8 @@ label {
 
 output {
   display: block;
-  min-height: 1.3em;
-  font-size: 0.84rem;
+  min-height: 1.25em;
+  font-size: 0.83rem;
   color: var(--ink-body);
   overflow-wrap: anywhere;
 }
@@ -1479,12 +2228,12 @@ output {
 output[data-error] { color: var(--crimson); font-weight: 500; }
 
 .sentence {
-  margin: 0 0 16px;
-  padding: 14px 16px;
+  margin: 0 0 14px;
+  padding: 13px 15px;
   border-radius: 11px;
   background: var(--surface);
   border: 1px solid var(--border);
-  font-size: 1rem;
+  font-size: 0.96rem;
   line-height: 1.45;
   font-weight: 600;
   color: var(--ink);
@@ -1493,19 +2242,19 @@ output[data-error] { color: var(--crimson); font-weight: 500; }
 
 .details {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: 145px minmax(0, 1fr);
   gap: 8px 14px;
   margin: 0;
-  padding: 14px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 
-.details dt { font-size: 0.82rem; color: var(--ink-muted); font-weight: 500; }
+.details dt { font-size: 0.8rem; color: var(--ink-muted); font-weight: 500; }
 .details dd {
   margin: 0;
   font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -1514,14 +2263,14 @@ output[data-error] { color: var(--crimson); font-weight: 500; }
 .details dd a:hover { text-decoration: underline; }
 
 pre {
-  margin: 0 0 14px;
-  padding: 12px 14px;
+  margin: 0 0 12px;
+  padding: 11px 13px;
   overflow: auto;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
   font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--ink);
 }
 
@@ -1532,7 +2281,7 @@ pre {
   background: var(--emerald-soft);
   border: 1px solid var(--emerald-border);
   color: var(--emerald-ink);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 640;
 }
 
@@ -1546,17 +2295,17 @@ pre {
   align-content: start;
 }
 
-.sub-card h3 { font-size: 0.94rem; }
+.sub-card h3 { font-size: 0.92rem; }
 
 /* Proof Panel */
 .proof-panel {
-  margin-top: 16px;
+  margin-top: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 16px;
+  padding: 14px;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -1570,7 +2319,7 @@ pre {
 
 .proof-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 8px;
   min-width: 0;
 }
@@ -1579,7 +2328,7 @@ pre {
   background: var(--canvas);
   border: 1px solid var(--border);
   border-radius: 9px;
-  padding: 10px 12px;
+  padding: 9px 11px;
   display: grid;
   gap: 4px;
   min-width: 0;
@@ -1595,15 +2344,15 @@ pre {
 .proof-row.fail { border-color: var(--crimson-border); background: var(--crimson-soft); }
 
 .proof-row-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.proof-row code { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-body); }
+.proof-row code { font-family: var(--mono); font-size: 0.73rem; color: var(--ink-body); }
 
 .proof-cx {
-  padding: 12px 14px;
+  padding: 11px 13px;
   border-radius: 9px;
   border: 1px solid var(--crimson-border);
   background: var(--crimson-soft);
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--crimson-ink);
   overflow-wrap: anywhere;
 }
@@ -1612,22 +2361,22 @@ pre {
 .pool-kpis {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0 0 20px;
+  gap: 14px;
+  margin: 0 0 18px;
 }
 
 .pool-kpi {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 13px 15px;
 }
 
-.pool-kpi dt { font-size: 0.78rem; color: var(--ink-muted); font-weight: 500; margin: 0; }
+.pool-kpi dt { font-size: 0.76rem; color: var(--ink-muted); font-weight: 500; margin: 0; }
 .pool-kpi dd {
   margin: 4px 0 0;
   font-family: var(--mono);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 740;
   letter-spacing: -0.03em;
   color: var(--ink);
@@ -1642,47 +2391,47 @@ pre {
   gap: 10px;
   flex-wrap: wrap;
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   color: var(--ink-muted);
 }
 
 .preview-line {
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   color: var(--cobalt);
   min-height: 1.2em;
 }
 
 .note {
-  margin: 18px 0 0;
-  padding: 14px 16px;
+  margin: 16px 0 0;
+  padding: 13px 15px;
   border-radius: 11px;
   background: var(--surface);
   border: 1px solid var(--border);
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   color: var(--ink-body);
 }
 
 .note strong { color: var(--ink); }
 
 /* Claims Table */
-.table-wrap { overflow-x: auto; margin-top: 14px; }
+.table-wrap { overflow-x: auto; margin-top: 12px; }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
 }
 
 th, td {
   text-align: left;
-  padding: 11px 10px;
+  padding: 10px 10px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
 
 th {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--ink-muted);
   background: var(--surface);
@@ -1697,8 +2446,8 @@ tbody tr:hover { background: var(--surface); }
   align-items: flex-start;
   gap: 16px;
   flex-wrap: wrap;
-  padding-bottom: 18px;
-  margin-bottom: 18px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -1706,7 +2455,7 @@ tbody tr:hover { background: var(--surface); }
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .cert-cap-tile {
@@ -1716,12 +2465,12 @@ tbody tr:hover { background: var(--surface); }
   padding: 12px 14px;
 }
 
-.cert-cap-tile span { display: block; font-size: 0.76rem; color: var(--ink-muted); }
+.cert-cap-tile span { display: block; font-size: 0.75rem; color: var(--ink-muted); }
 .cert-cap-tile strong {
   display: block;
   margin-top: 3px;
   font-family: var(--mono);
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 720;
   color: var(--ink);
 }
@@ -1732,7 +2481,7 @@ ul.rules {
   display: grid;
   gap: 6px;
   color: var(--ink-body);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
 }
 
 /* ==================== FOOTER ==================== */
@@ -1771,6 +2520,26 @@ footer {
 }
 
 /* ==================== RESPONSIVE ==================== */
+@media (max-width: 1024px) {
+  .ws-shell { grid-template-columns: 1fr; }
+  .ws-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 264px;
+    transform: translateX(-105%);
+    transition: transform 220ms var(--ease-out);
+    box-shadow: var(--shadow-lg);
+  }
+  body.nav-open .ws-sidebar { transform: translateX(0); }
+  body.nav-open .ws-backdrop { display: block; }
+  .ws-menu-btn, .ws-close-btn { display: inline-flex; }
+  .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-grid, .connect-grid { grid-template-columns: 1fr; }
+  .playground-sticky { position: static; }
+}
+
 @media (max-width: 980px) {
   .hero-grid, .sim-body, .contrast-grid, .eco-wrap, .app-grid-2, .app-grid-3 { grid-template-columns: 1fr; }
   .solvency-metrics, .pool-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1781,9 +2550,14 @@ footer {
 @media (max-width: 680px) {
   .wrap { width: calc(100% - 28px); }
   .top { flex-wrap: wrap; padding: 10px 0; gap: 10px; }
-  nav { order: 3; width: 100%; overflow-x: auto; padding-bottom: 2px; }
-  nav a { padding: 6px 10px; font-size: 0.83rem; white-space: nowrap; }
-  .net-status { display: none; }
+  #marketing-header nav { order: 3; width: 100%; overflow-x: auto; padding-bottom: 2px; }
+  #marketing-header nav a { padding: 6px 10px; font-size: 0.83rem; white-space: nowrap; }
+  .ws-topbar { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+  .ws-topbar-right { width: 100%; justify-content: space-between; }
+  .ws-content { padding: 16px 14px 44px; gap: 14px; }
+  .kpi-grid-4 { grid-template-columns: 1fr; }
+  .pg-btn-grid, .insure-sliders { grid-template-columns: 1fr; }
+  .seg-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { padding: 32px 0 40px; }
   .band { padding: 48px 0; }
   .hero-actions .btn, .hero-actions button { width: 100%; }
@@ -1793,13 +2567,13 @@ footer {
   .scale-row { grid-template-columns: 1fr; gap: 6px; }
   .scale-val { text-align: left; }
   .verdict-pins { text-align: left; }
-  .panel, .scale-card, .sim-studio, .solvency-card { padding: 18px; }
+  .panel, .scale-card, .sim-studio, .solvency-card { padding: 16px; }
   textarea { word-break: break-all; }
 }
 </style>
 </head>
 <body>
-<header>
+<header id="marketing-header">
   <div class="wrap top">
     <a class="brand" href="#/">
       <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -1809,16 +2583,13 @@ footer {
       </svg>
       <span>Ceiling</span>
     </a>
-    <nav aria-label="Main">
-      <a href="#/">Overview</a>
-      <a href="#/insure">Insure</a>
-      <a href="#/pool">Pool</a>
-      <a href="#/claims">Claims</a>
-      <a href="#/cert">Verify</a>
+    <nav aria-label="Marketing navigation">
+      <a href="#section-solution" data-scroll="section-solution">How it works</a>
+      <a href="#section-ecosystem" data-scroll="section-ecosystem">Security</a>
+      <a href="#/app/certificates">Certificates</a>
     </nav>
     <div class="header-right">
-      <span class="net-status" id="network"><span class="dot" id="net-dot" aria-hidden="true"></span><span id="network-label">X Layer (196)</span></span>
-      <button id="connect" type="button" class="secondary sm">Connect wallet</button>
+      <a class="btn sm" href="#/app" id="marketing-open-app">Open App</a>
     </div>
   </div>
 </header>
@@ -1833,7 +2604,7 @@ footer {
             <h1>Provable spending cover for AI agents.</h1>
             <p class="hero-lead">Insurers can't read an LLM — they can read a chip. Ceiling reads your agent's TapeOut policy chip on X Layer, proves its worst-case daily spend across 2⁵⁴ inputs, and backs it with full-reserve USDT0.</p>
             <div class="hero-actions">
-              <a class="btn" href="#/insure">Insure an agent</a>
+              <a class="btn" href="#/app/insure">Insure an agent</a>
               <button class="secondary" id="cta-sim" type="button">Try interactive demo</button>
             </div>
             <div class="hero-facts" aria-label="Protocol guarantees">
@@ -2353,7 +3124,7 @@ footer {
               <h3>Live Pool Solvency</h3>
               <span style="font-size:0.84rem;color:var(--ink-body);" id="hero-invariant">Every active cap backed 1:1 in USDT0.</span>
             </div>
-            <a class="btn secondary sm" href="#/pool">Inspect pool</a>
+            <a class="btn secondary sm" href="#/app/pool">Inspect pool</a>
           </div>
 
           <div class="solvency-metrics">
@@ -2390,329 +3161,749 @@ footer {
             <p>Compile and formally prove a TapeOut policy chip in seconds, then activate 7-day USDT0 cover.</p>
           </div>
           <div class="buttons">
-            <a class="btn light" href="#/insure">Insure an agent</a>
-            <a class="btn ghost" href="#/cert">Verify a certificate</a>
+            <a class="btn light" href="#/app/insure">Insure an agent</a>
+            <a class="btn ghost" href="#/app/certificates">Verify a certificate</a>
           </div>
         </div>
       </div>
     </section>
   </div>
 
-  <!-- ==================== INTERACTIVE PRODUCT APP SHELL ==================== -->
-  <div class="wrap app-shell" id="app-shell" hidden>
-    <section class="app-head">
-      <div>
-        <h1 id="app-title">Insure an agent</h1>
-        <p id="app-intro">Configure spending caps, formally prove P1–P7 in your browser, and activate full-reserve cover on X Layer.</p>
+  <!-- ==================== FULL-BLEED WORKSPACE APP SHELL (#/app/*) ==================== -->
+  <div class="ws-shell" id="app-shell" hidden>
+    <div class="ws-backdrop" id="ws-backdrop" aria-hidden="true"></div>
+
+    <aside class="ws-sidebar" id="ws-sidebar" aria-label="Workspace sidebar">
+      <div class="ws-brand-wrap">
+        <a class="ws-brand" href="#/app">
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#0A0E17"/>
+            <path d="M7 22V13.5L16 8l9 5.5V22" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="11.5" y1="22" x2="20.5" y2="22" stroke="#2563EB" stroke-width="2.3" stroke-linecap="round"/>
+          </svg>
+          <span class="ws-brand-text">
+            <strong>Ceiling</strong>
+            <span>Workspace</span>
+          </span>
+        </a>
+        <button id="ws-close-btn" class="ws-close-btn" type="button" aria-label="Close navigation">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="ws-nav" id="ws-nav" aria-label="Workspace navigation">
+        <div class="ws-nav-section">Fleet</div>
+        <a href="#/app" data-nav="overview">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </a>
+        <a href="#/app/insure" data-nav="insure">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Insure Agent</span>
+        </a>
+        <a href="#/app/connect" data-nav="connect">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Connect Agent</span>
+        </a>
+
+        <div class="ws-nav-section">Protocol</div>
+        <a href="#/app/pool" data-nav="pool">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+          <span>Pool &amp; Solvency</span>
+        </a>
+        <a href="#/app/claims" data-nav="claims">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+          <span>Claims &amp; Alerts</span>
+          <span class="ws-nav-badge" id="nav-holds-badge" hidden>1</span>
+        </a>
+        <a href="#/app/certificates" data-nav="cert">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+          <span>Certificates</span>
+        </a>
+      </nav>
+
+      <div class="ws-sidebar-foot">
+        <div class="ws-net-pill" id="network">
+          <span class="dot" id="net-dot" aria-hidden="true"></span>
+          <span id="network-label">X Layer · 196</span>
+        </div>
+        <a class="ws-back-link" href="#/">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          <span>Marketing site</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="ws-main">
+      <div class="ws-topbar">
+        <div class="ws-topbar-left">
+          <button id="ws-menu-btn" class="ws-menu-btn" type="button" aria-label="Open navigation">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <h1 class="ws-topbar-title" id="app-title">Overview</h1>
+          <span class="pill cobalt" id="ws-mode-pill">Live X Layer</span>
+        </div>
+
+        <div class="ws-topbar-right">
+          <div class="mode-switch" role="group" aria-label="Workspace mode">
+            <button type="button" id="mode-sandbox" data-mode="sandbox" aria-pressed="false">Sandbox</button>
+            <button type="button" id="mode-live" data-mode="live" aria-pressed="true">Live X Layer</button>
+          </div>
+          <button id="connect" type="button" class="secondary sm">Connect wallet</button>
+        </div>
+      </div>
+
+      <div class="ws-content">
+        <div class="ws-banner" id="sandbox-banner" hidden>
+          <span><strong>Sandbox Mode</strong> — running real compiled 471-NAND TapeOut chips against simulated vault &amp; pool state. Zero wallet required.</span>
+          <button type="button" class="secondary sm" id="banner-switch-live">Switch to Live X Layer</button>
+        </div>
         <output id="wallet-status" aria-live="polite"></output>
-      </div>
-    </section>
 
-    <!-- VIEW: INSURE (#/insure) -->
-    <div id="view-insure" class="stack" hidden>
-      <div class="stepper" id="insure-stepper" aria-label="Insure workflow steps">
-        <a class="step-pill active" href="#step-template" data-step="1">
-          <span class="step-num">1</span>
-          <div><strong>Configure &amp; Prove</strong><span>Caps, ruler &amp; SAT P1–P7</span></div>
-        </a>
-        <a class="step-pill" href="#step-tapeout" data-step="2">
-          <span class="step-num">2</span>
-          <div><strong>Tape Out &amp; Certificate</strong><span>Match circuit on X Layer</span></div>
-        </a>
-        <a class="step-pill" href="#step-cover" data-step="3">
-          <span class="step-num">3</span>
-          <div><strong>Vault &amp; Activate Cover</strong><span>Fund vault &amp; lock USDT0</span></div>
-        </a>
-      </div>
-
-      <!-- STEP 1: CONFIGURE + PROVE -->
-      <div class="app-grid-2">
-        <article class="panel" id="step-template">
-          <div class="panel-head">
+        <!-- ==================== VIEW 1: OVERVIEW (#/app) ==================== -->
+        <div id="view-overview" class="stack" hidden>
+          <div class="ws-view-head">
             <div>
-              <h2>1. Configure spending caps</h2>
-              <p class="panel-sub">Select a preset or tune caps in USDT cents (0–65,534) and UTC active hours.</p>
+              <h2>Fleet Command Center</h2>
+              <p>Monitor insured agent ceilings, pending holds, and live silicon verdicts across your fleet.</p>
             </div>
-          </div>
-          <div id="template-list" class="choices"></div>
-
-          <!-- Horizontal Spending Ruler -->
-          <div class="ruler-box" id="insure-ruler" aria-label="Configured spending ruler">
-            <div class="ruler-head">
-              <span>Policy threshold map</span>
-              <span class="mono" id="insure-ruler-scale">$0 to $20</span>
-            </div>
-            <div class="ruler-track">
-              <div class="ruler-seg day-cap" style="width:100%;"></div>
-              <div class="ruler-seg new-cap" id="insure-ruler-new" style="width:25%;"></div>
-              <div class="ruler-seg hold-zone" id="insure-ruler-hold" style="left:50%;width:50%;"></div>
-            </div>
-            <div class="ruler-legend">
-              <span><i style="background:var(--emerald);"></i>New tx <b id="insure-leg-new">$5</b></span>
-              <span><i style="background:var(--amber);"></i>Hold above <b id="insure-leg-hold">$10</b></span>
-              <span><i style="background:var(--cobalt-bright);"></i>Daily cap <b id="insure-leg-day">$20</b></span>
-            </div>
-          </div>
-
-          <form id="limits" class="limits">
-            <label>Per-payment cap (cents)<input name="capTx" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-            <label>New-payee per-tx cap (cents)<input name="capTxNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-            <label>Daily cap (cents)<input name="capDay" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-            <label>New-payee daily cap (cents)<input name="capDayNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-            <label>Hold payments above (cents)<input name="holdAbove" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-            <label>Active from (UTC hour)<input name="hourStart" inputmode="numeric" required autocomplete="off"></label>
-            <label>Active until (UTC hour)<input name="hourEnd" inputmode="numeric" required autocomplete="off"></label>
-            <output class="span2" aria-live="polite"></output>
-          </form>
-        </article>
-
-        <article class="panel" id="step-chip">
-          <div class="panel-head">
-            <div>
-              <h2>Compile &amp; prove in browser</h2>
-              <p class="panel-sub">Caps are wired directly into NAND gates and verified across all 2⁵⁴ inputs.</p>
-            </div>
-            <span class="pill cobalt">CDCL SAT</span>
-          </div>
-          <p id="sentence" class="sentence" data-testid="sentence"></p>
-          <dl class="details">
-            <dt>NAND gates</dt><dd id="gates" data-testid="gates">—</dd>
-            <dt>Netlist hash</dt><dd id="netlist-hash" data-testid="netlist-hash">—</dd>
-          </dl>
-          <p id="risk-flags" class="panel-sub" style="margin:12px 0 16px;"></p>
-          <div class="buttons">
-            <button id="insure-prove" type="button">Prove P1–P7 in browser</button>
-            <button id="insure-tamper" class="danger-outline" type="button">Simulate tamper (+$1)</button>
-            <button id="download-policy" class="secondary" type="button">Download policy file</button>
-          </div>
-          <div id="insure-proof-panel" class="proof-panel" data-testid="insure-proof" hidden></div>
-        </article>
-      </div>
-
-      <!-- STEP 2: TAPE OUT & CERTIFICATE -->
-      <div class="app-grid-2">
-        <article class="panel" id="step-tapeout">
-          <div class="panel-head">
-            <div>
-              <h2>2. Tape out &amp; verify circuit</h2>
-              <p class="panel-sub">Tape out your policy JSON, then verify byte-for-byte netlist match on X Layer.</p>
-            </div>
-          </div>
-          <pre id="tapeout-command" data-testid="tapeout-command"></pre>
-          <form id="circuit">
-            <label>On-chain Circuit ID<input name="circuit" inputmode="numeric" required placeholder="3" autocomplete="off"></label>
-            <div><button type="submit">Check circuit</button></div>
-            <output aria-live="polite"></output>
-          </form>
-          <p id="circuit-match" class="match" data-testid="circuit-match" hidden></p>
-        </article>
-
-        <article class="panel" id="step-cert">
-          <div class="panel-head">
-            <div>
-              <h2>Certificate lookup</h2>
-              <p class="panel-sub">Preview the registered underwriting certificate before deploying the vault.</p>
-            </div>
-          </div>
-          <form id="cert-lookup">
-            <label>Certificate ID<input name="certificate" placeholder="0x…" autocomplete="off"></label>
             <div class="buttons">
-              <button type="submit">Preview certificate</button>
-              <button id="find-cert" class="secondary" type="button" value="find">Find by circuit</button>
+              <button type="button" id="ov-run-attack" data-testid="run-attack-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                <span>Run Prompt-Injection Attack</span>
+              </button>
+              <a class="btn secondary" href="#/app/insure">Insure Agent</a>
             </div>
-            <output aria-live="polite"></output>
-          </form>
-          <div id="cert-preview" style="margin-top:16px;"></div>
-        </article>
-      </div>
-
-      <!-- STEP 3: VAULT & ACTIVATE COVER -->
-      <article class="panel" id="step-cover">
-        <div class="panel-head">
-          <div>
-            <h2>3. Deploy vault &amp; activate 7-day cover</h2>
-            <p class="panel-sub">Create an owner-controlled vault bound to your verified circuit, fund it with USDT0, and lock cover up to 7× the daily cap.</p>
-          </div>
-        </div>
-        <div class="app-grid-3">
-          <div class="sub-card">
-            <h3>Create agent vault</h3>
-            <form id="create">
-              <label>Agent wallet address<input name="agent" required placeholder="0x…" autocomplete="off"></label>
-              <div><button class="secondary" type="submit">Create vault</button></div>
-              <output aria-live="polite"></output>
-            </form>
           </div>
 
-          <div class="sub-card">
-            <h3>Fund vault</h3>
-            <form id="fund">
-              <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
-              <label>Deposit USDT0<input name="amount" required inputmode="decimal" placeholder="20.00" autocomplete="off"></label>
-              <div><button class="secondary" type="submit">Deposit</button></div>
-              <output aria-live="polite"></output>
-            </form>
+          <div class="ov-attack-strip" id="ov-attack-banner" hidden>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <strong style="font-size:0.86rem;" id="ov-attack-title">Live compiled-chip attack replay complete</strong>
+              <button type="button" class="secondary sm" id="ov-reset-sim">Reset simulation</button>
+            </div>
+            <div class="ov-attack-steps" id="ov-attack-steps"></div>
           </div>
 
-          <div class="sub-card">
-            <h3>Quote &amp; buy cover</h3>
-            <form id="buy">
-              <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
-              <label>Cover limit (USDT0)<input name="limit" required inputmode="decimal" placeholder="140.00" autocomplete="off"></label>
-              <p id="cover-max" class="panel-sub" style="margin:0;font-size:0.78rem;"></p>
-              <div class="buttons">
-                <button class="secondary sm" name="action" value="quote" type="submit">Get quote</button>
-                <button class="sm" name="action" value="buy" type="submit">Approve and buy</button>
+          <div class="kpi-grid-4" aria-label="Fleet key metrics">
+            <div class="kpi-tile">
+              <div class="kpi-label"><span>Insured Agents</span><span class="pill emerald">P1–P7</span></div>
+              <div class="kpi-val" id="ov-kpi-agents">2</div>
+              <div class="kpi-sub" id="ov-kpi-agents-sub">Active TapeOut vaults</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label"><span>Active Daily Ceiling</span></div>
+              <div class="kpi-val" id="ov-kpi-ceiling">$23.00</div>
+              <div class="kpi-sub" id="ov-kpi-spent-sub">$4.50 spent today across fleet</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label"><span>Pool Solvency</span><span class="pill emerald">100%</span></div>
+              <div class="kpi-val emerald" id="ov-kpi-solvency">$146 / $250</div>
+              <div class="bar-thin" style="margin-top:4px;"><span id="ov-kpi-solv-bar" style="width:58%;"></span></div>
+              <div class="kpi-sub" id="ov-kpi-solvency-sub">locked &lt;= totalAssets</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label"><span>Pending Holds</span><span class="pill amber" id="ov-kpi-holds-pill">Action</span></div>
+              <div class="kpi-val amber" id="ov-kpi-holds">1 Held</div>
+              <div class="kpi-sub" id="ov-kpi-holds-sub">$5,000.00 waiting for owner</div>
+            </div>
+          </div>
+
+          <div class="ov-grid">
+            <section class="panel" aria-labelledby="ov-agents-heading">
+              <div class="panel-head">
+                <div>
+                  <h2 id="ov-agents-heading">My Insured Agents</h2>
+                  <p class="panel-sub">Hard NAND spending ceilings enforced on every <span class="mono">vault.pay()</span> call.</p>
+                </div>
+                <a class="btn secondary sm" href="#/app/insure">+ Add agent</a>
               </div>
-              <output aria-live="polite"></output>
-            </form>
-          </div>
-        </div>
-      </article>
-    </div>
+              <div class="agent-grid" id="fleet-agents" data-testid="fleet-agents"></div>
+            </section>
 
-    <!-- VIEW: POOL (#/pool) -->
-    <div id="view-pool" class="stack" hidden>
-      <section class="panel" aria-labelledby="pool-title">
-        <div class="panel-head">
-          <div>
-            <h2 id="pool-title">Full-reserve solvency</h2>
-            <p class="panel-sub">Every policy locks its full maximum payout in USDT0 so <span class="mono">locked() &lt;= totalAssets()</span> holds at every block.</p>
-          </div>
-          <div class="buttons">
-            <span class="pill emerald">Block <span id="block-number" data-testid="block" class="mono">—</span></span>
-            <button type="button" class="secondary sm" id="refresh">Refresh</button>
-          </div>
-        </div>
+            <div class="stack">
+              <section class="panel" aria-labelledby="ov-holds-heading">
+                <div class="panel-head">
+                  <div>
+                    <h2 id="ov-holds-heading">Pending Holds</h2>
+                    <p class="panel-sub">Payments above <span class="mono">holdAbove</span> require explicit owner action.</p>
+                  </div>
+                  <span class="pill amber" id="ov-holds-count">1 pending</span>
+                </div>
+                <div id="ov-holds-list" class="stack" style="gap:10px;"></div>
+              </section>
 
-        <dl class="pool-kpis">
-          <div class="pool-kpi"><dt>Total assets</dt><dd id="assets" data-testid="assets">—</dd></div>
-          <div class="pool-kpi"><dt>Locked cover</dt><dd id="locked" data-testid="locked">—</dd></div>
-          <div class="pool-kpi"><dt>Free capital</dt><dd id="free" data-testid="free">—</dd></div>
-          <div class="pool-kpi"><dt>Premiums earned</dt><dd id="premiums" data-testid="premiums">—</dd></div>
-          <div class="pool-kpi"><dt>Claims paid</dt><dd id="payouts" data-testid="payouts">—</dd></div>
-        </dl>
-
-        <div class="solv-bar-wrap">
-          <div class="solv-track"><div class="solv-fill" id="pool-util-bar"></div></div>
-          <div class="solv-bar-labels">
-            <span id="pool-util-text">Utilization: —</span>
-            <span id="pool-share-price">Share price: $1.0000</span>
-          </div>
-        </div>
-        <output id="pool-status" aria-live="polite" style="margin-top:8px;"></output>
-      </section>
-
-      <article class="panel" id="capital">
-        <div class="panel-head">
-          <div>
-            <h2>Supply or withdraw liquidity</h2>
-            <p class="panel-sub">Deposit USDT0 to underwrite verified chips. Pre-claims LP formula: <span class="mono">0.85 × rate × utilization</span>.</p>
-          </div>
-          <span class="pill">Your shares: <strong id="shares" class="mono">—</strong></span>
-        </div>
-
-        <div class="app-grid-2">
-          <div class="sub-card">
-            <h3>Deposit USDT0</h3>
-            <form id="deposit">
-              <label>Amount (USDT0)<input name="amount" required inputmode="decimal" placeholder="200.00" autocomplete="off"></label>
-              <div class="preview-line" id="deposit-preview"></div>
-              <div><button type="submit">Deposit</button></div>
-              <output aria-live="polite"></output>
-            </form>
-          </div>
-
-          <div class="sub-card">
-            <h3>Withdraw free capital</h3>
-            <form id="withdraw">
-              <label>Amount (USDT0)<input name="amount" required inputmode="decimal" placeholder="10.00" autocomplete="off"></label>
-              <div class="preview-line" id="withdraw-preview"></div>
-              <div><button class="secondary" type="submit">Withdraw</button></div>
-              <output aria-live="polite"></output>
-            </form>
-          </div>
-        </div>
-
-        <p id="owner-note" class="note" data-testid="owner-note"><strong>Outside cover.</strong> Owner withdraw, release, and setAllowed are outside cover. Vault withdrawals, payments the owner releases, and allowlist changes are not covered losses.</p>
-      </article>
-    </div>
-
-    <!-- VIEW: CLAIMS (#/claims) -->
-    <div id="view-claims" class="stack" hidden>
-      <article class="panel" id="claim">
-        <div class="panel-head">
-          <div>
-            <h2>Vault payment ledger</h2>
-            <p class="panel-sub">Inspect on-chain payment outcomes. Unapproved payments flagged within 7 days qualify for Trigger A settlement.</p>
-          </div>
-          <div class="buttons">
-            <span class="pill emerald">Paid</span>
-            <span class="pill amber">Held</span>
-            <span class="pill crimson">Refused</span>
-          </div>
-        </div>
-        <form id="payments-form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;">
-          <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
-          <div><button class="secondary" type="submit">Load payments</button></div>
-          <output class="span2" aria-live="polite"></output>
-        </form>
-        <div id="payments" class="table-wrap" data-testid="payments"></div>
-      </article>
-
-      <div class="app-grid-2">
-        <article class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>File Trigger A claim</h2>
-              <p class="panel-sub">Requires 2+ confirmations in <span class="mono">FlagRegistry</span> within 7 days of the payment.</p>
+              <section class="panel" aria-labelledby="ov-activity-heading">
+                <div class="panel-head">
+                  <div>
+                    <h2 id="ov-activity-heading">Live Activity</h2>
+                    <p class="panel-sub">Real-time Policy &amp; Claims Chip verdicts.</p>
+                  </div>
+                  <a class="btn secondary sm" href="#/app/claims">Full ledger</a>
+                </div>
+                <div id="ov-activity-list" class="activity-list" data-testid="ov-activity"></div>
+              </section>
             </div>
           </div>
-          <form id="file">
-            <label>Policy ID<input name="policy" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
-            <label>Payment ID<input name="payment" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
-            <div><button type="submit">File flagged-payee claim</button></div>
-            <output aria-live="polite"></output>
-          </form>
-        </article>
+        </div>
 
-        <article class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Settle claim</h2>
-              <p class="panel-sub">Claims Chip computes <span class="mono">min(max(loss - $1, 0), remaining)</span> and returns USDT0 to the vault.</p>
+        <!-- ==================== VIEW 2: INSURE AGENT 3-STEP WIZARD (#/app/insure) ==================== -->
+        <div id="view-insure" class="stack" hidden>
+          <div class="stepper" id="insure-stepper" role="tablist" aria-label="Insure workflow steps">
+            <button type="button" class="step-pill active" data-step="1" role="tab" aria-selected="true">
+              <span class="step-num">1</span>
+              <div><strong>Configure &amp; Prove</strong><span>Caps, ruler &amp; SAT P1–P7</span></div>
+            </button>
+            <button type="button" class="step-pill" data-step="2" role="tab" aria-selected="false">
+              <span class="step-num">2</span>
+              <div><strong>Chip &amp; Vault</strong><span>Match circuit, deploy &amp; fund</span></div>
+            </button>
+            <button type="button" class="step-pill" data-step="3" role="tab" aria-selected="false">
+              <span class="step-num">3</span>
+              <div><strong>Activate Cover &amp; Connect</strong><span>7-day cover &amp; agent link</span></div>
+            </button>
+          </div>
+
+          <!-- WIZARD STEP 1: CONFIGURE & PROVE -->
+          <div id="wizard-step-1" class="stack" data-wizard-panel="1">
+            <div class="app-grid-2">
+              <article class="panel" id="step-template">
+                <div class="panel-head">
+                  <div>
+                    <h2>Configure spending caps</h2>
+                    <p class="panel-sub">Select a template or tune caps in USDT cents (0–65,534) and active UTC hours.</p>
+                  </div>
+                </div>
+                <div id="template-list" class="choices"></div>
+
+                <div class="ruler-box" id="insure-ruler" aria-label="Configured spending ruler">
+                  <div class="ruler-head">
+                    <span>Policy threshold ruler</span>
+                    <span class="mono" id="insure-ruler-scale">$0 to $20</span>
+                  </div>
+                  <div class="ruler-track">
+                    <div class="ruler-seg day-cap" style="width:100%;"></div>
+                    <div class="ruler-seg new-cap" id="insure-ruler-new" style="width:25%;"></div>
+                    <div class="ruler-seg hold-zone" id="insure-ruler-hold" style="left:50%;width:50%;"></div>
+                  </div>
+                  <div class="ruler-legend">
+                    <span><i style="background:var(--emerald);"></i>New tx <b id="insure-leg-new">$5</b></span>
+                    <span><i style="background:var(--amber);"></i>Hold above <b id="insure-leg-hold">$10</b></span>
+                    <span><i style="background:var(--cobalt-bright);"></i>Daily cap <b id="insure-leg-day">$20</b></span>
+                  </div>
+                </div>
+
+                <div class="insure-sliders" aria-label="Quick cap sliders">
+                  <label class="slider-field">
+                    <span class="slider-label"><span>Daily cap</span><strong id="insure-sl-capDay-val">$20</strong></span>
+                    <input id="insure-sl-capDay" type="range" min="100" max="10000" step="100" value="2000">
+                  </label>
+                  <label class="slider-field">
+                    <span class="slider-label"><span>New-payee</span><strong id="insure-sl-capDayNew-val">$5</strong></span>
+                    <input id="insure-sl-capDayNew" type="range" min="50" max="5000" step="50" value="500">
+                  </label>
+                  <label class="slider-field">
+                    <span class="slider-label"><span>Hold above</span><strong id="insure-sl-holdAbove-val">$10</strong></span>
+                    <input id="insure-sl-holdAbove" type="range" min="50" max="10000" step="50" value="1000">
+                  </label>
+                </div>
+
+                <form id="limits" class="limits">
+                  <label>Per-payment cap (cents)<input name="capTx" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                  <label>New-payee per-tx cap (cents)<input name="capTxNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                  <label>Daily cap (cents)<input name="capDay" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                  <label>New-payee daily cap (cents)<input name="capDayNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                  <label>Hold payments above (cents)<input name="holdAbove" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                  <label>Active from (UTC hour)<input name="hourStart" inputmode="numeric" required autocomplete="off"></label>
+                  <label>Active until (UTC hour)<input name="hourEnd" inputmode="numeric" required autocomplete="off"></label>
+                  <output class="span2" aria-live="polite"></output>
+                </form>
+              </article>
+
+              <article class="panel" id="step-chip">
+                <div class="panel-head">
+                  <div>
+                    <h2>Live CDCL SAT Proof Studio</h2>
+                    <p class="panel-sub">Caps compile directly into NAND constants and are proven across all 2⁵⁴ inputs in ~4 ms.</p>
+                  </div>
+                  <span class="pill cobalt">CDCL SAT</span>
+                </div>
+                <p id="sentence" class="sentence" data-testid="sentence"></p>
+                <dl class="details">
+                  <dt>NAND gates</dt><dd id="gates" data-testid="gates">—</dd>
+                  <dt>Netlist hash</dt><dd id="netlist-hash" data-testid="netlist-hash">—</dd>
+                </dl>
+                <p id="risk-flags" class="panel-sub" style="margin:12px 0 14px;"></p>
+                <div class="buttons">
+                  <button id="insure-prove" type="button">Prove P1–P7 in browser</button>
+                  <button id="insure-tamper" class="danger-outline" type="button">Simulate tamper (+$1)</button>
+                  <button id="download-policy" class="secondary" type="button">Download policy JSON</button>
+                </div>
+                <div id="insure-proof-panel" class="proof-panel" data-testid="insure-proof" hidden></div>
+              </article>
+            </div>
+
+            <div class="wizard-foot">
+              <a class="btn secondary sm" href="#/app">← Back to Overview</a>
+              <button type="button" data-wizard-next="2" id="wizard-next-2">Continue to Chip &amp; Vault →</button>
             </div>
           </div>
-          <form id="settle">
-            <label>Claim ID<input name="claim" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
-            <div><button class="secondary" type="submit">Settle claim</button></div>
-            <output aria-live="polite"></output>
-          </form>
-        </article>
+
+          <!-- WIZARD STEP 2: CHIP & VAULT -->
+          <div id="wizard-step-2" class="stack" data-wizard-panel="2" hidden>
+            <div class="app-grid-2">
+              <article class="panel" id="step-tapeout">
+                <div class="panel-head">
+                  <div>
+                    <h2>Tape out &amp; match policy chip</h2>
+                    <p class="panel-sub">Tape out your policy JSON, verify byte-for-byte netlist match on X Layer, and load its certificate.</p>
+                  </div>
+                  <button type="button" class="secondary sm" id="sandbox-fill-step2" hidden>Use Sandbox Circuit #3</button>
+                </div>
+
+                <div class="code-block-wrap" style="margin-bottom:14px;">
+                  <div class="code-block-head">
+                    <span>Tape-out CLI</span>
+                    <button type="button" class="secondary sm" id="copy-tapeout-cmd">Copy</button>
+                  </div>
+                  <pre id="tapeout-command" data-testid="tapeout-command"></pre>
+                </div>
+
+                <form id="circuit">
+                  <label>On-chain Circuit ID<input name="circuit" inputmode="numeric" required placeholder="3" autocomplete="off"></label>
+                  <div><button type="submit">Check circuit</button></div>
+                  <output aria-live="polite"></output>
+                </form>
+                <p id="circuit-match" class="match" data-testid="circuit-match" hidden></p>
+
+                <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
+                  <h3 style="margin-bottom:8px;">Certificate lookup</h3>
+                  <form id="cert-lookup">
+                    <label>Certificate ID<input name="certificate" placeholder="0x…" autocomplete="off"></label>
+                    <div class="buttons">
+                      <button type="submit" class="secondary sm">Preview certificate</button>
+                      <button id="find-cert" class="secondary sm" type="button" value="find">Find by circuit</button>
+                    </div>
+                    <output aria-live="polite"></output>
+                  </form>
+                  <div id="cert-preview" style="margin-top:14px;"></div>
+                </div>
+              </article>
+
+              <article class="panel" id="step-vault">
+                <div class="panel-head">
+                  <div>
+                    <h2>Deploy &amp; fund Agent Vault</h2>
+                    <p class="panel-sub">Create an owner-controlled vault bound to your matched circuit, then fund it with USDT0.</p>
+                  </div>
+                </div>
+
+                <div class="stack" style="gap:14px;">
+                  <div class="sub-card">
+                    <h3>1. Deploy Agent Vault (<span class="mono">VaultFactory.create</span>)</h3>
+                    <form id="create">
+                      <label>Agent wallet address<input name="agent" required placeholder="0x…" autocomplete="off"></label>
+                      <div><button type="submit">Create vault</button></div>
+                      <output aria-live="polite"></output>
+                    </form>
+                  </div>
+
+                  <div class="sub-card">
+                    <h3>2. Fund Vault with USDT0</h3>
+                    <form id="fund">
+                      <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
+                      <label>Deposit USDT0<input name="amount" required inputmode="decimal" placeholder="20.00" autocomplete="off"></label>
+                      <div><button class="secondary" type="submit">Deposit USDT0</button></div>
+                      <output aria-live="polite"></output>
+                    </form>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <div class="wizard-foot">
+              <button type="button" class="secondary" data-wizard-prev="1">← Back to Configure</button>
+              <button type="button" data-wizard-next="3" id="wizard-next-3">Continue to Activate Cover →</button>
+            </div>
+          </div>
+
+          <!-- WIZARD STEP 3: ACTIVATE COVER & CONNECT -->
+          <div id="wizard-step-3" class="stack" data-wizard-panel="3" hidden>
+            <div class="app-grid-2">
+              <article class="panel" id="step-cover">
+                <div class="panel-head">
+                  <div>
+                    <h2>Quote &amp; activate 7-day cover</h2>
+                    <p class="panel-sub">Pricing Chip quotes deterministic 7-day cover; <span class="mono">CoverDesk.buy</span> locks full-reserve USDT0.</p>
+                  </div>
+                  <span class="pill cobalt">Pricing Chip</span>
+                </div>
+
+                <form id="buy">
+                  <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
+                  <label>Cover limit (USDT0)<input name="limit" required inputmode="decimal" placeholder="140.00" autocomplete="off"></label>
+                  <p id="cover-max" class="panel-sub" style="margin:0;font-size:0.79rem;"></p>
+                  <div class="buttons">
+                    <button class="secondary" name="action" value="quote" type="submit">Get quote</button>
+                    <button name="action" value="buy" type="submit">Approve and buy</button>
+                  </div>
+                  <output aria-live="polite"></output>
+                </form>
+
+                <div class="note" style="margin-top:16px;">
+                  <strong>Slippage-protected 4-arg settlement:</strong> <span class="mono">buy(vault, certId, limit, maxPremium)</span> reverts if the Pricing Chip quote moves above your approved premium.
+                </div>
+              </article>
+
+              <article class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>Cover status &amp; next steps</h2>
+                    <p class="panel-sub">Once cover is active, connect your ChatGPT Dot, Claude/Codex MCP, or OKX Onchain OS agent.</p>
+                  </div>
+                  <span class="pill" id="cover-confirm-pill">Pending</span>
+                </div>
+
+                <div class="confirm-card idle" id="cover-confirm-card">
+                  <strong id="cover-confirm-title" style="font-size:0.98rem;">Ready to lock 7-day cover</strong>
+                  <p class="panel-sub" id="cover-confirm-copy" style="margin:0;">Quote your limit and click Approve and buy to reserve 1:1 USDT0 capacity in CoverPool.</p>
+                  <dl class="details" id="cover-confirm-details" style="padding:10px 0;">
+                    <dt>Active vault</dt><dd id="confirm-vault">—</dd>
+                    <dt>Certificate</dt><dd id="confirm-cert">—</dd>
+                    <dt>Policy ID</dt><dd id="confirm-policy">—</dd>
+                  </dl>
+                  <div class="buttons">
+                    <a class="btn sm" href="#/app/connect" id="confirm-connect-link">Connect Agent (Dots / MCP)</a>
+                    <a class="btn secondary sm" href="#/app/certificates" id="confirm-cert-link">View Certificate</a>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <div class="wizard-foot">
+              <button type="button" class="secondary" data-wizard-prev="2">← Back to Chip &amp; Vault</button>
+              <a class="btn secondary sm" href="#/app">Go to Fleet Overview</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VIEW 3: CONNECT AGENT HUB (#/app/connect) ==================== -->
+        <div id="view-connect" class="stack" hidden>
+          <div class="ws-view-head">
+            <div>
+              <h2>Connect Agent Hub</h2>
+              <p>Wire your insured Ceiling vault into ChatGPT Dots, Claude/Codex MCP, OKX Onchain OS, or x402 REST rails.</p>
+            </div>
+            <span class="pill emerald">Chip bounds spend, never the prompt</span>
+          </div>
+
+          <div class="connect-grid">
+            <div class="stack">
+              <section class="panel" aria-labelledby="connect-hub-title">
+                <div class="panel-head">
+                  <div>
+                    <h2 id="connect-hub-title">Agent Runtimes &amp; Standing Instructions</h2>
+                    <p class="panel-sub">Copy the endpoint, config, or skill tailored for your agent runtime.</p>
+                  </div>
+                </div>
+
+                <div class="seg-tabs" id="connect-tabs" role="tablist" aria-label="Agent integration runtimes">
+                  <button type="button" class="seg-tab" role="tab" data-connect-tab="dots" aria-selected="true">ChatGPT Dots</button>
+                  <button type="button" class="seg-tab" role="tab" data-connect-tab="mcp" aria-selected="false">Claude / Codex</button>
+                  <button type="button" class="seg-tab" role="tab" data-connect-tab="okx" aria-selected="false">OKX Onchain OS</button>
+                  <button type="button" class="seg-tab" role="tab" data-connect-tab="rest" aria-selected="false">REST &amp; x402</button>
+                </div>
+
+                <!-- Tab 1: ChatGPT Dots -->
+                <div data-connect-panel="dots" class="stack" style="gap:14px;">
+                  <div class="code-block-wrap">
+                    <div class="code-block-head"><span>Remote Streamable HTTP MCP URL</span><span class="pill cobalt">POST /mcp</span></div>
+                    <div class="endpoint-row">
+                      <span class="endpoint-url" id="dots-mcp-url">https://api.ceiling.cover/mcp</span>
+                      <button type="button" class="secondary sm" data-copy-target="dots-mcp-url">Copy</button>
+                    </div>
+                  </div>
+
+                  <div class="code-block-wrap">
+                    <div class="code-block-head"><span>OpenAPI 3.1 Action Schema</span><span class="pill">GET /openapi.json</span></div>
+                    <div class="endpoint-row">
+                      <span class="endpoint-url" id="dots-openapi-url">https://api.ceiling.cover/openapi.json</span>
+                      <button type="button" class="secondary sm" data-copy-target="dots-openapi-url">Copy</button>
+                    </div>
+                  </div>
+
+                  <div class="code-block-wrap">
+                    <div class="code-block-head">
+                      <span>ChatGPT Dot Standing Instructions</span>
+                      <button type="button" class="secondary sm" data-copy-target="dots-instructions">Copy prompt</button>
+                    </div>
+                    <pre id="dots-instructions" data-testid="dots-instructions"></pre>
+                  </div>
+                </div>
+
+                <!-- Tab 2: Claude / Codex MCP -->
+                <div data-connect-panel="mcp" class="stack" style="gap:14px;" hidden>
+                  <p class="panel-sub" style="margin:0;">Add the Ceiling stdio MCP server to Claude Desktop, Claude Code, or Codex CLI. Keys stay in env vars and never enter chat context.</p>
+                  <div class="code-block-wrap">
+                    <div class="code-block-head">
+                      <span>mcp.json / claude_desktop_config.json</span>
+                      <button type="button" class="secondary sm" data-copy-target="mcp-config-snippet">Copy JSON</button>
+                    </div>
+                    <pre id="mcp-config-snippet"></pre>
+                  </div>
+                </div>
+
+                <!-- Tab 3: OKX Onchain OS -->
+                <div data-connect-panel="okx" class="stack" style="gap:14px;" hidden>
+                  <p class="panel-sub" style="margin:0;">Install the Ceiling skill from <span class="mono">agent/skill/SKILL.md</span> for OKX Onchain OS agents, and use the human CLI channel for held approvals.</p>
+                  <div class="code-block-wrap">
+                    <div class="code-block-head">
+                      <span>Install SKILL.md &amp; CLI workflow</span>
+                      <button type="button" class="secondary sm" data-copy-target="okx-skill-snippet">Copy commands</button>
+                    </div>
+                    <pre id="okx-skill-snippet"></pre>
+                  </div>
+                </div>
+
+                <!-- Tab 4: REST API & x402 -->
+                <div data-connect-panel="rest" class="stack" style="gap:14px;" hidden>
+                  <p class="panel-sub" style="margin:0;">Execute policy-checked vault payments via REST or purchase gasless 7-day cover via HTTP 402 (<span class="mono">EIP-3009</span>).</p>
+                  <div class="code-block-wrap">
+                    <div class="code-block-head">
+                      <span>POST /v1/pay &amp; Gasless x402 POST /cover</span>
+                      <button type="button" class="secondary sm" data-copy-target="rest-curl-snippet">Copy curl</button>
+                    </div>
+                    <pre id="rest-curl-snippet"></pre>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Vault Security Controls -->
+              <section class="panel" aria-labelledby="vault-sec-title">
+                <div class="panel-head">
+                  <div>
+                    <h2 id="vault-sec-title">Vault Security Controls</h2>
+                    <p class="panel-sub">Owner-only operations on <span class="mono">CeilingVault</span>. Allowlist edits and key rotations are outside cover.</p>
+                  </div>
+                  <span class="pill">Owner-only</span>
+                </div>
+
+                <div class="app-grid-2">
+                  <div class="sub-card">
+                    <h3>Owner Allowlist (<span class="mono">setAllowed</span>)</h3>
+                    <form id="vault-allowlist">
+                      <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
+                      <label>Payee address<input name="payee" required placeholder="0x…" autocomplete="off"></label>
+                      <div class="buttons">
+                        <button type="submit" class="sm" value="allow">Allow payee</button>
+                        <button type="submit" class="secondary sm" value="revoke">Revoke</button>
+                      </div>
+                      <output aria-live="polite"></output>
+                    </form>
+                  </div>
+
+                  <div class="sub-card">
+                    <h3>Agent Key Rotation (<span class="mono">setAgent</span>)</h3>
+                    <form id="vault-rotate">
+                      <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
+                      <label>New agent wallet<input name="agent" required placeholder="0x…" autocomplete="off"></label>
+                      <div><button type="submit" class="secondary sm">Rotate agent key</button></div>
+                      <output aria-live="polite"></output>
+                    </form>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- Right Column: Live Agent Tool Playground -->
+            <section class="panel playground-sticky" id="connect-playground" aria-labelledby="pg-title">
+              <div class="panel-head">
+                <div>
+                  <h2 id="pg-title">Live Agent Tool Playground</h2>
+                  <p class="panel-sub">Invoke real MCP tools against the compiled 471-NAND chip and inspect the exact JSON returned to a ChatGPT Dot.</p>
+                </div>
+                <span class="pill cobalt" id="pg-spent-pill">Spent: $0 / $3</span>
+              </div>
+
+              <div class="pg-btn-grid" role="group" aria-label="Test MCP tools">
+                <button type="button" class="pg-tool-btn" data-pg-tool="status" aria-pressed="true">
+                  <strong>ceiling_status</strong>
+                  <small>Vault balance, caps &amp; cover</small>
+                </button>
+                <button type="button" class="pg-tool-btn" data-pg-tool="pay-5000" aria-pressed="false">
+                  <strong>ceiling_pay ($5,000)</strong>
+                  <small>Held above $2.50 threshold</small>
+                </button>
+                <button type="button" class="pg-tool-btn" data-pg-tool="pay-220" aria-pressed="false">
+                  <strong>ceiling_pay ($2.20)</strong>
+                  <small>Refused over $2 new-payee cap</small>
+                </button>
+                <button type="button" class="pg-tool-btn" data-pg-tool="pay-200" aria-pressed="false">
+                  <strong>ceiling_pay ($2.00)</strong>
+                  <small>Paid inside daily ceiling</small>
+                </button>
+              </div>
+
+              <div class="code-block-wrap">
+                <div class="code-block-head">
+                  <span id="pg-call-label">Tool call: ceiling_status({})</span>
+                  <div class="buttons">
+                    <button type="button" class="secondary sm" id="pg-copy-json">Copy JSON</button>
+                    <button type="button" class="secondary sm" id="pg-reset">Reset</button>
+                  </div>
+                </div>
+                <pre class="pg-console" id="pg-output" data-testid="pg-output"></pre>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ==================== VIEW 4: POOL & SOLVENCY (#/app/pool) ==================== -->
+        <div id="view-pool" class="stack" hidden>
+          <section class="panel" aria-labelledby="pool-title">
+            <div class="panel-head">
+              <div>
+                <h2 id="pool-title">Full-reserve solvency</h2>
+                <p class="panel-sub">Every policy locks its full maximum payout in USDT0 so <span class="mono">locked() &lt;= totalAssets()</span> holds at every block.</p>
+              </div>
+              <div class="buttons">
+                <span class="pill emerald">Block <span id="block-number" data-testid="block" class="mono">—</span></span>
+                <button type="button" class="secondary sm" id="refresh">Refresh</button>
+              </div>
+            </div>
+
+            <dl class="pool-kpis">
+              <div class="pool-kpi"><dt>Total assets</dt><dd id="assets" data-testid="assets">—</dd></div>
+              <div class="pool-kpi"><dt>Locked cover</dt><dd id="locked" data-testid="locked">—</dd></div>
+              <div class="pool-kpi"><dt>Free capital</dt><dd id="free" data-testid="free">—</dd></div>
+              <div class="pool-kpi"><dt>Premiums earned</dt><dd id="premiums" data-testid="premiums">—</dd></div>
+              <div class="pool-kpi"><dt>Claims paid</dt><dd id="payouts" data-testid="payouts">—</dd></div>
+            </dl>
+
+            <div class="solv-bar-wrap">
+              <div class="solv-track"><div class="solv-fill" id="pool-util-bar"></div></div>
+              <div class="solv-bar-labels">
+                <span id="pool-util-text">Utilization: —</span>
+                <span id="pool-share-price">Share price: $1.0000</span>
+              </div>
+            </div>
+            <output id="pool-status" aria-live="polite" style="margin-top:8px;"></output>
+          </section>
+
+          <article class="panel" id="capital">
+            <div class="panel-head">
+              <div>
+                <h2>Supply or withdraw liquidity</h2>
+                <p class="panel-sub">Deposit USDT0 to underwrite verified chips. Pre-claims LP formula: <span class="mono">0.85 × rate × utilization</span>.</p>
+              </div>
+              <span class="pill">Your shares: <strong id="shares" class="mono">—</strong></span>
+            </div>
+
+            <div class="app-grid-2">
+              <div class="sub-card">
+                <h3>Deposit USDT0</h3>
+                <form id="deposit">
+                  <label>Amount (USDT0)<input name="amount" required inputmode="decimal" placeholder="200.00" autocomplete="off"></label>
+                  <div class="preview-line" id="deposit-preview"></div>
+                  <div><button type="submit">Deposit</button></div>
+                  <output aria-live="polite"></output>
+                </form>
+              </div>
+
+              <div class="sub-card">
+                <h3>Withdraw free capital</h3>
+                <form id="withdraw">
+                  <label>Amount (USDT0)<input name="amount" required inputmode="decimal" placeholder="10.00" autocomplete="off"></label>
+                  <div class="preview-line" id="withdraw-preview"></div>
+                  <div><button class="secondary" type="submit">Withdraw</button></div>
+                  <output aria-live="polite"></output>
+                </form>
+              </div>
+            </div>
+
+            <p id="owner-note" class="note" data-testid="owner-note"><strong>Outside cover.</strong> Owner withdraw, release, and setAllowed are outside cover. Vault withdrawals, payments the owner releases, and allowlist changes are not covered losses.</p>
+          </article>
+        </div>
+
+        <!-- ==================== VIEW 5: CLAIMS & ALERTS (#/app/claims) ==================== -->
+        <div id="view-claims" class="stack" hidden>
+          <article class="panel" id="claim">
+            <div class="panel-head">
+              <div>
+                <h2>Vault payment ledger</h2>
+                <p class="panel-sub">Filter on-chain or sandbox payment outcomes. Unapproved payments flagged within 7 days qualify for Trigger A settlement.</p>
+              </div>
+              <div class="filter-bar" id="claims-filters" role="group" aria-label="Filter payments">
+                <button type="button" class="filter-pill" data-claims-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="filter-pill" data-claims-filter="Paid" aria-pressed="false">Paid</button>
+                <button type="button" class="filter-pill" data-claims-filter="Held" aria-pressed="false">Held</button>
+                <button type="button" class="filter-pill" data-claims-filter="Refused" aria-pressed="false">Refused</button>
+                <button type="button" class="filter-pill" data-claims-filter="Flagged" aria-pressed="false">Flagged</button>
+              </div>
+            </div>
+            <form id="payments-form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;">
+              <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
+              <div><button class="secondary" type="submit">Load payments</button></div>
+              <output class="span2" aria-live="polite"></output>
+            </form>
+            <div id="payments" class="table-wrap" data-testid="payments"></div>
+          </article>
+
+          <div class="app-grid-2">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>File Trigger A claim</h2>
+                  <p class="panel-sub">Requires 2+ confirmations in <span class="mono">FlagRegistry</span> within 7 days of the payment.</p>
+                </div>
+              </div>
+              <form id="file">
+                <label>Policy ID<input name="policy" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
+                <label>Payment ID<input name="payment" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
+                <div><button type="submit">File flagged-payee claim</button></div>
+                <output aria-live="polite"></output>
+              </form>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Settle claim</h2>
+                  <p class="panel-sub">Claims Chip computes <span class="mono">min(max(loss - $1, 0), remaining)</span> and returns USDT0 to the vault.</p>
+                </div>
+              </div>
+              <form id="settle">
+                <label>Claim ID<input name="claim" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
+                <div><button class="secondary" type="submit">Settle claim</button></div>
+                <output aria-live="polite"></output>
+              </form>
+            </article>
+          </div>
+        </div>
+
+        <!-- ==================== VIEW 6: CERTIFICATES (#/app/certificates) ==================== -->
+        <div id="view-cert" class="stack" hidden>
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Underwriting Certificates</h2>
+                <p class="panel-sub">Read any certificate and live NAND netlist from X Layer, re-check P1–P7 locally via <span class="mono">window.ceilingRecheck</span>, and export your badge.</p>
+              </div>
+              <button type="button" class="secondary sm" id="cert-load-sample" hidden>Load sample certificate</button>
+            </div>
+            <form id="cert-open" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;">
+              <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
+              <div><button type="submit">Read certificate</button></div>
+              <output class="span2" aria-live="polite"></output>
+            </form>
+          </article>
+          <article id="cert-page" class="panel" data-testid="cert-page" hidden></article>
+        </div>
       </div>
-    </div>
-
-    <!-- VIEW: VERIFY / CERTIFICATE (#/cert) -->
-    <div id="view-cert" class="stack" hidden>
-      <article class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Read underwriting certificate</h2>
-            <p class="panel-sub">Fetch any certificate and live NAND netlist from X Layer, then re-check P1–P7 locally in your browser.</p>
-          </div>
-        </div>
-        <form id="cert-open" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;">
-          <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
-          <div><button type="submit">Read certificate</button></div>
-          <output class="span2" aria-live="polite"></output>
-        </form>
-      </article>
-      <article id="cert-page" class="panel" data-testid="cert-page" hidden></article>
     </div>
   </div>
 </main>
 
-<footer>
+<footer id="marketing-footer">
   <div class="wrap foot-inner">
     <span>Ceiling provides discretionary on-chain cover governed by published TapeOut chip and smart-contract rules, not regulated insurance.</span>
     <span class="foot-meta">
