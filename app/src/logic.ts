@@ -21,12 +21,21 @@ export interface AppConfig {
   cover: string;
   claims: string;
   pool: string;
+  flags?: string;
   readRpc?: string;
   gatewayUrl?: string;
   enableGatewayHealth?: boolean;
   defaultCertId?: string;
   defaultVault?: string;
   defaultPolicyId?: number;
+  pricingChip?: number;
+  claimsChip?: number;
+  policyChip?: number;
+  processorIndex?: string;
+  dewebName?: string;
+  dewebUrl?: string;
+  dewebSha256?: string;
+  dewebContainer?: string;
   fork: boolean;
   fromBlock?: string;
   templates: Template[];
@@ -427,10 +436,36 @@ export function prepareConfig(raw: Record<string, unknown>, checksum: (address: 
     if (!Number.isSafeInteger(parsed) || parsed < 1) throw new Error("Invalid defaultPolicyId");
     defaultPolicyId = parsed;
   }
+  let flags: string | undefined;
+  if (typeof raw.flags === "string" && raw.flags.trim()) {
+    const address = checksum(raw.flags);
+    if (!/^0x0+$/i.test(address)) flags = address;
+  }
+  const circuits = raw.circuits && typeof raw.circuits === "object" ? raw.circuits as Record<string, unknown> : null;
+  const parseChipId = (val: unknown): number | undefined => {
+    if (val == null || val === "") return undefined;
+    const n = Number(val);
+    return Number.isSafeInteger(n) && n >= 1 ? n : undefined;
+  };
+  const pricingChip = parseChipId(raw.pricingChip ?? circuits?.pricing);
+  const claimsChip = parseChipId(raw.claimsChip ?? circuits?.claims);
+  const policyChip = parseChipId(raw.policyChip ?? circuits?.policy);
+  const dewebObj = raw.deweb && typeof raw.deweb === "object" ? raw.deweb as Record<string, unknown> : null;
+  const processorIndex = typeof dewebObj?.processorIndex === "string" ? dewebObj.processorIndex : undefined;
+  const dewebName = typeof dewebObj?.name === "string" ? dewebObj.name : undefined;
+  const dewebUrl = typeof dewebObj?.gatewayUrl === "string" ? dewebObj.gatewayUrl : undefined;
+  const dewebSha256 = typeof dewebObj?.sha256 === "string" ? dewebObj.sha256 : undefined;
+  let dewebContainer: string | undefined;
+  if (typeof dewebObj?.container === "string" && dewebObj.container.trim()) {
+    const addr = checksum(dewebObj.container);
+    if (!/^0x0+$/i.test(addr)) dewebContainer = addr;
+  }
   if (!templates.length) throw new Error("Expected a templates array");
   return {
-    chainId: 196, ...addresses, readRpc, gatewayUrl, enableGatewayHealth: false,
+    chainId: 196, ...addresses, flags, readRpc, gatewayUrl, enableGatewayHealth: false,
     defaultCertId, defaultVault, defaultPolicyId,
+    pricingChip, claimsChip, policyChip, processorIndex,
+    dewebName, dewebUrl, dewebSha256, dewebContainer,
     fork: raw.fork === true, fromBlock, templates,
     selectors: selectorMap(hash), events: eventMap(hash),
   };
@@ -561,6 +596,10 @@ export function quoteWithdrawal(wantBase: bigint, totalAssets: bigint, totalShar
 
 export function oklinkAddress(address: string): string {
   return `https://www.oklink.com/x-layer/address/${parseAddress(address)}`;
+}
+
+export function oklinkTx(txHash: string): string {
+  return `https://www.oklink.com/x-layer/tx/${parseBytes32(txHash)}`;
 }
 
 export function verifyCommand(vaultCodehash: string): string {

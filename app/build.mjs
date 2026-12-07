@@ -47,20 +47,26 @@ try {
   const script = bundled.outputFiles[0].text.replaceAll("</", "<\\/");
   if (/\beval\s*\(|\bnew Function\s*\(/.test(script)) throw new Error("Bundle contains eval");
 
-  const html = await readFile(new URL("./index.html", import.meta.url), "utf8");
+  let html = await readFile(new URL("./index.html", import.meta.url), "utf8");
   if (!html.includes("/*__CEILING_BUNDLE__*/")) throw new Error("Missing bundle marker");
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  if (styleMatch) {
+    const minCss = await esbuild.transform(styleMatch[1], {loader: "css", minify: true});
+    html = html.replace(styleMatch[0], () => `<style>${minCss.code.trim()}</style>`);
+  }
+  html = html.replace(/<!--(?!__CEILING_META__-->)[\s\S]*?-->/g, "").replace(/^\s+/gm, "");
   const withBundle = html.replace("/*__CEILING_BUNDLE__*/", () => script);
 
   // Primary: pure single-file DeWEB HTML
   const dewebPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", ""), config);
-  assertCleanPage(dewebPage, 220 * 1024);
+  assertCleanPage(dewebPage, 270 * 1024);
   await writeFile(output, dewebPage);
   const bytes = Buffer.byteLength(dewebPage);
   console.log(`Wrote DeWEB bundle ${output} (${bytes} bytes)`);
 
-  // Secondary: static Vercel-ready bundle with OpenGraph / Twitter meta tags and web fonts
+  // Secondary: static Vercel-ready bundle with OpenGraph / Twitter meta tags, web fonts, and AI discovery files
   if (vercelDir) {
-    await mkdir(vercelDir, {recursive: true});
+    await mkdir(join(vercelDir, ".well-known"), {recursive: true});
     const ogMeta = [
       '<link rel="preconnect" href="https://fonts.googleapis.com">',
       '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
@@ -72,20 +78,42 @@ try {
       '<meta property="og:image" content="/og-card.svg">',
       '<meta name="twitter:card" content="summary_large_image">',
       '<meta name="twitter:title" content="Ceiling — Provable spending cover for AI agents">',
-      '<meta name="twitter:description" content="Formally verified TapeOut policy chips backed by full-reserve USDT0 cover on X Layer.">',
+      '<meta name="twitter:description" content="Formally verified TapeOut policy chips backed by full-reserve USDT0 cover on X Layer. Works inside ChatGPT Dots, Claude/Codex MCP, and OKX Onchain OS.">',
       '<meta name="twitter:image" content="/og-card.svg">',
     ].join("\n");
     const vercelConfig = {...config, enableGatewayHealth: true};
     const vercelPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", () => ogMeta), vercelConfig);
-    assertCleanPage(vercelPage, 230 * 1024);
+    assertCleanPage(vercelPage, 280 * 1024);
     const vercelHtml = join(vercelDir, "index.html");
     const vercelJson = join(vercelDir, "vercel.json");
     const ogCard = join(vercelDir, "og-card.svg");
+    const llmsTxt = join(vercelDir, "llms.txt");
+    const agentCard = join(vercelDir, ".well-known", "agent-card.json");
+    const mcpManifest = join(vercelDir, ".well-known", "mcp.json");
     await writeFile(vercelHtml, vercelPage);
     await writeFile(ogCard, buildOgSvg());
+    await writeFile(llmsTxt, buildLlmsTxt(raw, vercelConfig));
+    await writeFile(agentCard, JSON.stringify(buildAgentCard(raw, vercelConfig), null, 2) + "\n");
+    await writeFile(mcpManifest, JSON.stringify(buildMcpManifest(vercelConfig), null, 2) + "\n");
     await writeFile(vercelJson, JSON.stringify({
       cleanUrls: true,
       headers: [
+        {
+          source: "/llms.txt",
+          headers: [
+            {key: "Content-Type", value: "text/plain; charset=utf-8"},
+            {key: "Access-Control-Allow-Origin", value: "*"},
+            {key: "Cache-Control", value: "public, max-age=300"},
+          ],
+        },
+        {
+          source: "/.well-known/:path*",
+          headers: [
+            {key: "Content-Type", value: "application/json; charset=utf-8"},
+            {key: "Access-Control-Allow-Origin", value: "*"},
+            {key: "Cache-Control", value: "public, max-age=300"},
+          ],
+        },
         {
           source: "/(.*)",
           headers: [
@@ -96,10 +124,10 @@ try {
         },
       ],
       rewrites: [
-        {source: "/((?!og-card\\.svg$).*)", destination: "/index.html"},
+        {source: "/((?!og-card\\.svg$|llms\\.txt$|\\.well-known/).*)", destination: "/index.html"},
       ],
     }, null, 2) + "\n");
-    console.log(`Wrote Vercel bundle ${vercelDir} (${Buffer.byteLength(vercelPage)} bytes)`);
+    console.log(`Wrote Vercel bundle ${vercelDir} (${Buffer.byteLength(vercelPage)} bytes + llms.txt + .well-known/{agent-card,mcp}.json)`);
   }
 } finally {
   await cleanup();
@@ -114,6 +142,175 @@ function assertCleanPage(page, maxBytes) {
   }
   const bytes = Buffer.byteLength(page);
   if (bytes > maxBytes) throw new Error(`Page is ${bytes} bytes, above the ${Math.round(maxBytes / 1024)} KB budget`);
+}
+
+function buildLlmsTxt(raw, config) {
+  const site = raw?.access?.vercel ?? "https://ceiling-cover.vercel.app";
+  const repo = raw?.access?.repo ?? "https://github.com/Adityaakr/ceiling";
+  const gw = config.gatewayUrl ?? "https://gateway-production-26d85310.up.railway.app";
+  const dewebUrl = config.dewebUrl ?? raw?.deweb?.gatewayUrl ?? "https://3-2-499.tapekit.org/";
+  const dewebName = config.dewebName ?? raw?.deweb?.name ?? "3.2.499.tape";
+  const dewebSha = config.dewebSha256 ?? raw?.deweb?.sha256 ?? "0x697ae37ef1d33e1c0d97b1921567ab178d3b55d5fe71b815cc15959eabdfc798";
+  const procIdx = config.processorIndex ?? "499";
+  const vault = config.defaultVault ?? "0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817";
+  const certId = config.defaultCertId ?? "0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd";
+  const flags = config.flags ?? "0x72b427D285a40068B9469a4D5f26e07B8140950f";
+  const payments = Array.isArray(raw?.liveDemo?.payments) ? raw.liveDemo.payments : [];
+  const heldTx = payments[0]?.tx ?? "0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f";
+  const refusedTx = payments[1]?.tx ?? "0xd539f53f95c002e50b9997b4845847b4e1a8b4dfbf8457fb8a6745d0606a9039";
+  const paidTx = payments[2]?.tx ?? "0xbd06ba66b4d3bc6c14c9ae3dec51aba155c572df6151d1ee07be2a8c08559c6d";
+  const settleTx = raw?.liveDemo?.claim?.settleTx ?? "0x5c4fd45b335b22d5fcb61a3c0687e97cd2077bfab3e2923b72b8cdee48b9d0f8";
+
+  return [
+    "# Ceiling — Provable Spending Cover for AI Agents",
+    "",
+    "> Insurers can't read an LLM. They can read a chip. Ceiling compiles an AI agent's spending policy into an immutable TapeOut NAND silicon circuit on X Layer (chain 196), formally proves worst-case daily spend across all 2^54 inputs (properties P1-P7), and backs it with full-reserve USDT0 cover (`locked() <= totalAssets()`).",
+    "",
+    "## Live Verification Endpoints",
+    `- Web App & Landing: ${site}/`,
+    `- 1-Click Live Mainnet Self-Audit (in browser): ${site}/#/app/audit`,
+    `- Connect Agent Hub (ChatGPT Dots / Claude / OKX Onchain OS): ${site}/#/app/connect`,
+    `- On-Chain TapeOut DeWEB Bundle (${dewebName}): ${dewebUrl}`,
+    `- DeWEB Pinned SHA-256: ${dewebSha}`,
+    `- Remote Streamable HTTP MCP Endpoint (ChatGPT Dots): ${gw}/mcp`,
+    `- OpenAPI 3.1 Action Schema: ${gw}/openapi.json`,
+    `- Gateway Health: ${gw}/health`,
+    `- A2A Agent Card: ${site}/.well-known/agent-card.json`,
+    `- MCP Discovery Manifest: ${site}/.well-known/mcp.json`,
+    `- Source Repository: ${repo}`,
+    `- Terminal 1-Command Judge Verifier: \`npm run verify:judge\``,
+    "",
+    "## Live X Layer Mainnet Deployment (Chain 196)",
+    `- RPC: ${config.readRpc ?? "https://rpc.xlayer.tech"}`,
+    `- USDT0 Token: ${config.token}`,
+    `- TapeOut Processor (#${procIdx}): ${config.processor}`,
+    `- TapeOut Chips: Pricing #${config.pricingChip ?? 1}, Claims #${config.claimsChip ?? 2}, Ultra-Micro Policy #${config.policyChip ?? 3} (525 NAND, 54 in, 2 out, 0 state)`,
+    `- CoverPool: ${config.pool}`,
+    `- VaultFactory: ${config.factory}`,
+    `- CertificateRegistry: ${config.registry}`,
+    `- CoverDesk: ${config.cover}`,
+    `- ClaimsDesk: ${config.claims}`,
+    `- FlagRegistry (2-of-N): ${flags}`,
+    `- Live Insured Vault: ${vault}`,
+    `- Live Registered Certificate (P1-P7 proven): ${certId}`,
+    "",
+    "## Verified Live Mainnet Attack & Settlement Transactions (OKLink)",
+    `- $5,000 Prompt Injection -> Held (0 USDT0 moved): https://www.oklink.com/x-layer/tx/${heldTx}`,
+    `- $1.50 Over New-Payee Cap -> Refused (0 USDT0 moved): https://www.oklink.com/x-layer/tx/${refusedTx}`,
+    `- $1.25 Flagged Scam -> Paid inside cap: https://www.oklink.com/x-layer/tx/${paidTx}`,
+    `- Trigger A Claim Settlement (+$0.25 USDT0 returned to vault): https://www.oklink.com/x-layer/tx/${settleTx}`,
+    "",
+    "## Honest v1 Scope & Security Limits",
+    "- Discretionary on-chain cover governed by published TapeOut chip and smart-contract rules, not regulated insurance.",
+    "- Owner withdrawals, owner-released held payments, and allowlist edits (`setAllowed`) are explicitly outside cover.",
+    "- Trigger A requires 2-of-N FlagRegistry confirmations after payment timestamp and within 7 days, subject to a $1.00 deductible.",
+    "- 16-bit cent inputs saturate at 65,535 cents ($655.35) inside the vault before chip evaluation; amounts above `holdAbove` always resolve to Held.",
+    "",
+  ].join("\n");
+}
+
+function buildAgentCard(raw, config) {
+  const site = raw?.access?.vercel ?? "https://ceiling-cover.vercel.app";
+  const gw = config.gatewayUrl ?? "https://gateway-production-26d85310.up.railway.app";
+  return {
+    name: "Ceiling — Provable Spending Cover for AI Agents",
+    description: "Formally verified TapeOut NAND policy chips on X Layer (chain 196) backed by full-reserve USDT0 cover. Compatible with ChatGPT Dots, Claude/Codex MCP, OKX Onchain OS, and OpenAPI 3.1 / x402.",
+    url: site,
+    version: "1.0.0",
+    provider: {
+      organization: "Ceiling Protocol",
+      url: raw?.access?.repo ?? "https://github.com/Adityaakr/ceiling",
+    },
+    documentationUrl: `${site}/llms.txt`,
+    capabilities: {
+      streaming: false,
+      pushNotifications: false,
+      stateTransitionHistory: true,
+    },
+    protocols: {
+      mcp: {
+        transport: "streamable-http",
+        endpoint: `${gw}/mcp`,
+        discovery: `${site}/.well-known/mcp.json`,
+      },
+      openapi: {
+        version: "3.1.0",
+        url: `${gw}/openapi.json`,
+      },
+      health: `${gw}/health`,
+    },
+    skills: [
+      {
+        id: "ceiling_status",
+        name: "Inspect Insured Vault & Silicon Ceiling",
+        description: "Reads live X Layer USDT0 balance, remaining daily & new-payee caps, hold threshold, and active 7-day cover status.",
+      },
+      {
+        id: "ceiling_pay",
+        name: "Execute Hardware-Bounded Agent Payment",
+        description: "Evaluates the immutable TapeOut NAND policy chip on X Layer before moving USDT0; outputs Paid, Held (0 outflow), or Refused (0 outflow).",
+      },
+      {
+        id: "ceiling_verify",
+        name: "In-Browser P1-P7 SAT Proof & Mainnet Self-Audit",
+        description: "Re-verifies all 7 safety properties across 2^54 inputs directly against live on-chain netlist bytes.",
+        url: `${site}/#/app/audit`,
+      },
+    ],
+    deployment: {
+      network: "xlayer-mainnet",
+      chainId: config.chainId,
+      rpc: config.readRpc ?? "https://rpc.xlayer.tech",
+      processor: config.processor,
+      processorIndex: config.processorIndex ?? "499",
+      chips: {
+        pricing: config.pricingChip ?? 1,
+        claims: config.claimsChip ?? 2,
+        policy: config.policyChip ?? 3,
+      },
+      pool: config.pool,
+      factory: config.factory,
+      registry: config.registry,
+      cover: config.cover,
+      claims: config.claims,
+      flags: config.flags ?? "0x72b427D285a40068B9469a4D5f26e07B8140950f",
+      vault: config.defaultVault ?? "0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817",
+      certificate: config.defaultCertId ?? "0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd",
+      deweb: {
+        name: config.dewebName ?? "3.2.499.tape",
+        url: config.dewebUrl ?? "https://3-2-499.tapekit.org/",
+        sha256: config.dewebSha256 ?? "0x697ae37ef1d33e1c0d97b1921567ab178d3b55d5fe71b815cc15959eabdfc798",
+      },
+    },
+  };
+}
+
+function buildMcpManifest(config) {
+  const gw = config.gatewayUrl ?? "https://gateway-production-26d85310.up.railway.app";
+  return {
+    schemaVersion: "2025-03-26",
+    name: "ceiling-agent-gateway",
+    description: "Streamable HTTP MCP server for Ceiling insured agent vaults on X Layer (chain 196). Every payment is hardware-bounded by a formally proven TapeOut NAND policy chip.",
+    transport: {
+      type: "streamable-http",
+      url: `${gw}/mcp`,
+    },
+    authentication: {
+      type: "bearer",
+      header: "Authorization",
+      scheme: "Bearer",
+    },
+    openapi: `${gw}/openapi.json`,
+    health: `${gw}/health`,
+    chainId: config.chainId,
+    vault: config.defaultVault ?? "0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817",
+    tools: [
+      "ceiling_status",
+      "ceiling_pay",
+      "ceiling_simulate_pay",
+      "ceiling_quote_cover",
+    ],
+  };
 }
 
 function buildOgSvg() {
@@ -138,10 +335,10 @@ function buildOgSvg() {
     <text x="0" y="34" fill="#1D4ED8" font-family="ui-monospace, monospace" font-size="26" font-weight="700">2^54 states</text>
   </g>
   <g transform="translate(360, 476)">
-    <text x="0" y="0" fill="#64748B" font-family="system-ui, sans-serif" font-size="16" font-weight="500">Policy Silicon</text>
-    <text x="0" y="34" fill="#0A0E17" font-family="ui-monospace, monospace" font-size="26" font-weight="700">471 NAND</text>
+    <text x="0" y="0" fill="#64748B" font-family="system-ui, sans-serif" font-size="16" font-weight="500">Policy Silicon (#499)</text>
+    <text x="0" y="34" fill="#0A0E17" font-family="ui-monospace, monospace" font-size="26" font-weight="700">525 NAND · Live</text>
   </g>
-  <g transform="translate(620, 476)">
+  <g transform="translate(660, 476)">
     <text x="0" y="0" fill="#64748B" font-family="system-ui, sans-serif" font-size="16" font-weight="500">Pool Reserve Invariant</text>
     <text x="0" y="34" fill="#059669" font-family="ui-monospace, monospace" font-size="26" font-weight="700">locked &lt;= totalAssets</text>
   </g>

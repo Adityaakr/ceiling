@@ -88,6 +88,8 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await writeFile(configPath, JSON.stringify({
       chainId: 196, fork: true, readRpc: RPC, fromBlock: FORK_BLOCK,
       token: USDT0, processor: LATCH,
+      pricingChip: Number(chips.pricing), claimsChip: Number(chips.claims), policyChip: Number(chips.policy),
+      defaultCertId: certId,
       factory: String(deployed.factory.target), registry: String(deployed.registry.target),
       cover: String(deployed.cover.target), claims: String(deployed.claims.target),
       pool: String(deployed.pool.target),
@@ -130,13 +132,31 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
       extraRequests.push(`${request.resourceType()} ${url}`);
     });
 
-    // 1. Flagship Landing Page (#/) + Minimal Marketing Header + Live Solvency Strip + 3-Chip Simulator
+    // 1. Flagship Landing Page (#/) + ChatGPT Dots Showcase + Live Solvency Strip + 3-Chip Simulator
     await page.goto(`${origin}/#/`, {waitUntil: "load"});
     await until("hero solvency strip", async () => (await page?.locator("#hero-assets").innerText()) === "$200.00");
     assert.equal(await page.locator("#hero-locked").innerText(), "$0.00");
     assert.equal(await page.locator("#sim-outcome").innerText(), "HELD");
     assert.equal(await page.locator("#marketing-open-app").isVisible(), true);
     assert.equal(await page.locator("#app-shell").isHidden(), true);
+
+    await page.waitForTimeout(350);
+    await page.screenshot({path: join(SHOTS, "desktop_landing_hero.png")});
+
+    // Test interactive ChatGPT Dots showcase (#section-dots)
+    await page.evaluate(() => {
+      const el = document.getElementById("section-dots");
+      if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 64));
+    });
+    await page.waitForTimeout(450);
+    await page.locator('[data-dots-scenario="overcap-150"]').click();
+    assert.match(await page.locator("#dots-receipt-badge").innerText(), /REFUSED/);
+    await page.locator('[data-dots-scenario="scam-125"]').click();
+    assert.match(await page.locator("#dots-receipt-badge").innerText(), /SETTLED/);
+    await page.locator('[data-dots-scenario="drain-5000"]').click();
+    assert.match(await page.locator("#dots-receipt-badge").innerText(), /HELD/);
+    await page.waitForTimeout(300);
+    await page.screenshot({path: join(SHOTS, "desktop_landing_dots.png")});
 
     await page.locator("#landing-sim").scrollIntoViewIfNeeded();
     await page.locator('[data-preset="unapproved-220"]').click();
@@ -162,7 +182,7 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await page.locator("#marketing-open-app").click();
     await page.locator("#view-overview").waitFor({state: "visible"});
     assert.equal(await page.locator("#marketing-header").isHidden(), true);
-    assert.equal(await page.locator("#ws-nav a").count(), 6);
+    assert.equal(await page.locator("#ws-nav a").count(), 7);
     await page.locator("#mode-sandbox").click();
     assert.equal(await page.locator("#sandbox-banner").isVisible(), true);
     await page.locator("#ov-run-attack").click();
@@ -295,6 +315,17 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await until("payout", async () => (await page?.locator("#payouts").innerText()) === "$4.00");
     assert.equal(await page.locator("#locked").innerText(), "$136.00");
 
+    // 8b. Live Mainnet Self-Audit & AI-Judge Panel (#/app/audit) — zero external requests in DeWEB mode
+    await page.locator('#ws-nav a[data-nav="audit"]').click();
+    await page.locator("#view-audit").waitFor({state: "visible"});
+    await until("self audit verified", async () => (await page?.locator("#audit-summary-pill").innerText()) === "VERIFIED");
+    assert.match(await page.locator("#audit-check-5").innerText(), /SKIPPED \(DeWEB\)/);
+    const overflowAudit = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(overflowAudit, false, "Desktop audit page has horizontal overflow");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    await page.screenshot({path: join(SHOTS, "desktop_app_audit.png")});
+
     // 9. Mobile (390x844) layout & overflow check + screenshots
     const mobileCtx = await browser.newContext({viewport: {width: 390, height: 844}});
     await mobileCtx.addInitScript({content: walletScript(RPC, owner)});
@@ -302,8 +333,14 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     mobilePage.on("pageerror", error => consoleErrors.push(error.message));
     await mobilePage.goto(`${origin}/#/`, {waitUntil: "load"});
     await until("mobile hero solvency", async () => (await mobilePage.locator("#hero-locked").innerText()) === "$136.00");
+    await mobilePage.evaluate(() => {
+      const el = document.getElementById("dots-showcase");
+      if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 108));
+    });
+    await mobilePage.waitForTimeout(450);
     const overflowMobile = await mobilePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflowMobile, false, "Mobile landing page has horizontal overflow");
+    await mobilePage.screenshot({path: join(SHOTS, "mobile_landing_dots.png")});
 
     await mobilePage.goto(`${origin}/#/app`, {waitUntil: "load"});
     await mobilePage.locator("#view-overview").waitFor({state: "visible"});

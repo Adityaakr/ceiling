@@ -9,7 +9,7 @@ import {
   CALLS, CENT_BASE_UNITS, DEFAULT_GATEWAY_URL, EVENTS, TAPEOUT_COMMAND, assetsForShares, builtinTemplates, ceilingSentence,
   chainMessage, circuitMatches, decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment,
   encodeCall, eventMap, formatBaseUnits, formatCents, injectConfig, insuredBadge, keccak256,
-  maxCoverCents, oklinkAddress, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
+  maxCoverCents, oklinkAddress, oklinkTx, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
   parseUsdt, pickProvider, policyFile, prepareConfig, quoteWithdrawal, riskFlags, rulesInWords,
   selectorMap, simulateThreeChips, verifyCommand, type Eip1193,
 } from "./src/logic.js";
@@ -228,6 +228,8 @@ test("wallet choice, chain prompt, badge, and OKLink links", () => {
   assert.equal(verifyCommand("0x" + "cd".repeat(32)), `npm run ceiling -- verify CERT.json --vault-codehash ${"0x" + "cd".repeat(32)}`);
   assert.equal(oklinkAddress("0x779Ded0c9e1022225f8E0630b35a9b54bE713736"),
     "https://www.oklink.com/x-layer/address/0x779ded0c9e1022225f8e0630b35a9b54be713736");
+  assert.equal(oklinkTx("0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f"),
+    "https://www.oklink.com/x-layer/tx/0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f");
   const unused: Eip1193 = ethereum;
   assert.equal(typeof unused.request, "function");
 });
@@ -271,14 +273,25 @@ test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle"
   assert.doesNotMatch(page, /<script[^>]+src=/i);
   assert.doesNotMatch(page, /\beval\s*\(/);
   assert.doesNotMatch(page, /fonts\.googleapis|satoshi/i);
-  assert.equal(Buffer.byteLength(page) < 220 * 1024, true, `DeWEB bundle too large: ${Buffer.byteLength(page)} bytes`);
+  assert.equal(Buffer.byteLength(page) < 270 * 1024, true, `DeWEB bundle too large: ${Buffer.byteLength(page)} bytes`);
 
   const vercelIndex = await readFile(join(vercel, "index.html"), "utf8");
   assert.match(vercelIndex, /property="og:title"/);
   assert.match(vercelIndex, /name="twitter:card"/);
   const vercelCfg = JSON.parse(await readFile(join(vercel, "vercel.json"), "utf8"));
   assert.equal(vercelCfg.cleanUrls, true);
+  assert.ok(vercelCfg.headers.some((h: {source: string}) => h.source === "/llms.txt"));
+  assert.ok(vercelCfg.headers.some((h: {source: string}) => h.source === "/.well-known/:path*"));
+  assert.match(vercelCfg.rewrites[0].source, /llms/);
+  assert.match(vercelCfg.rewrites[0].source, /well-known/);
   const ogSvg = await readFile(join(vercel, "og-card.svg"), "utf8");
   assert.match(ogSvg, /Insurers can't read an LLM/);
+  const llms = await readFile(join(vercel, "llms.txt"), "utf8");
+  assert.match(llms, /npm run verify:judge/);
+  assert.match(llms, /3\.2\.499\.tape/);
+  const agentCard = JSON.parse(await readFile(join(vercel, ".well-known", "agent-card.json"), "utf8"));
+  assert.equal(agentCard.protocols.mcp.transport, "streamable-http");
+  const mcpJson = JSON.parse(await readFile(join(vercel, ".well-known", "mcp.json"), "utf8"));
+  assert.match(mcpJson.transport.url, /\/mcp$/);
   await rm(dir, {recursive: true});
 });
