@@ -10,7 +10,8 @@
     "tapeout:mainnet": "tsx chips/tapeout-mainnet.ts",
     "preflight": "tsx scripts/preflight.ts",
     "insure": "tsx scripts/insure.ts",
-    "status": "tsx scripts/status.ts"
+    "status": "tsx scripts/status.ts",
+    "e2e:fork": "bash scripts/e2e.sh"
   },
   "dependencies": {
     "ethers": "^6.17.0",

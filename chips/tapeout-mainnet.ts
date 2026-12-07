@@ -72,11 +72,11 @@ interface Journal {
   block?: number;
 }
 
-function designsFrom(policy?: {name: string, chip: Chip}): Design[] {
+function designsFrom(policy?: {name: string, chip: Chip}, primaryPolicy = demoPolicy): Design[] {
   const rows: [string, Chip][] = [
     ["pricing", compilePricing()],
     ["claims", compileClaims()],
-    ["policy", compilePolicy(demoPolicy)],
+    ["policy", compilePolicy(primaryPolicy)],
   ];
   if (policy) rows.push([policy.name, policy.chip]);
   return rows.map(([name, chip]) => ({
@@ -328,8 +328,9 @@ async function main() {
     if (await provider.getCode(pinnedFactory) === "0x") throw new Error("TapeOut factory has no code");
     const pin = mode === "fork" ? await forkPin(provider) : null;
     const processorName = env.CEILING_CPU_NAME ?? "Ceiling";
+    const primaryPolicy = env.CEILING_POLICY_PARAMS ? loadPrimaryPolicy(env.CEILING_POLICY_PARAMS) : demoPolicy;
     const extra = args.policy ? loadExtra(args.policy, args.name ?? "") : undefined;
-    const designs = designsFrom(extra);
+    const designs = designsFrom(extra, primaryPolicy);
     if (designs.some(design => !Number.isInteger(design.gates))) throw new Error("Invalid netlist");
     const factory = new Contract(pinnedFactory, factoryIface, provider);
     const bem = new Contract(bemAddress, bemIface, provider);
@@ -415,6 +416,12 @@ async function main() {
   } finally {
     provider.destroy();
   }
+}
+
+function loadPrimaryPolicy(path: string) {
+  const text = readFileSync(path, "utf8");
+  if (text.length > 100_000) throw new Error("Policy params file is too large");
+  return loadPolicyParams(JSON.parse(text));
 }
 
 function loadExtra(path: string, name: string) {
