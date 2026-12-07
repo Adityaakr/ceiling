@@ -7,7 +7,9 @@ let z3: ReturnType<typeof init> | undefined;
 
 export async function prove(chip: Chip, params: Policy) {
   const p = policyParams(params);
-  if (chip.nIn !== 54 || chip.nOut !== 2) throw new Error("Expected Ceiling policy pins");
+  if (chip.nIn !== 54 || chip.nOut !== 2) {
+    throw new Error(`Not a Ceiling policy chip: expected 54 inputs and 2 outputs, got ${chip.nIn} inputs and ${chip.nOut} outputs`);
+  }
   const gates = decode(chip);
   const { Context, getVersionString } = await (z3 ??= init());
   const { Bool, BitVec, If, And, Not, Or, Solver } = new Context("ceiling");
