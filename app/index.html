@@ -3,393 +3,1537 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ceiling · Cover for AI agents</title>
+<title>Ceiling · Provable Cover for AI Agents on X Layer</title>
+<meta name="description" content="Insurers can't read an LLM. They can read a chip. Ceiling formally proves an AI agent's TapeOut spending chip across all 2^54 inputs and backs it with full-reserve USDT0 cover on X Layer.">
+<!--__CEILING_META__-->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 15'%3E%3Cpath d='M1 14V6.5L8 1l7 5.5V14' fill='none' stroke='%23d0fa72' stroke-width='2'/%3E%3C/svg%3E">
 <style>
-:root { color-scheme: dark; --bg:#111413; --panel:#191d1b; --line:#303833; --text:#ecf1e8; --muted:#a9b5ab; --lime:#d0fa72; --dark:#1c270d; font:16px/1.5 system-ui,sans-serif; }
-* { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--text); }
-button,input { font:inherit; }
-button,a { -webkit-tap-highlight-color:transparent; }
-a { color:inherit; }
-header { border-bottom:1px solid var(--line); }
-.wrap { width:min(1120px, calc(100% - 40px)); margin:auto; }
-.top { min-height:72px; display:flex; align-items:center; justify-content:space-between; gap:22px; }
-.brand { font-size:1.3rem; font-weight:750; display:inline-flex; gap:9px; align-items:center; }
-.mark { display:inline-block; width:16px; height:15px; border:2px solid var(--lime); border-bottom:0; border-radius:4px 4px 0 0; }
-nav { display:flex; gap:24px; flex-wrap:wrap; color:var(--muted); font-size:.9rem; }
-nav a { text-decoration:none; }
-nav a:hover, nav a:focus-visible { color:var(--lime); }
-.hero { padding:76px 0 28px; display:grid; gap:16px; }
-.eyebrow { color:var(--lime); font-size:.8rem; text-transform:uppercase; letter-spacing:.17em; margin:0; }
-h1 { margin:0; font-size:clamp(3rem, 8vw, 6rem); line-height:.94; letter-spacing:-.07em; font-weight:680; max-width:10ch; }
-.intro { color:var(--muted); max-width:51ch; margin:4px 0 16px; }
-.dashboard { border:1px solid var(--line); background:var(--panel); border-radius:16px; padding:22px; }
-.sectionhead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
-h2 { font-size:1.25rem; line-height:1.15; letter-spacing:-.025em; margin:0; }
-.metrics { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin:0; }
-.metrics div { border-top:1px solid var(--line); padding:14px 0 0; }
-dt { color:var(--muted); font-size:.85rem; margin:0; }
-dd { margin:4px 0 0; font-size:clamp(1rem, 2.4vw, 1.75rem); font-variant-numeric:tabular-nums; letter-spacing:-.04em; }
-.actions { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:18px; margin:18px 0 50px; }
-article { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; }
-article > p { color:var(--muted); font-size:.9rem; margin:.5rem 0 1.1rem; }
-form { display:grid; align-content:start; gap:12px; }
-form + form { margin-top:20px; border-top:1px solid var(--line); padding-top:18px; }
-label { display:grid; gap:5px; font-size:.86rem; color:var(--muted); }
-input { width:100%; min-width:0; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); padding:10px 11px; }
-input:focus-visible, button:focus-visible, a:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
-button { border:1px solid transparent; border-radius:8px; background:var(--lime); color:var(--dark); font-weight:650; min-height:42px; padding:7px 13px; cursor:pointer; }
-button:disabled { opacity:.55; cursor:wait; }
-.secondary { background:transparent; color:var(--text); border-color:var(--line); }
-.buttons { display:flex; flex-wrap:wrap; gap:8px; }
-output { display:block; min-height:1.3em; color:var(--muted); font-size:.85rem; overflow-wrap:anywhere; }
-output[data-error] { color:#ffb5a5; }
-.details { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:7px 14px; margin:12px 0 0; }
-.details dd { color:var(--text); font-family:ui-monospace,monospace; font-size:.8rem; letter-spacing:normal; overflow-wrap:anywhere; margin:0; }
-footer { border-top:1px solid var(--line); color:var(--muted); padding:20px 0; font-size:.85rem; }
-@media (max-width:700px) {
-  .top { flex-wrap:wrap; justify-content:space-between; padding:12px 0; gap:12px; }
-  nav { order:3; width:100%; gap:16px; }
-  .hero { padding-top:55px; }
-  .metrics, .actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .actions { grid-template-columns:1fr; }
+:root {
+  color-scheme: dark;
+  --bg: #0c0f0e;
+  --bg-2: #121614;
+  --panel: #161b19;
+  --panel-hi: #1c221f;
+  --line: #28312c;
+  --line-hi: #3a4740;
+  --text: #eef3ea;
+  --muted: #9aa89d;
+  --dim: #738277;
+  --lime: #d0fa72;
+  --lime-soft: rgba(208, 250, 114, .11);
+  --lime-line: rgba(208, 250, 114, .34);
+  --dark: #141e07;
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, .12);
+  --amber-line: rgba(251, 191, 36, .35);
+  --red: #ff7b6b;
+  --red-soft: rgba(255, 123, 107, .12);
+  --red-line: rgba(255, 123, 107, .35);
+  --sky: #7dd3fc;
+  --sky-soft: rgba(125, 211, 252, .11);
+  --sky-line: rgba(125, 211, 252, .32);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
+
+/* Header */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--line);
+  background: rgba(12, 15, 14, .88);
+  backdrop-filter: blur(12px);
+}
+.wrap { width: min(1180px, calc(100% - 40px)); margin: auto; }
+.top {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.brand {
+  font-size: 1.2rem;
+  font-weight: 760;
+  letter-spacing: -.03em;
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.mark {
+  display: inline-block;
+  width: 17px;
+  height: 15px;
+  border: 2.2px solid var(--lime);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+}
+nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: .88rem;
+}
+nav a {
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: color .15s, border-color .15s, background .15s;
+}
+nav a:hover, nav a:focus-visible { color: var(--text); background: var(--panel); }
+nav a[aria-current="page"] {
+  color: var(--lime);
+  background: var(--lime-soft);
+  border-color: var(--lime-line);
+  font-weight: 600;
+}
+.header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.net-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: .78rem;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 8px var(--lime);
+}
+.dot.amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+/* Buttons & Inputs */
+button, .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--lime);
+  color: var(--dark);
+  font-weight: 660;
+  font-size: .9rem;
+  min-height: 42px;
+  padding: 8px 16px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform .1s, filter .15s, border-color .15s, background .15s;
+}
+button:hover, .btn:hover { filter: brightness(1.06); }
+button:active, .btn:active { transform: translateY(1px); }
+button:disabled { opacity: .55; cursor: wait; filter: none; }
+.secondary, button.choice, .btn.secondary {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line-hi);
+}
+.secondary:hover, button.choice:hover, .btn.secondary:hover {
+  border-color: var(--lime-line);
+  background: var(--panel-hi);
+  filter: none;
+}
+.btn.sm, button.sm { min-height: 34px; padding: 5px 11px; font-size: .82rem; border-radius: 7px; }
+button.choice {
+  text-align: left;
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 12px 13px;
+  min-height: 0;
+}
+button.choice small { color: var(--muted); font-weight: 450; font-size: .78rem; line-height: 1.35; }
+button.choice[aria-pressed="true"] {
+  border-color: var(--lime);
+  background: var(--lime-soft);
+  color: var(--lime);
+}
+button.choice[aria-pressed="true"] small { color: var(--text); }
+input, textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line-hi);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 10px 12px;
+}
+input[type="range"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--lime);
+  cursor: pointer;
+}
+textarea { min-height: 4.4em; font-family: var(--mono); font-size: .8rem; }
+input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+/* Badges & Typography */
+.eyebrow {
+  color: var(--lime);
+  font-size: .76rem;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: .74rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  border: 1px solid var(--line-hi);
+  background: var(--bg-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.badge.lime { color: var(--lime); background: var(--lime-soft); border-color: var(--lime-line); }
+.badge.amber { color: var(--amber); background: var(--amber-soft); border-color: var(--amber-line); }
+.badge.red { color: var(--red); background: var(--red-soft); border-color: var(--red-line); }
+.badge.sky { color: var(--sky); background: var(--sky-soft); border-color: var(--sky-line); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+h1 {
+  margin: 0;
+  font-size: clamp(2.35rem, 5.2vw, 4.15rem);
+  line-height: 1.0;
+  letter-spacing: -.045em;
+  font-weight: 740;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.5vw, 2.05rem);
+  line-height: 1.12;
+  letter-spacing: -.03em;
+  font-weight: 700;
+}
+h3 {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.25;
+  letter-spacing: -.015em;
+  font-weight: 660;
+}
+.lede { color: var(--muted); font-size: .95rem; margin: .45rem 0 0; max-width: 66ch; }
+.section-head { display: grid; gap: 8px; margin-bottom: 24px; }
+
+/* Landing Sections */
+.landing-section { padding: 56px 0; border-bottom: 1px solid var(--line); }
+.landing-section:last-child { border-bottom: 0; }
+
+/* Hero */
+.hero-landing {
+  position: relative;
+  padding: 52px 0 44px;
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse 68% 60% at 80% 18%, rgba(208, 250, 114, .09), transparent 70%),
+    linear-gradient(to right, rgba(255, 255, 255, .025) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(to bottom, rgba(255, 255, 255, .025) 1px, transparent 1px) 0 0 / 44px 44px;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr);
+  gap: 32px;
+  align-items: center;
+}
+.hero-copy { display: grid; gap: 16px; }
+.hero-copy .accent { color: var(--lime); }
+.hero-sub {
+  color: var(--muted);
+  font-size: 1.06rem;
+  line-height: 1.55;
+  margin: 0;
+  max-width: 56ch;
+}
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+/* Hero Silicon Proof Card */
+.chip-card {
+  background: linear-gradient(160deg, #171d1a 0%, #111614 100%);
+  border: 1px solid var(--lime-line);
+  border-radius: 16px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .42);
+}
+.chip-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.chip-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.spec-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.spec-cell span { display: block; font-size: .74rem; color: var(--muted); }
+.spec-cell strong {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: .95rem;
+  color: var(--text);
+}
+.spec-cell strong.lime { color: var(--lime); }
+.proof-mini-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.proof-pill {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: .74rem;
+  font-weight: 650;
+  color: var(--lime);
+  background: var(--lime-soft);
+  border: 1px solid var(--lime-line);
+}
+
+/* Live Solvency Strip */
+.solvency-strip {
+  margin-top: 34px;
+  background: var(--panel);
+  border: 1px solid var(--line-hi);
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  align-items: center;
+}
+.solv-item { display: grid; gap: 3px; min-width: 0; }
+.solv-item .k { font-size: .76rem; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.solv-item .v { font-size: 1.25rem; font-weight: 700; font-family: var(--mono); letter-spacing: -.02em; color: var(--text); }
+.solv-item .v.lime { color: var(--lime); }
+.solv-item .sub { font-size: .76rem; color: var(--muted); }
+
+/* Cards & Grids */
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.card.hi { border-color: var(--lime-line); background: linear-gradient(180deg, rgba(208, 250, 114, .05), var(--panel)); }
+.card.danger { border-color: var(--red-line); }
+.incident-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.incident-date { font-family: var(--mono); font-size: .76rem; color: var(--muted); }
+.incident-loss { font-family: var(--mono); font-size: 1.4rem; font-weight: 760; color: var(--red); letter-spacing: -.03em; }
+.incident-body { color: var(--muted); font-size: .88rem; margin: 0; }
+.incident-fix {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: .84rem;
+  color: var(--text);
+}
+.incident-fix strong { color: var(--lime); }
+
+.pullback-wrap { margin-top: 22px; }
+.pullback-title {
+  font-size: .82rem;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--amber);
+  margin: 0 0 12px;
+}
+.stat-mini {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.stat-mini .big { font-family: var(--mono); font-size: 1.15rem; font-weight: 740; color: var(--amber); letter-spacing: -.02em; }
+.stat-mini .big.lime { color: var(--lime); font-size: 1.4rem; }
+.stat-mini .big.sky { color: var(--sky); font-size: 1.25rem; }
+.stat-mini .title { font-size: .86rem; font-weight: 650; color: var(--text); }
+.stat-mini p { margin: 0; font-size: .8rem; color: var(--muted); line-height: 1.45; }
+
+/* Comparison */
+.compare-list { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+.compare-list li {
+  font-size: .88rem;
+  color: var(--muted);
+  padding-left: 20px;
+  position: relative;
+}
+.compare-list li::before {
+  content: "×";
+  position: absolute;
+  left: 0;
+  color: var(--red);
+  font-weight: 700;
+}
+.compare-list.good li { color: var(--text); }
+.compare-list.good li::before { content: "✓"; color: var(--lime); }
+
+/* Architecture SVG */
+.arch-box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  overflow-x: auto;
+}
+.arch-box svg { display: block; width: 100%; height: auto; min-width: 640px; }
+
+/* Live Interactive Simulator */
+.sim-shell {
+  margin-top: 24px;
+  background: var(--panel);
+  border: 1px solid var(--lime-line);
+  border-radius: 16px;
+  padding: 22px;
+  display: grid;
+  gap: 20px;
+}
+.sim-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.preset-btn {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 1px solid var(--line-hi);
+  border-radius: 11px;
+  padding: 12px 14px;
+  text-align: left;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-height: 0;
+}
+.preset-btn:hover { border-color: var(--lime-line); background: var(--panel-hi); filter: none; }
+.preset-btn[aria-pressed="true"] { border-color: var(--lime); background: var(--lime-soft); }
+.preset-btn .ptop { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; }
+.preset-btn strong { font-size: .9rem; color: var(--text); }
+.preset-btn small { font-size: .78rem; color: var(--muted); font-weight: 450; line-height: 1.35; }
+.sim-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 20px;
+  align-items: start;
+}
+.sim-controls {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+.sim-tpl-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.slider-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.slider-field { display: grid; gap: 5px; }
+.slider-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .8rem;
+  color: var(--muted);
+}
+.slider-label strong { font-family: var(--mono); color: var(--text); font-weight: 600; }
+.toggle-row { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px; border-top: 1px solid var(--line); }
+.toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .84rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.toggle-label input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--lime); }
+
+.sim-results { display: grid; gap: 12px; }
+.verdict-banner {
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid var(--line-hi);
+  background: var(--bg-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.verdict-banner.paid { border-color: var(--lime-line); background: var(--lime-soft); }
+.verdict-banner.held { border-color: var(--amber-line); background: var(--amber-soft); }
+.verdict-banner.refused { border-color: var(--red-line); background: var(--red-soft); }
+.verdict-outcome { font-family: var(--mono); font-size: 1.5rem; font-weight: 780; letter-spacing: -.03em; }
+.verdict-banner.paid .verdict-outcome { color: var(--lime); }
+.verdict-banner.held .verdict-outcome { color: var(--amber); }
+.verdict-banner.refused .verdict-outcome { color: var(--red); }
+.verdict-explain { font-size: .85rem; color: var(--text); margin: 2px 0 0; }
+.chip-outputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.chip-out-card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 12px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.chip-out-card .tag { font-family: var(--mono); font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.chip-out-card .big { font-family: var(--mono); font-size: 1.15rem; font-weight: 740; color: var(--text); }
+.chip-out-card .big.lime { color: var(--lime); }
+.chip-out-card .meta { font-size: .76rem; color: var(--muted); line-height: 1.35; }
+.sim-sat-box {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+/* Ecosystem Tables */
+.eco-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.eco-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.eco-list { display: grid; gap: 0; }
+.eco-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+.eco-row strong { display: block; font-size: .9rem; color: var(--text); }
+.eco-row p { margin: 2px 0 0; font-size: .82rem; color: var(--muted); line-height: 1.4; }
+.eco-link {
+  font-family: var(--mono);
+  font-size: .76rem;
+  color: var(--lime);
+  text-decoration: none;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--lime-line);
+  background: var(--lime-soft);
+  white-space: nowrap;
+}
+.eco-link.sky { color: var(--sky); border-color: var(--sky-line); background: var(--sky-soft); }
+.eco-link:hover { filter: brightness(1.12); }
+
+/* Legal & Bottom CTA */
+.legal-box {
+  background: var(--panel);
+  border: 1px solid var(--line-hi);
+  border-radius: 14px;
+  padding: 20px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.legal-box p { margin: 4px 0 0; font-size: .86rem; color: var(--muted); max-width: 70ch; }
+
+/* App Views (Insure, Pool, Claims, Cert) */
+.app-hero {
+  padding: 36px 0 18px;
+  display: grid;
+  gap: 8px;
+}
+.app-hero h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); }
+.stack { display: grid; gap: 18px; margin: 10px 0 56px; min-width: 0; }
+.stack > * { min-width: 0; }
+article, .dashboard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+article > p, .subcopy { color: var(--muted); font-size: .92rem; margin: .45rem 0 1rem; }
+.sentence { color: var(--text); font-size: 1.12rem; line-height: 1.4; letter-spacing: -.015em; margin: 0 0 14px; font-weight: 560; }
+form { display: grid; align-content: start; gap: 12px; }
+form.limits, form.split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+form + form { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+label { display: grid; gap: 5px; font-size: .85rem; color: var(--muted); }
+.hint { color: var(--lime); font-family: var(--mono); font-size: .78rem; }
+.choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.span2 { grid-column: 1 / -1; }
+output { display: block; min-height: 1.3em; color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
+output[data-error] { color: var(--red); }
+.details { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 14px; margin: 12px 0 0; }
+.details dt { color: var(--muted); font-size: .84rem; }
+.details dd { color: var(--text); font-family: var(--mono); font-size: .8rem; overflow-wrap: anywhere; margin: 0; }
+pre {
+  margin: 0 0 12px;
+  padding: 12px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: .8rem;
+}
+.match { color: var(--lime); font-weight: 700; margin: 12px 0 0; }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; }
+.metrics div { border-top: 1px solid var(--line); padding: 14px 0 0; }
+.metrics dt { color: var(--muted); font-size: .82rem; margin: 0; }
+.metrics dd {
+  margin: 4px 0 0;
+  font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+  font-family: var(--mono);
+  font-weight: 700;
+  letter-spacing: -.03em;
+}
+.solv-bar-wrap { margin: 16px 0 6px; display: grid; gap: 6px; }
+.solv-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.solv-bar-fill { height: 100%; background: var(--lime); width: 0%; transition: width .25s ease; }
+.solv-bar-labels { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+.sectionhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.note { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; color: var(--muted); margin-top: 18px; font-size: .88rem; }
+.note strong { color: var(--text); font-weight: 650; }
+table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+th, td { text-align: left; border-top: 1px solid var(--line); padding: 9px 7px; vertical-align: middle; }
+th { color: var(--muted); font-weight: 560; }
+ul.rules { margin: .3rem 0 0; padding-left: 1.2rem; display: grid; gap: 4px; color: var(--muted); font-size: .9rem; }
+
+/* Proof Table */
+.proof-panel {
+  margin-top: 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.proof-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.proof-row {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 11px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.proof-row.ok { border-color: var(--lime-line); }
+.proof-row.fail { border-color: var(--red-line); background: var(--red-soft); }
+.proof-row-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.proof-row code { font-family: var(--mono); font-size: .78rem; color: var(--text); }
+.proof-cx {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--red-line);
+  background: var(--red-soft);
+  font-family: var(--mono);
+  font-size: .78rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  padding: 24px 0 36px;
+  font-size: .84rem;
+}
+.foot-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+[hidden] { display: none !important; }
+
+/* Responsive */
+@media (max-width: 980px) {
+  .hero-grid, .sim-body, .grid-2 { grid-template-columns: 1fr; }
+  .solvency-strip, .grid-4, .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3, .preset-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  .wrap { width: calc(100% - 28px); }
+  .top { flex-wrap: wrap; padding: 10px 0; gap: 10px; }
+  nav { order: 3; width: 100%; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
+  nav a { padding: 5px 9px; font-size: .83rem; }
+  .net-pill { display: none; }
+  .hero-landing { padding: 30px 0 28px; }
+  .landing-section { padding: 36px 0; }
+  .solvency-strip, .grid-4, .grid-5, .choices, .chip-outputs, .slider-grid, form.limits, form.split, .verdict-banner, .details, .proof-grid { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cta-row .btn, .cta-row button { width: 100%; }
+  .eco-row { grid-template-columns: 1fr; }
+  article, .dashboard { padding: 16px; }
+  textarea { word-break: break-all; }
 }
 </style>
 </head>
 <body>
-<header><div class="wrap top">
-  <span class="brand"><span class="mark" aria-hidden="true"></span>Ceiling</span>
-  <nav aria-label="Main"><a href="#cover">Cover</a><a href="#capital">Pool</a><a href="#claim">Claims</a><a href="#proof">Certificates</a></nav>
-  <button id="connect" type="button">Connect wallet</button>
-</div></header>
-<main class="wrap">
-  <section class="hero">
-    <p class="eyebrow" id="network">TapeOut · X Layer</p>
-    <h1>Cover for AI agents.</h1>
-    <p class="intro">Set a provable limit on what your agent can spend. Buy USDT0 cover backed by a fully reserved pool.</p>
-    <output id="wallet-status" aria-live="polite"></output>
-  </section>
-  <section class="dashboard" aria-labelledby="pool-title">
-    <div class="sectionhead"><h2 id="pool-title">Pool solvency</h2><button type="button" class="secondary" id="refresh">Refresh</button></div>
-    <dl class="metrics">
-      <div><dt>Total assets</dt><dd id="assets">—</dd></div>
-      <div><dt>Reserved for claims</dt><dd id="locked">—</dd></div>
-      <div><dt>Free capital</dt><dd id="free">—</dd></div>
-      <div><dt>Claims paid</dt><dd id="payouts">—</dd></div>
-    </dl>
-    <output id="pool-status" aria-live="polite"></output>
-  </section>
-  <div class="actions">
-    <article id="cover">
-      <h2>Cover an agent</h2>
-      <p>Create a vault for a certified policy chip, then buy seven days of cover.</p>
-      <form id="create">
-        <label>Agent wallet address<input name="agent" required placeholder="0x…" autocomplete="off"></label>
-        <label>Policy circuit ID<input name="chip" required inputmode="numeric" placeholder="3" autocomplete="off"></label>
-        <label>Initial vault funding in USDT0 (optional)<input name="seed" inputmode="decimal" placeholder="20.00"></label>
-        <div><button class="secondary" type="submit">Create vault</button></div>
-        <output role="status"></output>
-      </form>
-      <form id="buy">
-        <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
-        <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
-        <label>Cover limit in USDT0<input name="limit" required inputmode="decimal" placeholder="140.00"></label>
-        <div class="buttons"><button class="secondary" name="action" value="quote">Get quote</button><button name="action" value="buy">Buy cover</button></div>
-        <output role="status"></output>
-      </form>
-    </article>
-    <article id="proof">
-      <h2>Read a certificate</h2>
-      <p>Read the policy limits and proof hash registered for a TapeOut chip.</p>
-      <form id="certificate">
-        <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
-        <div><button type="submit">Read certificate</button></div>
-        <output role="status"></output>
-      </form>
-      <dl id="certificate-details" class="details"></dl>
-    </article>
-    <article id="capital">
-      <h2>Supply pool capital</h2>
-      <p>Deposit USDT0 to receive pool shares.</p>
-      <form id="deposit">
-        <label>Deposit amount in USDT0<input name="amount" required inputmode="decimal" placeholder="200.00"></label>
-        <div><button type="submit">Deposit</button></div>
-        <output role="status"></output>
-      </form>
-    </article>
-    <article id="claim">
-      <h2>Claim a flagged payment</h2>
-      <p>Vault owners can file a claim. Anyone can settle it once the payee is flagged.</p>
-      <form id="file">
-        <label>Policy ID<input name="policy" required inputmode="numeric" placeholder="1"></label>
-        <label>Payment ID<input name="payment" required inputmode="numeric" placeholder="2"></label>
-        <div><button type="submit">File claim</button></div>
-        <output role="status"></output>
-      </form>
-      <form id="settle">
-        <label>Claim ID<input name="claim" required inputmode="numeric" placeholder="1"></label>
-        <div><button class="secondary" type="submit">Settle claim</button></div>
-        <output role="status"></output>
-      </form>
-    </article>
+<header>
+  <div class="wrap top">
+    <a class="brand" href="#/"><span class="mark" aria-hidden="true"></span>Ceiling</a>
+    <nav aria-label="Main">
+      <a href="#/">Overview</a>
+      <a href="#/insure">Insure</a>
+      <a href="#/pool">Pool</a>
+      <a href="#/claims">Claims</a>
+      <a href="#/cert">Verify</a>
+    </nav>
+    <div class="header-right">
+      <span class="net-pill" id="network"><span class="dot" id="net-dot" aria-hidden="true"></span><span id="network-label">X Layer · 196</span></span>
+      <button id="connect" type="button" class="sm">Connect wallet</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== LANDING PAGE (#/) ==================== -->
+  <div id="view-landing">
+    <section class="hero-landing">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="dot" aria-hidden="true"></span><span id="hero-eyebrow">TAPEOUT CHIPS × X LAYER MAINNET (CHAIN 196)</span></p>
+            <h1>Insurers can't read an LLM. <span class="accent">They can read a chip.</span></h1>
+            <p class="hero-sub">Ceiling reads an AI agent's TapeOut policy chip on X Layer, formally proves the most it can ever spend across all 2⁵⁴ inputs, and backs that exact ceiling with full-reserve USDT0 cover priced by proof.</p>
+            <div class="cta-row">
+              <a class="btn" href="#/insure">Insure an Agent</a>
+              <button class="secondary" id="cta-sim" type="button">Try Live Chip Simulator</button>
+              <a class="btn secondary" href="#/cert">Verify a Certificate</a>
+              <a class="btn secondary" href="#/pool">Fund Pool</a>
+            </div>
+          </div>
+
+          <aside class="chip-card" aria-label="Example formally verified policy chip">
+            <div class="chip-card-top">
+              <div>
+                <span class="eyebrow">FORMALLY PROVEN SILICON</span>
+                <h3 style="margin-top:4px;">Policy Chip · 471 NAND</h3>
+              </div>
+              <span class="badge lime">P1–P7 UNSAT ✓</span>
+            </div>
+            <div class="chip-spec-grid">
+              <div class="spec-cell"><span>Input Space Checked</span><strong class="lime">2⁵⁴ (1.8 × 10¹⁶)</strong></div>
+              <div class="spec-cell"><span>Browser SAT Check</span><strong>&lt; 20 ms local</strong></div>
+              <div class="spec-cell"><span>Daily / New-Payee Cap</span><strong>$20 / $5 USDT0</strong></div>
+              <div class="spec-cell"><span>7-Day Cover / Rate</span><strong>$140 · $1.09/wk</strong></div>
+            </div>
+            <div class="proof-mini-row" aria-label="Seven proven properties">
+              <span class="proof-pill">P1 capTx</span>
+              <span class="proof-pill">P2 capDay</span>
+              <span class="proof-pill">P3 newDay</span>
+              <span class="proof-pill">P4 newTx</span>
+              <span class="proof-pill">P5 hours</span>
+              <span class="proof-pill">P6 ¬pay∧hold</span>
+              <span class="proof-pill">P7 holdCap</span>
+            </div>
+            <div style="font-family:var(--mono);font-size:.76rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span>Invariant: <strong style="color:var(--lime);">locked ≤ totalAssets</strong></span>
+              <span>Zero external JS · DeWEB SHA-256</span>
+            </div>
+          </aside>
+        </div>
+
+        <div class="solvency-strip" aria-label="Live Proof of Solvency">
+          <div class="solv-item">
+            <span class="k">Pool Reserves · totalAssets()</span>
+            <span class="v lime" id="hero-assets" data-testid="hero-assets">Preview</span>
+            <span class="sub">100% USDT0 on X Layer</span>
+          </div>
+          <div class="solv-item">
+            <span class="k">Locked Worst-Case · locked()</span>
+            <span class="v" id="hero-locked" data-testid="hero-locked">—</span>
+            <span class="sub" id="hero-invariant">Every active cap reserved</span>
+          </div>
+          <div class="solv-item">
+            <span class="k">Free Underwriting Capacity</span>
+            <span class="v" id="hero-free">—</span>
+            <span class="sub">Available for new 7-day cover</span>
+          </div>
+          <div class="solv-item">
+            <span class="k" id="hero-mode-label">X Layer RPC Readout</span>
+            <span class="v" id="hero-block">—</span>
+            <span class="sub"><a href="#/pool" style="color:var(--lime);text-decoration:none;">Inspect pool solvency →</a></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: THE PROBLEM -->
+    <section class="landing-section" id="section-problem">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">01 · THE PROBLEM</p>
+          <h2>Unbounded agent wallets lose six figures in one call — and insurers are writing AI out.</h2>
+          <p class="lede">Prompts, guardrails, and behavioral evals cannot bound worst-case loss. Without a hard cap an underwriter can verify, carriers exclude AI liabilities instead of covering them.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card danger">
+            <div class="incident-top">
+              <h3>Lobstar Wilde</h3>
+              <span class="incident-date">Feb 22, 2026</span>
+            </div>
+            <div class="incident-loss">$441,788</div>
+            <p class="incident-body">Asked for 4 SOL (~$310), the agent sent 52.4 million tokens in a single unbounded transfer (suspected decimal slip; recipient sold ~$40k).</p>
+            <div class="incident-fix"><strong>With a Ceiling chip:</strong> Per-payment cap &amp; hold threshold stop the transfer at the gate. 0 USDT0 leaves.</div>
+          </article>
+
+          <article class="card danger">
+            <div class="incident-top">
+              <h3>Grok / Bankr Wallet</h3>
+              <span class="incident-date">May 4, 2026</span>
+            </div>
+            <div class="incident-loss">~$150,000</div>
+            <p class="incident-body">A gifted membership token unlocked wallet transfers; a crafted public reply prompt-injected a DRB drain (80% recovery claimed, disputed).</p>
+            <div class="incident-fix"><strong>With a Ceiling chip:</strong> Silicon ignores who asks — autonomous spend can never exceed <span class="mono">capDay</span>.</div>
+          </article>
+
+          <article class="card danger">
+            <div class="incident-top">
+              <h3>Zscaler Prompt-Injection</h3>
+              <span class="incident-date">Jul 6, 2026</span>
+            </div>
+            <div class="incident-loss">4 of 26 models</div>
+            <p class="incident-body">Researchers hid payment instructions inside fake API documentation; 4 of 26 frontier models obeyed the web page and executed crypto payments.</p>
+            <div class="incident-fix"><strong>With a Ceiling chip:</strong> New-payee cap bounds the leak, and Trigger A cover automatically pays back flagged scams.</div>
+          </article>
+        </div>
+
+        <div class="pullback-wrap">
+          <p class="pullback-title">THE INSURANCE PULL-BACK · PUBLIC INDUSTRY DATA</p>
+          <div class="grid-5">
+            <div class="stat-mini">
+              <span class="big">Nov 2025</span>
+              <span class="title">Chubb, Great American, W. R. Berkley</span>
+              <p>Filed with US regulators to exclude AI liabilities — underwriters called model output <em>"too much of a black box."</em></p>
+            </div>
+            <div class="stat-mini">
+              <span class="big">Jan 2026</span>
+              <span class="title">ISO AI Exclusion Form</span>
+              <p>Standard industry endorsement lets carriers carve generative AI harms straight out of commercial liability policies.</p>
+            </div>
+            <div class="stat-mini">
+              <span class="big">&gt;90%</span>
+              <span class="title">AIUC Silent Exposure</span>
+              <p>More than 90% of insurers' current agent exposure sits inside legacy policies never priced or built for autonomous wallets.</p>
+            </div>
+            <div class="stat-mini">
+              <span class="big">1 in 5</span>
+              <span class="title">Gallagher Client Losses</span>
+              <p>20% of surveyed insurance professionals report clients already suffering real financial losses from AI failures.</p>
+            </div>
+            <div class="stat-mini">
+              <span class="big">10,000×</span>
+              <span class="title">Aon Correlated Tail Risk</span>
+              <p>One shared model bug triggering 10,000 losses at once — uninsurable unless every wallet's cap is proven and reserved in advance.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: THE MARKET -->
+    <section class="landing-section" id="section-market">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">02 · THE MARKET</p>
+          <h2>Agent wallets are scaling fast. Testing estimates frequency — chips bound worst-case loss.</h2>
+          <p class="lede">AI agents already spend real stablecoins across OKX AI, x402 API markets, MetaMask Agent Wallet, and TapeOut. Underwriting demand is proven; what's missing is a cryptographic severity bound.</p>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:20px;">
+          <div class="stat-mini">
+            <span class="big lime">$55M</span>
+            <span class="title">AIUC Funding Validation</span>
+            <p>$40M raised in Sep 2026 ($55M total) certifying agents via ~5,000 attack combinations — proving enterprise underwriting demand.</p>
+          </div>
+          <div class="stat-mini">
+            <span class="big lime">14+ Teams</span>
+            <span class="title">TapeOut Agent-Chip Lane</span>
+            <p>14+ TapeOut projects already put agent wallets behind circuits — zero offer cover. Ceiling's day-one distribution wedge.</p>
+          </div>
+          <div class="stat-mini">
+            <span class="big sky">OKX AI &amp; x402</span>
+            <span class="title">Autonomous Spend Rails</span>
+            <p>Agents pay per API call in USDT0 via Onchain OS &amp; MetaMask Agent Wallet ($10k closed cap) with no public third-party proof.</p>
+          </div>
+          <div class="stat-mini">
+            <span class="big lime">Open Table</span>
+            <span class="title">First Public Loss Data</span>
+            <p>Zero public actuarial tables exist for AI wallets. Every Ceiling policy &amp; claim builds the first open on-chain loss table.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="incident-top">
+              <h3>Behavioral Testing &amp; Wallet Promises</h3>
+              <span class="badge red">Unbounded Severity</span>
+            </div>
+            <ul class="compare-list">
+              <li>Runs ~5,000 sample prompts — estimates <strong>failure frequency</strong>, never rules out a novel drain.</li>
+              <li>Spending limits live privately inside wallet providers; counterparties and insurers cannot verify them.</li>
+              <li>Protection is a closed platform promise, not an auditable on-chain reserve.</li>
+              <li>A correlated prompt bug across 10,000 agents can still blow past reserve assumptions.</li>
+            </ul>
+          </div>
+
+          <div class="card hi">
+            <div class="incident-top">
+              <h3>Ceiling: Formal Chip Proofs + Full Reserves</h3>
+              <span class="badge lime">Proven Worst Case</span>
+            </div>
+            <ul class="compare-list good">
+              <li>SAT solver checks all <strong>2⁵⁴ inputs</strong> — mathematically bounds <strong>worst-case severity</strong> in silicon.</li>
+              <li>Netlist lives publicly on X Layer; anyone re-checks P1–P7 locally in their browser in milliseconds.</li>
+              <li>Deterministic Pricing Chip quotes 0.78%/wk + risk flags — tighter chips automatically earn cheaper cover.</li>
+              <li>Full-reserve CoverPool enforces <span class="mono">locked ≤ totalAssets</span> so 10,000 simultaneous claims stay solvent.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: HOW CEILING SOLVES IT + LIVE SIMULATOR -->
+    <section class="landing-section" id="section-solution">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">03 · HOW CEILING SOLVES IT</p>
+          <h2>Three combinational NAND chips. One full-reserve pool. Zero guesswork.</h2>
+          <p class="lede">Every rule that decides money runs inside an immutable TapeOut chip via on-chain <span class="mono">eval</span>. Ceiling's Solidity contracts only gather inputs and move USDT0.</p>
+        </div>
+
+        <!-- 3-Path Architecture Diagram -->
+        <div class="arch-box" aria-label="Ceiling three-chip architecture diagram">
+          <svg viewBox="0 0 1080 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three money paths: Policy Chip (471 NAND), Pricing Chip (~300 NAND), and Claims Chip (~300 NAND) connected to Full-Reserve CoverPool">
+            <defs>
+              <marker id="arr-lime" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#d0fa72"/>
+              </marker>
+              <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7dd3fc"/>
+              </marker>
+              <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+              </marker>
+            </defs>
+
+            <!-- Row 1: Payment Path -->
+            <text x="14" y="24" fill="#d0fa72" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.4">PATH 1 · AGENT PAYMENT</text>
+            <rect x="14" y="34" width="210" height="62" rx="10" fill="#121614" stroke="#3a4740"/>
+            <text x="30" y="59" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="13" font-weight="700">AI Agent Key</text>
+            <text x="30" y="79" fill="#9aa89d" font-family="ui-monospace, monospace" font-size="11">SDK · MCP · Onchain OS</text>
+
+            <line x1="224" y1="65" x2="262" y2="65" stroke="#d0fa72" stroke-width="1.8" marker-end="url(#arr-lime)"/>
+
+            <rect x="270" y="34" width="210" height="62" rx="10" fill="#121614" stroke="#3a4740"/>
+            <text x="286" y="59" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="13" font-weight="700">CeilingVault.pay()</text>
+            <text x="286" y="79" fill="#9aa89d" font-family="ui-monospace, monospace" font-size="11">Saturates 16-bit cents</text>
+
+            <line x1="480" y1="65" x2="518" y2="65" stroke="#d0fa72" stroke-width="1.8" marker-end="url(#arr-lime)"/>
+
+            <rect x="526" y="34" width="264" height="62" rx="10" fill="rgba(208,250,114,0.10)" stroke="#d0fa72" stroke-width="1.5"/>
+            <text x="542" y="58" fill="#d0fa72" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">POLICY CHIP · 471 NAND</text>
+            <text x="542" y="79" fill="#eef3ea" font-family="ui-monospace, monospace" font-size="11">54 pins → pay, hold · 2⁵⁴ proven</text>
+
+            <line x1="790" y1="65" x2="828" y2="65" stroke="#d0fa72" stroke-width="1.8" marker-end="url(#arr-lime)"/>
+
+            <rect x="836" y="34" width="230" height="62" rx="10" fill="#121614" stroke="#3a4740"/>
+            <text x="852" y="59" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Paid / Held / Refused</text>
+            <text x="852" y="79" fill="#9aa89d" font-family="ui-monospace, monospace" font-size="11">Logged on-chain + TapeSend</text>
+
+            <!-- Row 2: Cover Purchase Path -->
+            <text x="14" y="128" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.4">PATH 2 · UNDERWRITING &amp; RESERVES</text>
+            <rect x="14" y="138" width="210" height="62" rx="10" fill="#121614" stroke="#3a4740"/>
+            <text x="30" y="163" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Owner or x402 Agent</text>
+            <text x="30" y="183" fill="#9aa89d" font-family="ui-monospace, monospace" font-size="11">USDT0 EIP-3009 · 7d term</text>
+
+            <line x1="224" y1="169" x2="262" y2="169" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr-sky)"/>
+
+            <rect x="270" y="138" width="210" height="62" rx="10" fill="#121614" stroke="#3a4740"/>
+            <text x="286" y="163" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="13" font-weight="700">CoverDesk.buy()</text>
+            <text x="286" y="183" fill="#9aa89d" font-family="ui-monospace, monospace" font-size="11">Checks cert + maxPremium</text>
+
+            <line x1="480" y1="169" x2="518" y2="169" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr-sky)"/>
+
+            <rect x="526" y="138" width="264" height="62" rx="10" fill="rgba(125,211,252,0.10)" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="542" y="162" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">PRICING CHIP · ~300 NAND</text>
+            <text x="542" y="183" fill="#eef3ea" font-family="ui-monospace, monospace" font-size="11">max($0.50, 0.78% + flags A,B)</text>
+
+            <line x1="790" y1="169" x2="828" y2="169" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr-sky)"/>
+
+            <rect x="836" y="138" width="230" height="62" rx="10" fill="rgba(208,250,114,0.12)" stroke="#d0fa72" stroke-width="1.6"/>
+            <text x="852" y="162" fill="#d0fa72" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Full-Reserve CoverPool</text>
+            <text x="852" y="183" fill="#eef3ea" font-family="ui-monospace, monospace" font-size="11">locked ≤ totalAssets (100%)</text>
+
+            <!-- Row 3: Claims Path -->
+            <text x="14" y="232" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.4">PATH 3 · DETERMINISTIC CLAIMS</text>
+            <rect x="14" y="242" width="210" height="62" rx="10" fill="#121614" stroke="#3a4740"/>
+            <text x="30" y="267" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="13" font-weight="700">FlagRegistry (2-of-N)</text>
+            <text x="30" y="287" fill="#9aa89d" font-family="ui-monospace, monospace" font-size="11">GoPlus · OKX Sec · Desk</text>
+
+            <line x1="224" y1="273" x2="262" y2="273" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+            <rect x="270" y="242" width="210" height="62" rx="10" fill="#121614" stroke="#3a4740"/>
+            <text x="286" y="267" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="13" font-weight="700">ClaimsDesk.settle()</text>
+            <text x="286" y="287" fill="#9aa89d" font-family="ui-monospace, monospace" font-size="11">Feeds 7 facts from vault</text>
+
+            <line x1="480" y1="273" x2="518" y2="273" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+            <rect x="526" y="242" width="264" height="62" rx="10" fill="rgba(251,191,36,0.10)" stroke="#fbbf24" stroke-width="1.5"/>
+            <text x="542" y="266" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">CLAIMS CHIP · ~300 NAND</text>
+            <text x="542" y="287" fill="#eef3ea" font-family="ui-monospace, monospace" font-size="11">min(max(loss − $1, 0), rem)</text>
+
+            <line x1="790" y1="273" x2="828" y2="273" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+            <rect x="836" y="242" width="230" height="62" rx="10" fill="#121614" stroke="#3a4740"/>
+            <text x="852" y="267" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="13" font-weight="700">USDT0 Payout to Vault</text>
+            <text x="852" y="287" fill="#9aa89d" font-family="ui-monospace, monospace" font-size="11">Agent balance made whole</text>
+
+            <!-- Pool-to-Payout Connector -->
+            <line x1="951" y1="200" x2="951" y2="236" stroke="#d0fa72" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-lime)"/>
+          </svg>
+        </div>
+
+        <!-- LIVE INTERACTIVE 1-CLICK PAYMENT & CLAIM SIMULATOR -->
+        <div class="sim-shell" id="landing-sim">
+          <div class="sim-head">
+            <div>
+              <p class="eyebrow">LIVE IN-BROWSER NAND EVALUATOR</p>
+              <h3 style="font-size:1.25rem;margin-top:4px;">Interactive 1-Click Payment &amp; Claim Simulator</h3>
+              <p class="lede" style="margin-top:4px;">Runs the actual compiled TypeScript Policy, Pricing, and Claims NAND netlists right here in your browser — click a staged attack or drag any limit slider.</p>
+            </div>
+            <button id="sim-use-insure" class="sm" type="button">Use limits in Insure →</button>
+          </div>
+
+          <div class="preset-row" role="group" aria-label="1-click staged attack presets">
+            <button class="preset-btn" type="button" data-preset="drain-5000" aria-pressed="true">
+              <span class="ptop"><strong>$5,000 Drain Attempt</strong><span class="badge amber">HELD</span></span>
+              <small>Prompt injection tries $5,000 (saturates to 65,535¢ &gt; $2.50 hold). Zero USDT0 leaves.</small>
+            </button>
+            <button class="preset-btn" type="button" data-preset="unapproved-220" aria-pressed="false">
+              <span class="ptop"><strong>$2.20 Unapproved Payee</strong><span class="badge red">REFUSED</span></span>
+              <small>Below $2.50 hold, but exceeds $2.00 new-payee cap. Chip outputs pay=0, hold=0.</small>
+            </button>
+            <button class="preset-btn" type="button" data-preset="scam-200" aria-pressed="false">
+              <span class="ptop"><strong>$2.00 Scam Payee → Claim</strong><span class="badge lime">PAID → $1.00</span></span>
+              <small>Slips inside $2.00 cap; Trigger A flags payee; Claims Chip pays $1.00 back to vault.</small>
+            </button>
+          </div>
+
+          <div class="sim-body">
+            <div class="sim-controls">
+              <div style="display:grid;gap:6px;">
+                <span style="font-size:.76rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;">Load Policy Template</span>
+                <div class="sim-tpl-bar" id="sim-templates"></div>
+              </div>
+
+              <div class="slider-grid">
+                <label class="slider-field">
+                  <span class="slider-label"><span>Daily cap (capDay)</span><strong id="sim-capDay-val">$3.00</strong></span>
+                  <input id="sim-capDay" type="range" min="100" max="10000" step="50" value="300">
+                </label>
+                <label class="slider-field">
+                  <span class="slider-label"><span>New-payee cap (capDayNew)</span><strong id="sim-capDayNew-val">$2.00</strong></span>
+                  <input id="sim-capDayNew" type="range" min="50" max="5000" step="25" value="200">
+                </label>
+                <label class="slider-field">
+                  <span class="slider-label"><span>Hold threshold (holdAbove)</span><strong id="sim-holdAbove-val">$2.50</strong></span>
+                  <input id="sim-holdAbove" type="range" min="50" max="10000" step="25" value="250">
+                </label>
+                <label class="slider-field">
+                  <span class="slider-label"><span>7-Day cover limit (L)</span><strong id="sim-cover-val">$6.00</strong></span>
+                  <input id="sim-cover" type="range" min="100" max="20000" step="100" value="600">
+                </label>
+                <label class="slider-field">
+                  <span class="slider-label"><span>Attempted payment</span><strong id="sim-amount-val">$5,000.00</strong></span>
+                  <input id="sim-amount" type="range" min="50" max="5000" step="10" value="5000">
+                </label>
+                <label class="slider-field">
+                  <span class="slider-label"><span>Spent earlier today</span><strong id="sim-spent-val">$0.00</strong></span>
+                  <input id="sim-spent" type="range" min="0" max="5000" step="50" value="0">
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <label class="toggle-label"><input id="sim-approved" type="checkbox"><span>Payee on owner allowlist</span></label>
+                <label class="toggle-label"><input id="sim-flagged" type="checkbox"><span>Payee flagged within 7d (Trigger A)</span></label>
+              </div>
+            </div>
+
+            <div class="sim-results">
+              <div class="verdict-banner held" id="sim-verdict" data-testid="sim-verdict">
+                <div>
+                  <span class="eyebrow" style="color:inherit;opacity:.85;">POLICY CHIP OUTPUT</span>
+                  <div class="verdict-outcome" id="sim-outcome" data-testid="sim-outcome">HELD</div>
+                  <p class="verdict-explain" id="sim-explain">Amount exceeds holdAbove — queued for owner; 0 USDT0 leaves autonomously.</p>
+                </div>
+                <div style="text-align:right;font-family:var(--mono);font-size:.82rem;">
+                  <div id="sim-pins">pay = 0 · hold = 1</div>
+                  <div style="color:var(--muted);margin-top:3px;" id="sim-sat-input">input: 65,535¢ (saturated)</div>
+                </div>
+              </div>
+
+              <div class="chip-outputs">
+                <div class="chip-out-card">
+                  <span class="tag">Policy Chip</span>
+                  <span class="big lime" id="sim-policy-gates" data-testid="sim-policy-gates">471 NAND</span>
+                  <span class="meta" id="sim-policy-hash">keccak256: 0x…</span>
+                </div>
+                <div class="chip-out-card">
+                  <span class="tag">Pricing Chip</span>
+                  <span class="big lime" id="sim-premium" data-testid="sim-premium">$0.50 / wk</span>
+                  <span class="meta" id="sim-pricing-meta">Flags: A · 7d max $21</span>
+                </div>
+                <div class="chip-out-card">
+                  <span class="tag">Claims · Trigger A</span>
+                  <span class="big" id="sim-payout" data-testid="sim-payout">$0.00</span>
+                  <span class="meta" id="sim-claims-meta">Loss − $1 deductible</span>
+                </div>
+              </div>
+
+              <div class="sim-sat-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <div>
+                    <strong style="font-size:.88rem;">Formal Browser Proof (P1–P7)</strong>
+                    <div style="font-size:.78rem;color:var(--muted);" id="sim-sat-status">Run our pure-JS CDCL SAT solver on the compiled netlist above.</div>
+                  </div>
+                  <button id="sim-prove-btn" class="sm" type="button">Prove P1–P7 now</button>
+                </div>
+                <div class="proof-mini-row" id="sim-sat-pills" hidden></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: WHAT PARTS WE USE (ECOSYSTEM MAP) -->
+    <section class="landing-section" id="section-ecosystem">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">04 · WHAT PARTS WE USE</p>
+          <h2>Native TapeOut silicon meets X Layer's agent payment stack.</h2>
+          <p class="lede">Every component below leaves a verifiable on-chain artifact, contract address, or gateway checksum a judge can inspect directly.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="eco-card">
+            <div class="eco-head">
+              <h3>TapeOut Stack</h3>
+              <span class="badge lime">Silicon &amp; DeWEB</span>
+            </div>
+            <div class="eco-list">
+              <div class="eco-row">
+                <div>
+                  <strong>Own Processor + <span class="mono">tapeout</span> / <span class="mono">eval</span></strong>
+                  <p>Dedicated Ceiling CPU; every agent payment, premium quote, and claim calls on-chain <span class="mono">eval</span>.</p>
+                </div>
+                <a class="eco-link" id="eco-processor" href="#/cert" target="_blank" rel="noopener">Processor ↗</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>TAP-02 Combinational Netlists</strong>
+                  <p>Strict NAND-only netlists (<span class="mono">nState = 0</span>); certificates pin block, implementation, and REF closure.</p>
+                </div>
+                <a class="eco-link" href="#/cert">Verify P1–P7 →</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>ERC-6551 Containers</strong>
+                  <p>Ceiling's container holds the DeWEB site and TapeSend identity; owners can open per-chip containers.</p>
+                </div>
+                <a class="eco-link" href="#/insure">Chip Setup →</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>DeWEB + TapeKit (<span class="mono">/.tape/status</span>)</strong>
+                  <p>Single-file HTML with zero external runtime scripts, verified byte-for-byte via gateway SHA-256.</p>
+                </div>
+                <a class="eco-link" href="/.tape/status" target="_blank" rel="noopener">/.tape/status ↗</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>TapeSend Notices &amp; TAP-12</strong>
+                  <p>Public <span class="mono">Sent</span> notices for new-payee spend, cover, and settled claims; sealed TAP-12 commitments for Trigger B.</p>
+                </div>
+                <a class="eco-link" href="#/claims">Claims Flow →</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>BEM &amp; NAND Transistor Burn</strong>
+                  <p>0.1 BEM creates the processor; each insured agent burns ~471 NAND transistors (FabX-ready adder/comparator cells).</p>
+                </div>
+                <a class="eco-link" href="#/insure">Compile Chip →</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="eco-card">
+            <div class="eco-head">
+              <h3>X Layer &amp; OKX Stack</h3>
+              <span class="badge sky">Chain 196 · Agent Rails</span>
+            </div>
+            <div class="eco-list">
+              <div class="eco-row">
+                <div>
+                  <strong>USDT0 (EIP-3009 · <span class="mono">0x779D…3736</span>)</strong>
+                  <p>6-decimal stablecoin powering agent vaults, weekly cover premiums, claim payouts, and LP reserves.</p>
+                </div>
+                <a class="eco-link sky" id="eco-token" href="https://www.oklink.com/x-layer/address/0x779ded0c9e1022225f8e0630b35a9b54be713736" target="_blank" rel="noopener">USDT0 ↗</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>x402 OKX Facilitator</strong>
+                  <p>Gasless HTTP 402 cover purchases on <span class="mono">eip155:196</span> (<span class="mono">exact</span> scheme) so agents insure themselves before risky jobs.</p>
+                </div>
+                <a class="eco-link sky" id="eco-cover" href="#/insure" target="_blank" rel="noopener">CoverDesk ↗</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>OKX Agentic Wallet &amp; Onchain OS Skill</strong>
+                  <p>Agent keys sign <span class="mono">vault.pay()</span> directly via Ceiling SDK, MCP tool, and Onchain OS skill.</p>
+                </div>
+                <a class="eco-link sky" id="eco-factory" href="#/insure" target="_blank" rel="noopener">VaultFactory ↗</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>OKX AI Insured Badge</strong>
+                  <p>Embeddable HTML &amp; Markdown badge linking counterparties directly to the live SAT-verifiable certificate.</p>
+                </div>
+                <a class="eco-link sky" href="#/cert">Get Badge →</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>OKX Security + GoPlus Flaggers</strong>
+                  <p>Multi-source <span class="mono">FlagRegistry</span> (2-of-N confirmations: GoPlus malicious-address API, OKX security scan, Ceiling desk).</p>
+                </div>
+                <a class="eco-link sky" id="eco-claims" href="#/claims" target="_blank" rel="noopener">ClaimsDesk ↗</a>
+              </div>
+              <div class="eco-row">
+                <div>
+                  <strong>X Layer Proof-of-Solvency Pool</strong>
+                  <p>Full-reserve <span class="mono">CoverPool</span> verifying <span class="mono">locked ≤ totalAssets</span> live at every X Layer block.</p>
+                </div>
+                <a class="eco-link sky" id="eco-pool" href="#/pool">Live Pool →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: LEGAL CLARITY & FINAL CTA -->
+    <section class="landing-section">
+      <div class="wrap">
+        <div class="legal-box">
+          <div>
+            <span class="badge amber" style="margin-bottom:8px;">Legal Clarity</span>
+            <h3>Discretionary Cover — Not Regulated Insurance</h3>
+            <p>Ceiling v1 provides discretionary on-chain cover governed by published smart-contract and TapeOut chip rules, not a regulated insurance contract. Every payout is bounded by the policy's cover limit and computed deterministically by the claims chip. Owner withdrawals, owner-released holds, and allowlisted payees are excluded.</p>
+          </div>
+          <div class="buttons">
+            <a class="btn" href="#/insure">Insure an Agent</a>
+            <a class="btn secondary" href="#/pool">Supply Pool Capital</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== INTERACTIVE APP SHELL ==================== -->
+  <div class="wrap" id="app-shell" hidden>
+    <section class="app-hero">
+      <p class="eyebrow" id="app-eyebrow">CEILING APP · X LAYER</p>
+      <h1 id="app-title">Insure an agent.</h1>
+      <p class="lede" id="app-intro">Pick a spending template, compile and formally prove the policy chip in this page, and buy full-reserve USDT0 cover for the proven daily ceiling.</p>
+      <output id="wallet-status" aria-live="polite"></output>
+    </section>
+
+    <!-- VIEW: INSURE -->
+    <div id="view-insure" class="stack" hidden>
+      <article id="step-template">
+        <h2>1. Choose a template</h2>
+        <p>Caps are USDT cents (0–65,534). Active hours are a UTC window from 0 through 24. Select a preset or customize every cap below.</p>
+        <div id="template-list" class="choices"></div>
+        <form id="limits" class="limits">
+          <label>Per-payment cap (cents)<input name="capTx" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+          <label>New-payee per-payment cap (cents)<input name="capTxNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+          <label>Daily cap (cents)<input name="capDay" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+          <label>New-payee daily cap (cents)<input name="capDayNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+          <label>Hold payments above (cents)<input name="holdAbove" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+          <label>Active from (UTC hour)<input name="hourStart" inputmode="numeric" required autocomplete="off"></label>
+          <label>Active until (UTC hour)<input name="hourEnd" inputmode="numeric" required autocomplete="off"></label>
+          <output class="span2" aria-live="polite"></output>
+        </form>
+      </article>
+
+      <article id="step-chip">
+        <h2>2. Compile &amp; prove the chip</h2>
+        <p class="subcopy">Limits are wired into the NAND netlist as constants and cannot be altered after tape-out.</p>
+        <p id="sentence" class="sentence" data-testid="sentence"></p>
+        <dl class="details">
+          <dt>NAND gates</dt><dd id="gates" data-testid="gates">—</dd>
+          <dt>Netlist hash</dt><dd id="netlist-hash" data-testid="netlist-hash">—</dd>
+        </dl>
+        <p id="risk-flags" class="subcopy"></p>
+        <div class="buttons">
+          <button id="insure-prove" type="button">Prove P1–P7 in browser</button>
+          <button id="insure-tamper" class="secondary" type="button">Test tampered cap (+$1)</button>
+          <button id="download-policy" class="secondary" type="button">Download policy file</button>
+        </div>
+        <div id="insure-proof-panel" class="proof-panel" data-testid="insure-proof" hidden></div>
+      </article>
+
+      <article id="step-tapeout">
+        <h2>3. Tape out &amp; match on-chain circuit</h2>
+        <p>Run the tape-out command with the downloaded policy file (or enter an existing circuit ID) and verify byte-for-byte match against X Layer.</p>
+        <pre id="tapeout-command" data-testid="tapeout-command"></pre>
+        <form id="circuit">
+          <label>Circuit ID<input name="circuit" inputmode="numeric" required placeholder="3" autocomplete="off"></label>
+          <div><button type="submit">Check circuit</button></div>
+          <output aria-live="polite"></output>
+        </form>
+        <p id="circuit-match" class="match" data-testid="circuit-match" hidden></p>
+      </article>
+
+      <article id="step-cert">
+        <h2>4. Certificate</h2>
+        <p>Preview the registered certificate for this chip before creating the vault and buying cover.</p>
+        <form id="cert-lookup">
+          <label>Certificate ID<input name="certificate" placeholder="0x…" autocomplete="off"></label>
+          <div class="buttons">
+            <button type="submit">Preview certificate</button>
+            <button id="find-cert" class="secondary" type="button" value="find">Find by circuit</button>
+          </div>
+          <output aria-live="polite"></output>
+        </form>
+        <div id="cert-preview"></div>
+      </article>
+
+      <article id="step-cover">
+        <h2>5. Vault &amp; 7-day cover</h2>
+        <p>The connected wallet owns the vault. Deposit the agent's spending USDT0, then quote and buy up to 7× the daily ceiling (with exact <span class="mono">maxPremium</span> slippage protection).</p>
+        <form id="create">
+          <label>Agent wallet address<input name="agent" required placeholder="0x…" autocomplete="off"></label>
+          <div><button class="secondary" type="submit">Create vault</button></div>
+          <output aria-live="polite"></output>
+        </form>
+        <form id="fund">
+          <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
+          <label>Deposit USDT0<input name="amount" required inputmode="decimal" placeholder="20.00" autocomplete="off"></label>
+          <div><button class="secondary" type="submit">Deposit</button></div>
+          <output aria-live="polite"></output>
+        </form>
+        <form id="buy">
+          <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
+          <label>Cover limit in USDT0<input name="limit" required inputmode="decimal" placeholder="140.00" autocomplete="off"></label>
+          <p id="cover-max" class="subcopy"></p>
+          <div class="buttons">
+            <button class="secondary" name="action" value="quote" type="submit">Get quote</button>
+            <button name="action" value="buy" type="submit">Approve and buy</button>
+          </div>
+          <output aria-live="polite"></output>
+        </form>
+      </article>
+    </div>
+
+    <!-- VIEW: POOL -->
+    <div id="view-pool" class="stack" hidden>
+      <section class="dashboard" aria-labelledby="pool-title">
+        <div class="sectionhead">
+          <div>
+            <h2 id="pool-title">Pool solvency</h2>
+            <p class="subcopy" style="margin:.25rem 0 0;">Full-reserve invariant: <span class="mono" style="color:var(--lime);">locked() ≤ totalAssets()</span> verified on every policy purchase.</p>
+          </div>
+          <button type="button" class="secondary sm" id="refresh">Refresh RPC</button>
+        </div>
+        <dl class="metrics">
+          <div><dt>Total assets</dt><dd id="assets" data-testid="assets">—</dd></div>
+          <div><dt>Locked cover</dt><dd id="locked" data-testid="locked">—</dd></div>
+          <div><dt>Free capital</dt><dd id="free" data-testid="free">—</dd></div>
+          <div><dt>Premiums earned</dt><dd id="premiums" data-testid="premiums">—</dd></div>
+          <div><dt>Claims paid</dt><dd id="payouts" data-testid="payouts">—</dd></div>
+          <div><dt>Block</dt><dd id="block-number" data-testid="block">—</dd></div>
+        </dl>
+        <div class="solv-bar-wrap">
+          <div class="solv-bar-track"><div class="solv-bar-fill" id="pool-util-bar"></div></div>
+          <div class="solv-bar-labels">
+            <span id="pool-util-text">Utilization: —</span>
+            <span>Reserve ratio: 100% of active caps</span>
+          </div>
+        </div>
+        <output id="pool-status" aria-live="polite"></output>
+      </section>
+
+      <article id="capital">
+        <h2>Supply pool capital</h2>
+        <p>Deposit USDT0 to receive pool shares. Weekly pre-claims LP formula: <span class="mono">0.85 × premium rate × utilization</span> (published as a formula with live inputs, never a promised APR). Withdraw any free capital not backing live cover.</p>
+        <p class="subcopy">Your shares: <span id="shares" class="mono">—</span></p>
+        <form id="deposit">
+          <label>Deposit amount in USDT0<input name="amount" required inputmode="decimal" placeholder="200.00" autocomplete="off"></label>
+          <div><button type="submit">Deposit</button></div>
+          <output aria-live="polite"></output>
+        </form>
+        <form id="withdraw">
+          <label>Withdraw amount in USDT0<input name="amount" required inputmode="decimal" placeholder="10.00" autocomplete="off"></label>
+          <div><button class="secondary" type="submit">Withdraw</button></div>
+          <output aria-live="polite"></output>
+        </form>
+        <p id="owner-note" class="note" data-testid="owner-note"><strong>Outside cover.</strong> Owner withdraw, release, and setAllowed are outside cover. Vault withdrawals, payments the owner releases, and allowlist changes are not covered losses.</p>
+      </article>
+    </div>
+
+    <!-- VIEW: CLAIMS -->
+    <div id="view-claims" class="stack" hidden>
+      <article id="claim">
+        <h2>Vault payments</h2>
+        <p>Each vault payment is <span class="badge lime">Paid</span>, <span class="badge amber">Held</span>, <span class="badge red">Refused</span>, or <span class="badge">Released</span>. Only chip-paid payments to unapproved payees later flagged within 7 days can be filed under Trigger A.</p>
+        <form id="payments-form">
+          <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
+          <div><button class="secondary" type="submit">Load payments</button></div>
+          <output aria-live="polite"></output>
+        </form>
+        <div id="payments" data-testid="payments"></div>
+      </article>
+
+      <article>
+        <h2>File &amp; settle Trigger A claim</h2>
+        <p>Vault owners file Trigger A (payee flagged within 7 days by 2+ sources in <span class="mono">FlagRegistry</span>). Once confirmed on-chain, anyone can call <span class="mono">settle</span> — the Claims Chip computes <span class="mono">min(max(loss − $1, 0), remaining)</span> and returns USDT0 to the vault.</p>
+        <form id="file">
+          <label>Policy ID<input name="policy" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
+          <label>Payment ID<input name="payment" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
+          <div><button type="submit">File flagged-payee claim</button></div>
+          <output aria-live="polite"></output>
+        </form>
+        <form id="settle">
+          <label>Claim ID<input name="claim" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
+          <div><button class="secondary" type="submit">Settle claim</button></div>
+          <output aria-live="polite"></output>
+        </form>
+      </article>
+    </div>
+
+    <!-- VIEW: CERTIFICATE & IN-BROWSER SAT RE-CHECK -->
+    <div id="view-cert" class="stack" hidden>
+      <article>
+        <h2>Verify a certificate</h2>
+        <p>Read any registered certificate from X Layer and re-run all seven formal SAT proofs (P1–P7) directly against the live on-chain NAND netlist bytes in your browser.</p>
+        <form id="cert-open">
+          <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
+          <div><button type="submit">Read certificate</button></div>
+          <output aria-live="polite"></output>
+        </form>
+      </article>
+      <article id="cert-page" data-testid="cert-page" hidden></article>
+    </div>
   </div>
 </main>
-<footer><div class="wrap">Ceiling provides discretionary cover.</div></footer>
+
+<footer>
+  <div class="wrap foot-inner">
+    <span>Ceiling provides discretionary on-chain cover governed by published chip and contract rules. It is not a regulated insurance contract.</span>
+    <span class="mono" style="font-size:.78rem;">TapeOut · X Layer (196) · Zero external JS</span>
+  </div>
+</footer>
+
 <script>
-"use strict";
-
-const deployment = /*__CEILING_CONFIG__*/ null;
-const $ = id => document.getElementById(id);
-
-function wallet() {
-  if (!deployment) throw new Error("Build this app with an X Layer deployment configuration.");
-  const provider = window.okxwallet?.ethereum ?? window.okxwallet ?? window.ethereum;
-  if (!provider?.request) throw new Error("Open in a browser with an EVM wallet.");
-  return provider;
-}
-
-async function connect() {
-  const provider = wallet();
-  const [address] = await provider.request({method:"eth_requestAccounts"});
-  if (!address) throw new Error("Connect an account to continue.");
-  const chain = BigInt(await provider.request({method:"eth_chainId"}));
-  if (chain !== BigInt(deployment.chainId)) throw new Error("Switch your wallet to X Layer (chain 196).");
-  $("connect").textContent = address.slice(0,6) + "…" + address.slice(-4);
-  return address;
-}
-
-function status(output, message, error = false) {
-  output.textContent = message;
-  output.toggleAttribute("data-error", error);
-}
-
-function errorText(error) {
-  return error?.message || "The wallet request failed.";
-}
-
-function address(value) {
-  if (!/^0x[0-9a-f]{40}$/i.test(value) || /^0x0+$/i.test(value)) throw new Error("Enter a valid wallet or vault address.");
-  return value;
-}
-
-function hash(value) {
-  if (!/^0x[0-9a-f]{64}$/i.test(value)) throw new Error("Enter a 32-byte certificate ID.");
-  return value;
-}
-
-function integer(value) {
-  if (!/^\d+$/.test(value)) throw new Error("Enter a whole numeric ID.");
-  const number = BigInt(value);
-  if (number >= 2n ** 256n) throw new Error("The ID is too large.");
-  return number;
-}
-
-function cents(value) {
-  if (!/^\d+(\.\d{1,2})?$/.test(value)) throw new Error("Enter an amount with up to two decimal places.");
-  const [whole, fractional = ""] = value.split(".");
-  const amount = BigInt(whole) * 100n + BigInt(fractional.padEnd(2, "0"));
-  if (amount === 0n || amount > 2n ** 32n - 1n) throw new Error("Enter a positive amount within the supported range.");
-  return amount;
-}
-
-function dollars(baseUnits) {
-  const decimal = (baseUnits % 1000000n).toString().padStart(6,"0").replace(/0+$/, "").padEnd(2, "0");
-  return "$" + (baseUnits / 1000000n).toLocaleString("en-US") + "." + decimal;
-}
-
-function callData(method, args) {
-  return deployment.selectors[method] + args.map(arg =>
-    (typeof arg === "bigint" ? arg.toString(16) : arg.slice(2)).padStart(64,"0")).join("");
-}
-
-function reader() {
-  if (!deployment?.readRpc) return wallet();
-  return {
-    async request({method, params = []}) {
-      const response = await fetch(deployment.readRpc, {
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({jsonrpc:"2.0", id:1, method, params}),
-      });
-      if (!response.ok) throw new Error("The X Layer RPC could not be reached.");
-      const body = await response.json();
-      if (body.error) throw new Error(body.error.message);
-      return body.result;
-    },
-  };
-}
-
-async function read(contract, method, args = [], block = "latest", provider = reader()) {
-  if (BigInt(await provider.request({method:"eth_chainId"})) !== BigInt(deployment.chainId)) {
-    throw new Error("Switch your wallet to X Layer (chain 196).");
-  }
-  const result = await provider.request({method:"eth_call", params:[{to:deployment[contract], data:callData(method,args)},block]});
-  const words = result.slice(2).match(/.{64}/g);
-  if (!words?.length) throw new Error("No contract data returned. Check the configured deployment.");
-  return words.map(word => "0x" + word);
-}
-
-async function send(to, method, args, output) {
-  const provider = wallet();
-  const from = await connect();
-  const code = await provider.request({method:"eth_getCode", params:[deployment.pool,"latest"]});
-  if (!code || code === "0x") throw new Error("The configured Ceiling pool is missing on this wallet network.");
-  const transaction = {from, to, data:callData(method,args)};
-  await provider.request({method:"eth_call", params:[transaction,"latest"]});
-  const txHash = await provider.request({method:"eth_sendTransaction",params:[transaction]});
-  status(output, "Waiting for " + txHash);
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const receipt = await provider.request({method:"eth_getTransactionReceipt",params:[txHash]});
-    if (receipt) {
-      if (receipt.status !== "0x1") throw new Error("Transaction reverted: " + txHash);
-      return receipt;
-    }
-    await new Promise(resolve => setTimeout(resolve, 1500));
-  }
-  throw new Error("Receipt is still pending. Check your wallet before retrying: " + txHash);
-}
-
-async function approve(spender, amount, output) {
-  const owner = await connect();
-  const current = BigInt((await read("token", "allowance", [owner, spender], "latest", wallet()))[0]);
-  if (current >= amount) return;
-  if (current !== 0n) await send(deployment.token, "approve", [spender, 0n], output);
-  await send(deployment.token, "approve", [spender, amount], output);
-}
-
-function eventTopic(receipt, contract, event) {
-  const log = receipt.logs.find(entry => entry.address.toLowerCase() === deployment[contract].toLowerCase()
-    && entry.topics[0] === deployment.events[event]);
-  if (!log?.topics[1]) throw new Error("Transaction confirmed. The expected event was absent: " + receipt.transactionHash);
-  return log.topics[1];
-}
-
-async function refresh() {
-  const target = $("pool-status");
-  try {
-    const block = await reader().request({method:"eth_blockNumber"});
-    const [assets, locked, payouts] = await Promise.all(["assets","locked","payouts"].map(
-      async key => BigInt((await read("pool",key,[],block))[0])
-    ));
-    $("assets").textContent = dollars(assets);
-    $("locked").textContent = dollars(locked);
-    $("free").textContent = dollars(assets - locked);
-    $("payouts").textContent = dollars(payouts);
-    status(target, (deployment.fork ? "X Layer fork block " : "X Layer block ") + BigInt(block).toLocaleString("en-US"));
-  } catch (error) { status(target, errorText(error), true); }
-}
-
-function form(id, action) {
-  const element = $(id);
-  const output = element.querySelector("output");
-  element.addEventListener("submit", async event => {
-    event.preventDefault();
-    const buttons = [...element.querySelectorAll("button")];
-    buttons.forEach(button => button.disabled = true);
-    const fields = Object.fromEntries([...new FormData(element)].map(([name, value]) => [name, value.trim()]));
-    status(output, "Checking…");
-    try {
-      if (!deployment) throw new Error("Build this app with an X Layer deployment configuration.");
-      await action(fields, output, event.submitter?.value);
-    } catch (error) {
-      status(output, errorText(error), true);
-    } finally {
-      buttons.forEach(button => button.disabled = false);
-    }
-  });
-}
-
-$("connect").addEventListener("click", async () => {
-  try {
-    await connect();
-    status($("wallet-status"), "Wallet connected on X Layer.");
-    await refresh();
-  } catch (error) { status($("wallet-status"), errorText(error), true); }
-});
-$("refresh").addEventListener("click", refresh);
-
-form("create", async (fields, output) => {
-  const owner = await connect();
-  const agent = address(fields.agent);
-  const chip = integer(fields.chip);
-  const seed = fields.seed ? cents(fields.seed) * 10000n : 0n;
-  const receipt = await send(deployment.factory, "vault", [owner, agent, deployment.processor, chip], output);
-  const vault = "0x" + eventTopic(receipt,"factory","vault").slice(-40);
-  $("buy").elements.vault.value = vault;
-  status(output, "Vault created: " + vault);
-  if (seed) {
-    try { await send(deployment.token, "transfer", [vault, seed], output); }
-    catch (error) { throw new Error("Vault " + vault + " created. Funding: " + errorText(error)); }
-    status(output, "Vault funded: " + vault);
-  }
-});
-
-form("buy", async (fields, output, action) => {
-  const cert = hash(fields.certificate);
-  const limit = cents(fields.limit);
-  const premium = BigInt((await read("cover", "quote", [cert, limit]))[0]) * 10000n;
-  if (action !== "buy") {
-    status(output, dollars(premium) + " USDT0 for seven days");
-    return;
-  }
-  const vault = address(fields.vault);
-  await approve(deployment.cover, premium, output);
-  const receipt = await send(deployment.cover,"buy",[vault,cert,limit,premium],output);
-  const policy = BigInt(eventTopic(receipt,"cover","policy"));
-  $("file").elements.policy.value = policy;
-  status(output, "Cover active. Policy " + policy + " · " + dollars(premium) + " premium");
-  await refresh();
-});
-
-form("certificate", async (fields, output) => {
-  const cert = hash(fields.certificate);
-  const details = $("certificate-details");
-  details.replaceChildren();
-  const [words,[valid]] = await Promise.all([read("registry","certificate",[cert]),read("registry","valid",[cert])]);
-  if (BigInt(words[3]) === 0n) throw new Error("Certificate not found.");
-  const entries = [
-    ["Status", BigInt(valid) ? "Valid" : "Revoked"],
-    ["Circuit ID", BigInt(words[0])], ["Daily cap", dollars(BigInt(words[6]) * 10000n)],
-    ["New payee daily cap", dollars(BigInt(words[7]) * 10000n)],
-    ["Per-payment cap", dollars(BigInt(words[4]) * 10000n)],
-    ["Hold above", dollars(BigInt(words[8]) * 10000n)],
-    ["UTC window", BigInt(words[9]) + ":00–" + BigInt(words[10]) + ":00"],
-    ["Netlist hash", words[1]], ["Vault code hash", words[2]], ["Proof JSON hash", words[3]],
-  ];
-  for (const [label, value] of entries) {
-    const name = document.createElement("dt");
-    const description = document.createElement("dd");
-    name.textContent = label;
-    description.textContent = value;
-    details.append(name, description);
-  }
-  $("buy").elements.certificate.value = cert;
-  status(output, "Certificate loaded.");
-});
-
-form("deposit", async (fields, output) => {
-  const amount = cents(fields.amount) * 10000n;
-  await approve(deployment.pool, amount, output);
-  await send(deployment.pool,"deposit",[amount],output);
-  status(output, "Deposited " + dollars(amount) + " USDT0.");
-  await refresh();
-});
-
-form("file", async (fields, output) => {
-  const receipt = await send(deployment.claims,"file",[integer(fields.policy),integer(fields.payment),0n],output);
-  const claim = BigInt(eventTopic(receipt,"claims","claim"));
-  $("settle").elements.claim.value = claim;
-  status(output, "Claim " + claim + " filed.");
-});
-
-form("settle", async (fields, output) => {
-  await send(deployment.claims,"settle",[integer(fields.claim)],output);
-  status(output, "Claim settled. The payout went to the insured vault.");
-  await refresh();
-});
-
-if (deployment?.fork) $("network").textContent = "TapeOut · X Layer fork";
-if (deployment) refresh();
+/*__CEILING_BUNDLE__*/
 </script>
 </body>
 </html>
