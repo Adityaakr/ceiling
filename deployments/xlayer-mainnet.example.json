@@ -1,0 +1,27 @@
+{
+  "network": "xlayer-mainnet",
+  "chainId": 196,
+  "fork": false,
+  "status": "placeholder",
+  "note": "Mainnet addresses do not exist yet. Replace every 0x... value with the deployed address, replace the circuit ids with the ids printed by the tape-out script, then set status to recorded. The ids below are the planned tape-out order in chips/tapeout.ts, not a chain read.",
+  "token": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+  "processor": "0x...",
+  "circuits": {
+    "pricing": 1,
+    "claims": 2,
+    "policyFrom": 3
+  },
+  "factory": "0x...",
+  "registry": "0x...",
+  "cover": "0x...",
+  "pool": "0x...",
+  "claims": "0x...",
+  "flags": "0x...",
+  "vaultCodehash": "0x...",
+  "access": {
+    "repo": "https://github.com/Adityaakr/ceiling",
+    "deweb": null,
+    "tapeName": null,
+    "demoVideo": null
+  }
+}
