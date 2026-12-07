@@ -503,7 +503,7 @@ Prover key: <code>register</code>. Anyone: <code>challenge</code>
 
 Every policy: vault, certificate, cover limit, term, cover remaining
 
-<code>quote(certId, limit)</code>, <code>buy(vault, certId, limit)</code>, <code>expire(policyId)</code>
+<code>quote(certId, limit)</code>, <code>buy(vault, certId, limit, maxPremium)</code>, <code>expire(policyId)</code>
 
 Anyone pays a premium; anyone expires a finished policy
 
@@ -687,7 +687,7 @@ Every payout is capped by the cover remaining on the policy, and each payment ca
 
 - Ceiling's flag desk: two of three signers, with evidence published on DeWEB.
 
-A flag set before the payment also counts: it is still a scam loss. v2 feeds the flag into the policy chip as an input, so the vault refuses flagged payees outright.
+A flag counts only when it is recorded after the payment and within seven days. A flag that already existed does not make later payments claimable. Allowlisted payees are excluded from both triggers. v2 feeds the flag into the policy chip as an input, so the vault refuses flagged payees outright.
 
 <bold>Filing and evidence.</bold> Owners file with <code>ClaimsDesk.file</code> and need nothing else. An owner who has opened their chip's container can file a "not intended" claim as a TAP-12 commitment instead: the evidence stays sealed, and the TapeSend hub fixes the filing time on-chain. The reviewer answers with a public TAP-12 verdict, so anyone can rebuild every decision.
 
