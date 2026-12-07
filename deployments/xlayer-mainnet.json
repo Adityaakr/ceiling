@@ -1,0 +1,43 @@
+{
+  "$schema": "./xlayer-mainnet.schema.json",
+  "format": "ceiling-deployment/1",
+  "chainId": 196,
+  "token": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+  "processor": "0x0000000000000000000000000000000000000000",
+  "policyChip": 0,
+  "pricingChip": 0,
+  "claimsChip": 0,
+  "pool": null,
+  "factory": null,
+  "vaultImplementation": null,
+  "registry": null,
+  "cover": null,
+  "claims": null,
+  "flags": null,
+  "vaultCodehash": null,
+  "deployBlock": null,
+  "transactions": {
+    "pool": null,
+    "factory": null,
+    "registry": null,
+    "cover": null,
+    "flags": null,
+    "claims": null,
+    "configure": null
+  },
+  "roles": {
+    "deployer": null,
+    "owner": null,
+    "treasury": null,
+    "prover": null,
+    "flagger": null,
+    "flagger2": null,
+    "guardian": null,
+    "flagOwner": null,
+    "pricingAdmin": null,
+    "reviewerA": null,
+    "reviewerB": null,
+    "reviewerC": null
+  },
+  "certBond": "0"
+}
