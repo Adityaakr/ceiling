@@ -148,6 +148,12 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await until("sim SAT proof", async () => (await page?.locator("#sim-sat-status").innerText())?.includes("Verified all") ?? false);
     await page.locator("#landing-sim").screenshot({path: join(SHOTS, "desktop_simulator.png")});
 
+    // Scroll through lower sections so scroll-reveal states settle before full-page screenshot
+    await page.locator("#section-ecosystem").scrollIntoViewIfNeeded();
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(450);
+
     // Full-page desktop landing screenshot (and zero horizontal overflow check)
     const overflowDesktop = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflowDesktop, false, "Desktop landing page has horizontal overflow");
@@ -158,7 +164,10 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await until("chip sentence", async () => (await page?.locator("#sentence").innerText())?.includes("more than $20 a day") ?? false);
     await page.locator("#insure-prove").click();
     await until("insure SAT proof", async () => (await page?.locator("#insure-proof-panel [data-testid=proof-verdict]").innerText())?.includes("ALL 7 PROVEN") ?? false);
+    await page.waitForTimeout(350);
     await page.screenshot({path: join(SHOTS, "desktop_insure_sat.png")});
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({path: join(SHOTS, "desktop_insure.png"), fullPage: true});
     await page.locator("#insure-tamper").click();
     await until("insure tamper check", async () => (await page?.locator("#insure-proof-panel [data-testid=proof-verdict]").innerText())?.includes("COUNTEREXAMPLE") ?? false);
     assert.ok(await page.locator("#insure-proof-panel [data-testid=cx-P2]").isVisible());
@@ -178,10 +187,14 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     assert.match(await page.locator("[data-testid=badge-html]").inputValue(), /Insured by Ceiling/);
     await page.locator("[data-testid=recheck-btn]").click();
     await until("cert SAT recheck", async () => (await page?.locator("#cert-recheck-panel [data-testid=proof-verdict]").innerText())?.includes("ALL 7 PROVEN") ?? false);
+    await page.waitForTimeout(350);
     await page.locator("#view-cert").screenshot({path: join(SHOTS, "desktop_cert_recheck.png")});
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({path: join(SHOTS, "desktop_verify.png"), fullPage: true});
 
     // 4. Vault creation, funding, and PR #4 4-arg CoverDesk.buy(vault, cert, limit, maxPremium)
     await page.getByRole("link", {name: "Insure"}).click();
+    await page.locator("#view-insure").waitFor({state: "visible"});
     await page.locator("#create input[name=agent]").fill(agent);
     await page.locator("#create button").click();
     await until("vault", async () => (await page?.locator("#create output").innerText())?.includes("Vault created") ?? false);
@@ -197,10 +210,12 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
 
     // 5. Pool Solvency view
     await page.getByRole("link", {name: "Pool"}).click();
+    await page.locator("#view-pool").waitFor({state: "visible"});
     await until("locked cover", async () => (await page?.locator("#locked").innerText()) === "$140.00");
     assert.notEqual(await page.locator("#assets").innerText(), "$200.00");
     assert.match(await page.locator("#block-number").innerText(), /[0-9]/);
-    await page.screenshot({path: join(SHOTS, "desktop_pool.png")});
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({path: join(SHOTS, "desktop_pool.png"), fullPage: true});
     const assetsAfter = await provider.call({to: String(deployed.pool.target), data: id("totalAssets()").slice(0, 10)});
     assert.notEqual(BigInt(assetsAfter), BigInt(assetsBefore));
 
@@ -220,6 +235,7 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await (await deployed.flags.connect(flagger2Signer).getFunction("flag")(payee, 1, keccak256(toUtf8Bytes("staged flag 2")))).wait();
 
     await page.getByRole("link", {name: "Claims"}).click();
+    await page.locator("#view-claims").waitFor({state: "visible"});
     await page.locator("#payments-form button").click();
     await until("payment list", async () => (await page?.locator("#payments").innerText())?.includes("Paid") ?? false);
     await page.getByRole("button", {name: "File this payment"}).click();
@@ -227,7 +243,10 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await until("filed", async () => (await page?.locator("#file output").innerText())?.includes("Claim") ?? false);
     await page.locator("#settle button").click();
     await until("settled", async () => (await page?.locator("#settle output").innerText())?.includes("settled") ?? false);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({path: join(SHOTS, "desktop_claims.png"), fullPage: true});
     await page.getByRole("link", {name: "Pool"}).click();
+    await page.locator("#view-pool").waitFor({state: "visible"});
     await until("payout", async () => (await page?.locator("#payouts").innerText()) === "$4.00");
     assert.equal(await page.locator("#locked").innerText(), "$136.00");
 
@@ -246,6 +265,15 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await mobilePage.locator("#sim-prove-btn").click();
     await until("mobile sim SAT", async () => (await mobilePage.locator("#sim-sat-status").innerText())?.includes("Verified all") ?? false);
     await mobilePage.screenshot({path: join(SHOTS, "mobile_simulator.png")});
+    await mobilePage.goto(`${origin}/#/insure`, {waitUntil: "load"});
+    await until("mobile insure", async () => (await mobilePage.locator("#sentence").innerText())?.includes("more than $20 a day") ?? false);
+    await mobilePage.locator("#insure-prove").click();
+    await until("mobile insure SAT", async () => (await mobilePage.locator("#insure-proof-panel [data-testid=proof-verdict]").innerText())?.includes("ALL 7 PROVEN") ?? false);
+    await mobilePage.waitForTimeout(350);
+    await mobilePage.evaluate(() => window.scrollTo(0, 0));
+    const overflowMobileInsure = await mobilePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(overflowMobileInsure, false, "Mobile insure page has horizontal overflow");
+    await mobilePage.screenshot({path: join(SHOTS, "mobile_insure.png")});
     await mobilePage.goto(`${origin}/#/cert/${certId}`, {waitUntil: "load"});
     await until("mobile cert", async () => (await mobilePage.locator("#cert-page").innerText())?.includes("Valid") ?? false);
     await mobilePage.locator("[data-testid=recheck-btn]").click();

@@ -58,18 +58,21 @@ try {
   const bytes = Buffer.byteLength(dewebPage);
   console.log(`Wrote DeWEB bundle ${output} (${bytes} bytes)`);
 
-  // Secondary: static Vercel-ready bundle with OpenGraph / Twitter meta tags
+  // Secondary: static Vercel-ready bundle with OpenGraph / Twitter meta tags and web fonts
   if (vercelDir) {
     await mkdir(vercelDir, {recursive: true});
     const ogMeta = [
+      '<link rel="preconnect" href="https://fonts.googleapis.com">',
+      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">',
       '<meta property="og:type" content="website">',
       '<meta property="og:site_name" content="Ceiling">',
-      '<meta property="og:title" content="Ceiling · Insurers can\'t read an LLM. They can read a chip.">',
-      '<meta property="og:description" content="Formally verified TapeOut policy chips (2^54 inputs proven in browser) backed by full-reserve USDT0 cover on X Layer.">',
+      '<meta property="og:title" content="Ceiling — Provable spending cover for AI agents">',
+      '<meta property="og:description" content="Insurers can\'t read an LLM. They can read a chip. Ceiling proves your agent\'s TapeOut policy chip across 2^54 inputs and backs it with full-reserve USDT0 on X Layer.">',
       '<meta property="og:image" content="/og-card.svg">',
       '<meta name="twitter:card" content="summary_large_image">',
-      '<meta name="twitter:title" content="Ceiling · Provable Cover for AI Agents on X Layer">',
-      '<meta name="twitter:description" content="Insurers can\'t read an LLM. They can read a chip. Live 3-chip simulator, in-browser SAT proof re-check (P1-P7), and full-reserve USDT0 cover.">',
+      '<meta name="twitter:title" content="Ceiling — Provable spending cover for AI agents">',
+      '<meta name="twitter:description" content="Formally verified TapeOut policy chips backed by full-reserve USDT0 cover on X Layer.">',
       '<meta name="twitter:image" content="/og-card.svg">',
     ].join("\n");
     const vercelPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", () => ogMeta), config);
@@ -114,20 +117,33 @@ function assertCleanPage(page, maxBytes) {
 
 function buildOgSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#0c0f0e"/>
-  <rect x="44" y="44" width="1112" height="542" rx="24" fill="#161b19" stroke="#3a4740" stroke-width="2"/>
-  <path d="M96 138V110L122 92l26 18v28" fill="none" stroke="#d0fa72" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="166" y="132" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="38" font-weight="750">Ceiling</text>
-  <text x="96" y="218" fill="#d0fa72" font-family="ui-monospace, monospace" font-size="22" letter-spacing="3">TAPEOUT CHIPS × X LAYER MAINNET (CHAIN 196)</text>
-  <text x="96" y="302" fill="#eef3ea" font-family="system-ui, sans-serif" font-size="58" font-weight="750">Insurers can't read an LLM.</text>
-  <text x="96" y="372" fill="#d0fa72" font-family="system-ui, sans-serif" font-size="58" font-weight="750">They can read a chip.</text>
-  <text x="96" y="444" fill="#9aa89d" font-family="system-ui, sans-serif" font-size="26">471-NAND policy chips formally proven across 2^54 inputs · Full-reserve USDT0 cover</text>
-  <rect x="96" y="492" width="230" height="46" rx="10" fill="rgba(208,250,114,0.14)" stroke="#d0fa72"/>
-  <text x="122" y="522" fill="#d0fa72" font-family="ui-monospace, monospace" font-size="20" font-weight="700">P1–P7 SAT PROVEN</text>
-  <rect x="346" y="492" width="290" height="46" rx="10" fill="#121614" stroke="#3a4740"/>
-  <text x="372" y="522" fill="#eef3ea" font-family="ui-monospace, monospace" font-size="20">locked ≤ totalAssets</text>
-  <rect x="656" y="492" width="270" height="46" rx="10" fill="#121614" stroke="#3a4740"/>
-  <text x="682" y="522" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="20">USDT0 · x402 · DeWEB</text>
+  <rect width="1200" height="630" fill="#F6F8FB"/>
+  <rect x="44" y="44" width="1112" height="542" rx="24" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <g transform="translate(96, 98)">
+    <rect width="38" height="38" rx="10" fill="#0A0E17"/>
+    <path d="M9 26V16l10-6 10 6v10" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="14" y1="26" x2="24" y2="26" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="52" y="28" fill="#0A0E17" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.8">Ceiling</text>
+  </g>
+  <rect x="876" y="102" width="228" height="36" rx="18" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <circle cx="898" cy="120" r="5" fill="#059669"/>
+  <text x="912" y="126" fill="#065F46" font-family="ui-monospace, monospace" font-size="16" font-weight="600">P1–P7 SAT Proven</text>
+  <text x="96" y="252" fill="#0A0E17" font-family="system-ui, -apple-system, sans-serif" font-size="56" font-weight="750" letter-spacing="-1.6">Provable spending cover</text>
+  <text x="96" y="318" fill="#0A0E17" font-family="system-ui, -apple-system, sans-serif" font-size="56" font-weight="750" letter-spacing="-1.6">for AI agents.</text>
+  <text x="96" y="388" fill="#475569" font-family="system-ui, -apple-system, sans-serif" font-size="25">Insurers can't read an LLM. They can read a TapeOut policy chip on X Layer.</text>
+  <line x1="96" y1="444" x2="1104" y2="444" stroke="#E2E8F0" stroke-width="1.5"/>
+  <g transform="translate(96, 476)">
+    <text x="0" y="0" fill="#64748B" font-family="system-ui, sans-serif" font-size="16" font-weight="500">Input Space Checked</text>
+    <text x="0" y="34" fill="#1D4ED8" font-family="ui-monospace, monospace" font-size="26" font-weight="700">2^54 states</text>
+  </g>
+  <g transform="translate(360, 476)">
+    <text x="0" y="0" fill="#64748B" font-family="system-ui, sans-serif" font-size="16" font-weight="500">Policy Silicon</text>
+    <text x="0" y="34" fill="#0A0E17" font-family="ui-monospace, monospace" font-size="26" font-weight="700">471 NAND</text>
+  </g>
+  <g transform="translate(620, 476)">
+    <text x="0" y="0" fill="#64748B" font-family="system-ui, sans-serif" font-size="16" font-weight="500">Pool Reserve Invariant</text>
+    <text x="0" y="34" fill="#059669" font-family="ui-monospace, monospace" font-size="26" font-weight="700">locked &lt;= totalAssets</text>
+  </g>
 </svg>\n`;
 }
 
