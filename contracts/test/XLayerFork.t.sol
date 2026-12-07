@@ -59,7 +59,10 @@ contract XLayerForkTest is TestSupport {
         uint256 successful = pay(PAYEE, 500);
         assert(vault.payment(successful).outcome == CeilingVault.Outcome.Paid);
         assert(token.balanceOf(PAYEE) == 5e6);
-        flags.flag(PAYEE, 3, keccak256("fork-only staged loss"));
+        vm.warp(block.timestamp + 1);
+        flags.flag(PAYEE, 2, keccak256("fork-only staged loss"));
+        vm.prank(FLAGGER_B);
+        flags.flag(PAYEE, 2, keccak256("fork-only staged loss"));
         uint256 filedClaim = claims.file(purchased, successful, 0);
         assert(claims.settle(filedClaim) == 4e6);
         assert(token.balanceOf(address(vault)) == 29e6 && pool.locked() == 136e6);
