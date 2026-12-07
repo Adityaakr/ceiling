@@ -4,7 +4,8 @@
     "docs/VIDEO_SHOTLIST.md",
     "docs/X_THREAD.md",
     "docs/SUBMISSION.md",
-    "docs/AUDIT-REPORT.md"
+    "docs/AUDIT-REPORT.md",
+    "docs/OUTREACH_CERTS.md"
   ],
   "config": {
     "default": true,

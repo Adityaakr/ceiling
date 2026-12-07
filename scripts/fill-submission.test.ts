@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { PlaceholderError, loadDeployment, submissionFromFile } from "./fill-submission.js";
+import { PlaceholderError, loadDeployment, renderSubmission, submissionFromFile } from "./fill-submission.js";
 
 const require = createRequire(import.meta.url);
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -43,7 +43,13 @@ test("the fork fixture fills a submission with no placeholder left", async () =>
   assert.equal(placeholder.test(markdown), false);
   assert.match(markdown, /discretionary cover, not a regulated insurance contract/);
   assert.match(markdown, /fork-demonstrated/);
-  assert.match(markdown, /\$5,000 demo payment is Held/);
+  assert.match(markdown, /\$5,000 staged attack attempt is \*\*Held\*\*/);
+  assert.match(markdown, /\$2\.20 attempt is \*\*Refused\*\*/);
+  assert.match(markdown, /\$2\.00 attempt is \*\*Paid\*\*/);
+  assert.match(markdown, /P1-P7/);
+  assert.match(markdown, /window\.ceilingRecheck/);
+  assert.match(markdown, /720b462/);
+  assert.match(markdown, /OUTREACH_CERTS\.md/);
   assert.match(markdown, /not a finished mainnet payout/);
   assert.equal(markdown, await readFile(join(root, "docs/SUBMISSION.md"), "utf8"));
 
@@ -53,6 +59,38 @@ test("the fork fixture fills a submission with no placeholder left", async () =>
   assert.equal(cli.status, 0, cli.stderr);
   assert.equal(await readFile(out, "utf8"), markdown);
   await rm(directory, { recursive: true });
+});
+
+test("a recorded mainnet deployment renders mainnet wording with zero placeholders", () => {
+  const recorded = loadDeployment({
+    network: "xlayer-mainnet",
+    chainId: 196,
+    fork: false,
+    status: "recorded",
+    note: "Recorded mainnet test fixture.",
+    token: "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+    processor: "0x1111111111111111111111111111111111111111",
+    circuits: { pricing: 1, claims: 2, policyFrom: 3 },
+    factory: "0x2222222222222222222222222222222222222222",
+    registry: "0x3333333333333333333333333333333333333333",
+    cover: "0x4444444444444444444444444444444444444444",
+    pool: "0x5555555555555555555555555555555555555555",
+    claims: "0x6666666666666666666666666666666666666666",
+    flags: "0x7777777777777777777777777777777777777777",
+    vaultCodehash: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    access: {
+      repo: "https://github.com/Adityaakr/ceiling",
+      deweb: "https://3-2-495.tapekit.org/",
+      tapeName: "ceiling.tape",
+      demoVideo: "https://youtu.be/example1234",
+    },
+  });
+  const markdown = renderSubmission(recorded, "deployments/xlayer-mainnet.json");
+  assert.equal(placeholder.test(markdown), false);
+  assert.match(markdown, /Recorded mainnet values from this file\./);
+  assert.match(markdown, /https:\/\/3-2-495\.tapekit\.org\//);
+  assert.match(markdown, /ceiling\.tape/);
+  assert.match(markdown, /https:\/\/youtu\.be\/example1234/);
 });
 
 test("a status left as placeholder is refused after the ellipsis addresses are gone", () => {
