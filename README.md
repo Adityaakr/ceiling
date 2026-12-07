@@ -55,6 +55,36 @@ XLAYER_RPC_URL=http://127.0.0.1:18547 CEILING_FORK_SEND=1 CEILING_FORK_EVAL_CASE
 
 Use one process per fork account. Keep Anvil running when resuming. The runner simulates each transaction and recovers completed steps from fork events and balances. It writes the processor and circuit IDs to the state file after verification. The default processor name is Ceiling and the default fork check is 32 inputs per chip.
 
+## Mainnet tape-out
+
+`npm run tapeout:mainnet` is a dry run. It reads X Layer, simulates each transaction (`staticCall` and a gas estimate), and prints the fork runner's summary as the first line plus a plan. The plan includes the processor name, the BEM deploy fee, NAND to mint (370 + 383 + 539 = 1,292 for the three default chips), the mint protocol fee, each `TAPEOUT_FEE`, estimated OKB gas, required and actual BEM and OKB balances, chip hashes, and `planHash` (keccak256 of the canonical plan JSON). A dry run does not send. Set `CEILING_DEPLOYER` to the public deployer address, or `CEILING_DEPLOYER_KEY` only in the operator's shell. The key is never printed or written.
+
+```sh
+CEILING_DEPLOYER=0xYourAddress npm run tapeout:mainnet
+```
+
+A mainnet send needs all three of `--send`, `CEILING_MAINNET_SEND=1`, and `--confirm` set to the dry run's `planHash`. The runner refuses a chain id other than 196, a TapeOut factory other than the pinned address, a non-zero NAND mint price, a deploy fee above 0.15 BEM, or a short BEM or OKB balance. Aditya runs the send. Rehearse on a fork first.
+
+```sh
+CEILING_MAINNET_SEND=1 CEILING_DEPLOYER_KEY=... npm run tapeout:mainnet -- --send --confirm <planHash>
+```
+
+Set `CEILING_TAPEOUT_STATE` to a path outside this repo. The file is mode 0600 and records public addresses, transaction hashes, and circuit ids. It never contains the key. Completed steps are recovered from the factory and the processor, so a resumed run does not send them again. After the sends, the runner checks `circuitInfo` and compares on-chain `eval` with the local simulator on 10,000 inputs per chip (20 at a time). It then writes `deployments/xlayer-mainnet.json` with `processor`, `circuits`, `netlistHashes`, `txs`, `block`, and the JSON numbers `pricingChip`, `claimsChip`, and `policyChip`. That chip-id record is `deployments/chips.ts` and `deployments/chips.schema.json`. Deploy imports `tapeoutToDeployInput` from `deployments/chips.ts`.
+
+`--fork` runs the same planner against a pinned loopback Anvil fork. A fork send uses the existing guard, `CEILING_FORK_SEND=1` and `http://127.0.0.1`, and writes `deployments/xlayer-fork.json` unless `CEILING_DEPLOYMENTS_FILE` is set. Do not pass `--send` on a fork.
+
+```sh
+anvil --fork-url https://rpc.xlayer.tech --fork-block-number 77763195 --chain-id 196 --host 127.0.0.1 --port 18547
+XLAYER_RPC_URL=http://127.0.0.1:18547 CEILING_FORK_SEND=1 \
+  CEILING_DEPLOYER="$FORK_ACCOUNT" CEILING_TAPEOUT_STATE=/tmp/ceiling-mainnet-fork.json \
+  CEILING_DEPLOYMENTS_FILE=/tmp/ceiling-fork-deploy.json \
+  npm run tapeout:mainnet -- --fork
+```
+
+`--policy <params.json> --name "API buyer"` adds one policy chip to the same run and mints only the NAND that chip still needs. `deployments/templates.json` holds the three templates with the app's provisional limits, each marked `pending Aditya confirm`. Amounts are USDT cents. The processor name stays `CEILING_CPU_NAME` (default `Ceiling`).
+
+Deploy fee and the per-mint protocol fee are BEM (8 decimals on X Layer) pulled by the factory and the transistor contract. `TAPEOUT_FEE` is native OKB. The live fee is about 0.1 BEM to create the processor, 0.01 BEM per mint call, and 0.0013 OKB per chip, plus gas.
+
 ## Contracts, fork rehearsal and DeWEB app
 
 See [the deployment and rehearsal runbook](contracts/README.md) for Foundry tests, the guarded local-fork deployment and demo, and the single-file app build.

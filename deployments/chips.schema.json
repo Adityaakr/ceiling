@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ceiling-tapeout-chips/1",
+  "title": "Ceiling tape-out chip IDs",
+  "description": "Chip ids the tape-out runner writes and CE-06 deploy reads. Import deployments/chips.ts. pricingChip, claimsChip, and policyChip are JSON numbers equal to circuits.pricing, circuits.claims, and circuits.policy. Do not store keys or mnemonics.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "chainId",
+    "processor",
+    "circuits",
+    "netlistHashes",
+    "pricingChip",
+    "claimsChip",
+    "policyChip",
+    "txs",
+    "block"
+  ],
+  "properties": {
+    "chainId": {"const": 196},
+    "processor": {"type": "string", "pattern": "^0x[0-9a-fA-F]{40}$"},
+    "fork": {"type": "boolean"},
+    "circuits": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+      "required": ["pricing", "claims", "policy"],
+      "properties": {
+        "pricing": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+        "claims": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+        "policy": {"type": "string", "pattern": "^[1-9][0-9]*$"}
+      }
+    },
+    "netlistHashes": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^0x[0-9a-fA-F]{64}$"},
+      "required": ["pricing", "claims", "policy"]
+    },
+    "pricingChip": {"type": "integer", "minimum": 1},
+    "claimsChip": {"type": "integer", "minimum": 1},
+    "policyChip": {"type": "integer", "minimum": 1},
+    "txs": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"type": "string", "pattern": "^0x[0-9a-fA-F]{64}$"}
+    },
+    "block": {"type": "integer", "minimum": 1}
+  }
+}

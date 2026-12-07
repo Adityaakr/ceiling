@@ -1,0 +1,61 @@
+{
+  "format": "ceiling-templates/1",
+  "units": "cents",
+  "note": "Provisional limits, copied from the app's built-in templates. Each template stays pending until Aditya confirms it. Params are capTx, capTxNew, capDay, capDayNew, holdAbove, hourStart, hourEnd.",
+  "templates": [
+    {
+      "id": "api-buyer",
+      "name": "API buyer",
+      "summary": "$5 a day to new APIs, holds payments over $10",
+      "status": "pending Aditya confirm",
+      "params": {
+        "capTx": 2000,
+        "capTxNew": 500,
+        "capDay": 2000,
+        "capDayNew": 500,
+        "holdAbove": 1000,
+        "hourStart": 0,
+        "hourEnd": 24
+      },
+      "flags": {"A": false, "B": false},
+      "exampleCoverCents": 14000,
+      "exampleWeeklyPremiumCents": 109
+    },
+    {
+      "id": "social-tipper",
+      "name": "Social tipper",
+      "summary": "$10 a day to anyone, holds tips over $5",
+      "status": "pending Aditya confirm",
+      "params": {
+        "capTx": 1000,
+        "capTxNew": 1000,
+        "capDay": 1000,
+        "capDayNew": 1000,
+        "holdAbove": 500,
+        "hourStart": 0,
+        "hourEnd": 24
+      },
+      "flags": {"A": true, "B": false},
+      "exampleCoverCents": 7000,
+      "exampleWeeklyPremiumCents": 81
+    },
+    {
+      "id": "shopper",
+      "name": "Shopper",
+      "summary": "$50 a day to new stores, no hold",
+      "status": "pending Aditya confirm",
+      "params": {
+        "capTx": 10000,
+        "capTxNew": 5000,
+        "capDay": 10000,
+        "capDayNew": 5000,
+        "holdAbove": 65534,
+        "hourStart": 0,
+        "hourEnd": 24
+      },
+      "flags": {"A": true, "B": true},
+      "exampleCoverCents": 20000,
+      "exampleWeeklyPremiumCents": 312
+    }
+  ]
+}
