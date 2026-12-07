@@ -5,3 +5,5 @@ node_modules/
 out/
 cache/
 target/
+broadcast/
+agent/demo/demo-transcript.json

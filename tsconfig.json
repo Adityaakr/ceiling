@@ -4,7 +4,8 @@
     "module": "NodeNext",
     "strict": true,
     "types": ["node"],
-    "noEmit": true
+    "noEmit": true,
+    "skipLibCheck": true
   },
-  "include": ["chips/**/*.ts", "prover/**/*.ts"]
+  "include": ["chips/**/*.ts", "prover/**/*.ts", "agent/**/*.ts", "api/**/*.ts", "scripts/**/*.ts"]
 }

@@ -2,13 +2,31 @@
   "name": "ceiling-chips",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "agent"
+  ],
   "scripts": {
-    "test": "tsx --test chips/*.test.ts prover/*.test.ts",
+    "test": "tsx --test chips/*.test.ts prover/*.test.ts agent/*.test.ts agent/demo/*.test.ts api/keeper/*.test.ts api/x402/test/cover.test.ts api/tapesend/*.test.ts scripts/*.test.ts",
+    "test:x402-fork": "tsx --test api/x402/test/fork.test.ts",
     "ceiling": "tsx prover/cli.ts",
-    "typecheck": "tsc --noEmit",
-    "tapeout": "tsx chips/tapeout.ts"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p agent",
+    "tapeout": "tsx chips/tapeout.ts",
+    "keeper:flag": "tsx api/keeper/flag.ts",
+    "keeper:expire": "tsx api/keeper/expire.ts",
+    "keeper:watch": "tsx api/keeper/watch.ts",
+    "keeper:review": "tsx api/keeper/review.ts",
+    "keeper:reward": "tsx api/keeper/reward.ts",
+    "keeper:flagger": "tsx api/keeper/flagger.ts",
+    "demo": "tsx agent/demo/attack.ts",
+    "x402": "tsx api/x402/src/main.ts",
+    "deweb": "tsx scripts/deweb-publish.ts",
+    "tapesend": "tsx api/tapesend/cli.ts",
+    "tapesend:fork": "tsx api/tapesend/fork-run.ts"
   },
   "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
     "ethers": "^6.17.0",
     "z3-solver": "^5.5.0"
   },
