@@ -196,19 +196,20 @@ test("state file stays outside the worktree, mode 0600, and key-free", async () 
   rmSync(dir, {recursive: true});
 });
 
-test("templates use the app's provisional limits and stay pending confirmation", () => {
+test("templates use the confirmed limits including micro-demo", () => {
   const file = JSON.parse(readFileSync(new URL("../deployments/templates.json", import.meta.url), "utf8"));
   const byId = Object.fromEntries(file.templates.map((template: {id: string}) => [template.id, template]));
   const keys = ["capTx", "capTxNew", "capDay", "capDayNew", "holdAbove", "hourStart", "hourEnd"];
   const expectParams = (id: string, values: number[]) => {
     assert.deepEqual(Object.keys(byId[id].params), keys);
     assert.deepEqual(keys.map(key => byId[id].params[key]), values);
-    assert.equal(byId[id].status, "pending Aditya confirm");
+    assert.equal(byId[id].status, "confirmed");
     assert.deepEqual(loadPolicyParams(byId[id]), Object.fromEntries(keys.map((key, i) => [key, values[i]])));
   };
   expectParams("api-buyer", [2000, 500, 2000, 500, 1000, 0, 24]);
   expectParams("social-tipper", [1000, 1000, 1000, 1000, 500, 0, 24]);
   expectParams("shopper", [10000, 5000, 10000, 5000, 65534, 0, 24]);
+  expectParams("micro-demo", [300, 200, 300, 200, 250, 0, 24]);
   assert.equal(JSON.stringify(file).includes("TODO(aditya)"), false);
 });
 
