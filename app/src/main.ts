@@ -86,6 +86,8 @@ interface LedgerRow {
   id: bigint;
   payment: PaymentRow;
   flagged?: boolean;
+  filed?: boolean;
+  settled?: boolean;
 }
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -109,11 +111,13 @@ const SAMPLE_CERT_API = "0x2a91c8d7e6f504132231405968778695a4b3c2d1e0f9a8b7c6d5e
 
 let account = "";
 let providerName = "";
+let connectedWallet: Eip1193 | undefined;
+const watchedWallets = new WeakSet<Eip1193>();
 let limits: Policy | null = null;
 let chip: Chip | null = null;
 let matchedCircuit: bigint | null = null;
 let activeCert = "";
-let activeVault = SAMPLE_VAULT_DOT;
+let activeVault = "";
 let activeView: AppView = "landing";
 let workspaceMode: WorkspaceMode = "sandbox";
 let wizardStep: 1 | 2 | 3 = 1;
@@ -122,6 +126,11 @@ let poolSnapshot: {totalAssets: bigint; totalShares: bigint; free: bigint; owned
 let livePoolStats: {assets: bigint; locked: bigint; free: bigint; payouts: bigint} | null = null;
 let claimsFilter: ClaimsFilter = "all";
 let loadedLedgerRows: LedgerRow[] = [];
+let ledgerVault = "";
+let ledgerOwner = "";
+let browsingDemo = false;
+let ledgerRequest = 0;
+let sandboxStarted = false;
 
 // Simulator state (Landing Hero + Sandbox)
 let simParams: Policy = {...SAMPLE_MICRO_PARAMS};
@@ -133,8 +142,9 @@ let fleetAgents: FleetAgent[] = [];
 let pendingHolds: PendingHoldItem[] = [];
 let activityFeed: ActivityItem[] = [];
 let sandboxLedgerRows: LedgerRow[] = [];
-let sandboxClaims = new Map<number, {policyId: number; paymentId: number; payoutBase: bigint; settled: boolean}>();
+const sandboxClaims = new Map<number, {paymentId: bigint; payoutBase: bigint; settled: boolean}>();
 let nextSandboxClaimId = 1;
+let sandboxPolicyId = 1;
 let sandboxPool = {
   totalAssets: 250_000_000n,
   locked: 146_000_000n,
@@ -283,6 +293,7 @@ function resetSandboxState() {
   };
   sandboxClaims.clear();
   nextSandboxClaimId = 1;
+  sandboxPolicyId = 1;
 }
 
 function cfg(): AppConfig {
@@ -296,6 +307,9 @@ function setStatus(output: HTMLOutputElement, message: string, error = false) {
 }
 
 function errorText(error: unknown): string {
+  if (typeof error === "object" && error && "code" in error && Number(error.code) === 4001) {
+    return "Wallet request declined. You can connect again when ready.";
+  }
   return error instanceof Error && error.message ? error.message : "The wallet request failed.";
 }
 
@@ -355,6 +369,7 @@ async function ensureChain(wallet: Eip1193) {
     await wallet.request({method: "wallet_switchEthereumChain", params: [{chainId}]});
   } catch (error) {
     const code = typeof error === "object" && error && "code" in error ? Number(error.code) : 0;
+    if (code === 4001) throw error;
     if (code !== 4902 || (config.fork && !config.readRpc)) throw new Error(chainMessage(config.fork));
     await wallet.request({method: "wallet_addEthereumChain", params: [{
       chainId, chainName: config.fork ? "X Layer fork" : "X Layer",
@@ -367,15 +382,61 @@ async function ensureChain(wallet: Eip1193) {
   if (after !== BigInt(config.chainId)) throw new Error(chainMessage(config.fork));
 }
 
+function renderWallet() {
+  const live = workspaceMode === "live";
+  $("connect").hidden = !live;
+  $("connect").textContent = account ? shortAddress(account) : "Connect wallet";
+  $("live-wallet-banner").hidden = !live || !!account;
+  if (!live) setStatus($<HTMLOutputElement>("wallet-status"), "");
+}
+
+function setConnectedAccount(next: string, message = "") {
+  if (account && account !== next) {
+    setVault("");
+    clearLedger();
+    $<HTMLFormElement>("file").reset();
+    $<HTMLFormElement>("settle").reset();
+  }
+  account = next;
+  renderWallet();
+  setStatus($<HTMLOutputElement>("wallet-status"), message || (account && workspaceMode === "live"
+    ? `${providerName} connected on ${cfg().fork ? "the X Layer fork" : "X Layer"} · ${shortAddress(account)}` : ""));
+  renderPaymentTable();
+}
+
+function watchWallet(wallet: Eip1193) {
+  if (watchedWallets.has(wallet)) return;
+  watchedWallets.add(wallet);
+  wallet.on?.("accountsChanged", accounts => {
+    if (wallet !== connectedWallet) return;
+    try {
+      const next = Array.isArray(accounts) && accounts.length ? parseAddress(String(accounts[0])) : "";
+      setConnectedAccount(next, next ? "" : "Wallet disconnected.");
+    } catch { setConnectedAccount("", "Connect an account to continue."); }
+    if (workspaceMode === "live") void refreshPool();
+  });
+  wallet.on?.("chainChanged", chain => {
+    if (wallet === connectedWallet && String(chain) !== "0xc4") {
+      connectedWallet = undefined;
+      setConnectedAccount("", "Wallet is on another network. Connect again to switch to X Layer.");
+    }
+  });
+  wallet.on?.("disconnect", () => {
+    if (wallet !== connectedWallet) return;
+    connectedWallet = undefined;
+    setConnectedAccount("", "Wallet disconnected.");
+  });
+}
+
 async function connect() {
   const wallet = provider();
   await ensureChain(wallet);
   const accounts = await wallet.request({method: "eth_requestAccounts"}) as string[];
   const address = accounts?.[0];
   if (!address) throw new Error("Connect an account to continue.");
-  account = parseAddress(address);
-  $("connect").textContent = shortAddress(account);
-  if (workspaceMode === "sandbox") setWorkspaceMode("live");
+  connectedWallet = wallet;
+  watchWallet(wallet);
+  setConnectedAccount(parseAddress(address));
   return wallet;
 }
 
@@ -391,11 +452,19 @@ async function call(to: string, method: keyof AppConfig["selectors"], args: Arra
 
 async function send(to: string, method: keyof AppConfig["selectors"], args: Array<string | bigint>, output: HTMLOutputElement): Promise<Receipt> {
   const config = cfg();
-  const wallet = await connect();
+  const wallet = connectedWallet;
+  if (!wallet || !account) throw new Error("Connect your wallet on X Layer first.");
+  const sender = account;
+  if (BigInt(String(await wallet.request({method: "eth_chainId"}))) !== BigInt(config.chainId)) {
+    throw new Error(chainMessage(config.fork));
+  }
   const code = await wallet.request({method: "eth_getCode", params: [config.pool, "latest"]});
   if (!code || code === "0x") throw new Error("The configured Ceiling pool is missing on this wallet network.");
-  const transaction = {from: account, to, data: encodeCall(config.selectors[method], args)};
+  const transaction = {from: sender, to, data: encodeCall(config.selectors[method], args)};
   await wallet.request({method: "eth_call", params: [transaction, "latest"]});
+  if (account !== sender || connectedWallet !== wallet || workspaceMode !== "live") {
+    throw new Error("Wallet or workspace changed. Review the transaction and try again.");
+  }
   const txHash = String(await wallet.request({method: "eth_sendTransaction", params: [transaction]}));
   setStatus(output, "Waiting for " + txHash);
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -420,7 +489,7 @@ function topicValue(receipt: Receipt, contract: string, event: keyof AppConfig["
 
 async function approve(spender: string, amount: bigint, output: HTMLOutputElement) {
   const config = cfg();
-  await connect();
+  if (!account) throw new Error("Connect your wallet on X Layer first.");
   const current = hexToWords(await call(config.token, "allowance", [account, spender], "latest"))[0];
   if (current >= amount) return;
   if (current !== 0n) await send(config.token, "approve", [spender, 0n], output);
@@ -439,6 +508,7 @@ const VIEW_TITLES: Record<Exclude<AppView, "landing">, string> = {
 };
 
 function setWorkspaceMode(mode: WorkspaceMode) {
+  const changed = mode !== workspaceMode;
   workspaceMode = mode;
   const config = cfg();
   $("mode-sandbox").setAttribute("aria-pressed", mode === "sandbox" ? "true" : "false");
@@ -462,24 +532,26 @@ function setWorkspaceMode(mode: WorkspaceMode) {
   $("sandbox-banner").hidden = mode !== "sandbox";
   $("sandbox-fill-step2").hidden = mode !== "sandbox";
   $("cert-load-sample").hidden = mode !== "sandbox";
+  $("ov-run-attack").hidden = mode !== "sandbox";
+  $("payments-vault-label").hidden = mode === "sandbox";
+  $<HTMLInputElement>("payments-form-vault").disabled = mode === "sandbox";
+  $("load-payments").textContent = mode === "sandbox" ? "Load sample payments" : "Load payments";
+  if (changed) {
+    clearLedger();
+    setVault("");
+    $<HTMLFormElement>("file").reset();
+    $<HTMLFormElement>("settle").reset();
+    $("ov-attack-banner").hidden = true;
+    setStatus($<HTMLOutputElement>("wallet-status"), "");
+  }
 
+  renderWallet();
   renderOverview();
+  renderPaymentTable();
   if (mode === "sandbox") {
     renderSandboxPool();
-    if (!loadedLedgerRows.length || activeView === "claims") {
-      loadedLedgerRows = [...sandboxLedgerRows];
-      renderPaymentTable();
-      const vInput = $<HTMLFormElement>("payments-form").elements.namedItem("vault");
-      if (vInput instanceof HTMLInputElement && !vInput.value.trim()) vInput.value = activeVault;
-    }
   } else {
-    loadedLedgerRows = [];
-    renderPaymentTable();
     void refreshPool();
-    if (config.defaultVault) {
-      setVault(config.defaultVault);
-      void loadPayments(config.defaultVault).catch(() => undefined);
-    }
     if (config.defaultCertId) {
       const lookup = $<HTMLFormElement>("cert-lookup").elements.namedItem("certificate");
       if (lookup instanceof HTMLInputElement && !lookup.value.trim()) lookup.value = config.defaultCertId;
@@ -517,15 +589,7 @@ function show(name: AppView) {
   if (name === "audit") {
     void runSelfAudit();
   }
-  if (name === "claims" && workspaceMode === "sandbox" && !loadedLedgerRows.length) {
-    loadedLedgerRows = [...sandboxLedgerRows];
-    const vInput = $<HTMLFormElement>("payments-form").elements.namedItem("vault");
-    if (vInput instanceof HTMLInputElement && !vInput.value.trim()) vInput.value = activeVault;
-    renderPaymentTable();
-  } else if (name === "claims" && workspaceMode === "live" && !loadedLedgerRows.length && cfg().defaultVault) {
-    setVault(cfg().defaultVault!);
-    void loadPayments(cfg().defaultVault!).catch(() => undefined);
-  }
+  if (name === "claims") renderPaymentTable();
   if (name === "cert" && workspaceMode === "live" && cfg().defaultCertId && $("cert-page").hidden) {
     void openCertificate(cfg().defaultCertId!, outputOf($("cert-open"))).catch(() => undefined);
   }
@@ -567,38 +631,43 @@ function route() {
 
 /* ==================== VIEW 1: OVERVIEW FLEET COMMAND CENTER ==================== */
 function renderOverview() {
-  const totalCeiling = fleetAgents.reduce((acc, a) => acc + a.params.capDay, 0);
-  const totalSpent = fleetAgents.reduce((acc, a) => acc + a.spentCents, 0);
-  const totalHoldCents = pendingHolds.reduce((acc, h) => acc + h.amountCents, 0);
+  const showDemo = workspaceMode === "sandbox" && sandboxStarted;
+  const agents = showDemo ? fleetAgents : [];
+  const holds = showDemo ? pendingHolds : [];
+  const totalCeiling = agents.reduce((acc, a) => acc + a.params.capDay, 0);
+  const totalSpent = agents.reduce((acc, a) => acc + a.spentCents, 0);
+  const totalHoldCents = holds.reduce((acc, h) => acc + h.amountCents, 0);
 
-  $("ov-kpi-agents").textContent = `${fleetAgents.length} Active`;
-  $("ov-kpi-agents-sub").textContent = `${fleetAgents.length} TapeOut vaults · P1–P7 proven`;
-  $("ov-kpi-ceiling").textContent = formatCents(totalCeiling);
-  $("ov-kpi-spent-sub").textContent = `${formatCents(totalSpent)} spent today across fleet`;
+  $("ov-kpi-agents").textContent = showDemo ? `${agents.length} Active` : "—";
+  $("ov-kpi-agents-sub").textContent = showDemo ? "Sandbox agents" : "Use Insure Agent to set up a vault";
+  $("ov-kpi-ceiling").textContent = showDemo ? formatCents(totalCeiling) : "—";
+  $("ov-kpi-spent-sub").textContent = showDemo ? `${formatCents(totalSpent)} spent today in Sandbox` : "Read a vault certificate for its ceiling";
 
-  const locked = workspaceMode === "live" && livePoolStats ? livePoolStats.locked : sandboxPool.locked;
-  const assets = workspaceMode === "live" && livePoolStats ? livePoolStats.assets : sandboxPool.totalAssets;
+  const reserves = workspaceMode === "live" ? livePoolStats : {locked: sandboxPool.locked, assets: sandboxPool.totalAssets};
+  const locked = reserves?.locked ?? 0n;
+  const assets = reserves?.assets ?? 0n;
   const utilPct = assets > 0n ? Math.min(100, Number((locked * 1000n) / assets) / 10) : 0;
-  $("ov-kpi-solvency").textContent = `${formatBaseUnits(locked)} / ${formatBaseUnits(assets)}`;
+  $("ov-kpi-solvency").textContent = reserves ? `${formatBaseUnits(locked)} / ${formatBaseUnits(assets)}` : "Loading…";
   $("ov-kpi-solv-bar").style.width = `${utilPct}%`;
   $("ov-kpi-solvency-sub").textContent = `${utilPct.toFixed(1)}% utilized · locked <= totalAssets`;
 
-  $("ov-kpi-holds").textContent = pendingHolds.length ? `${pendingHolds.length} Held` : "0 Held";
-  $("ov-kpi-holds-sub").textContent = pendingHolds.length
+  $("ov-kpi-holds").textContent = showDemo ? `${holds.length} Held` : "—";
+  $("ov-kpi-holds-sub").textContent = holds.length
     ? `${formatDisplayDollars(totalHoldCents)} waiting for owner`
-    : "No pending holds in queue";
-  $("ov-kpi-holds-pill").textContent = pendingHolds.length ? "Action" : "Clear";
-  $("ov-kpi-holds-pill").className = `pill ${pendingHolds.length ? "amber" : "emerald"}`;
-  $("ov-holds-count").textContent = `${pendingHolds.length} pending`;
+    : "See payments in Claims & Alerts";
+  $("ov-kpi-holds-pill").textContent = holds.length ? "Action" : "Clear";
+  $("ov-kpi-holds-pill").className = `pill ${holds.length ? "amber" : "emerald"}`;
+  $("ov-kpi-holds-pill").hidden = !showDemo;
+  $("ov-holds-count").textContent = `${holds.length} pending`;
 
   const navBadge = $("nav-holds-badge");
-  navBadge.hidden = pendingHolds.length === 0;
-  navBadge.textContent = String(pendingHolds.length);
+  navBadge.hidden = holds.length === 0;
+  navBadge.textContent = String(holds.length);
 
   // Render Fleet Agent Cards
   const host = $("fleet-agents");
   host.replaceChildren();
-  for (const agent of fleetAgents) {
+  for (const agent of agents) {
     const pct = agent.params.capDay > 0 ? Math.min(100, Math.round((agent.spentCents / agent.params.capDay) * 100)) : 0;
     const card = document.createElement("article");
     card.className = "agent-card";
@@ -687,14 +756,14 @@ function renderOverview() {
   // Render Pending Holds
   const holdsHost = $("ov-holds-list");
   holdsHost.replaceChildren();
-  if (!pendingHolds.length) {
+  if (!holds.length) {
     const empty = document.createElement("p");
     empty.className = "panel-sub";
     empty.style.margin = "0";
-    empty.textContent = "No held payments awaiting approval. Any request above holdAbove will queue here.";
+    empty.textContent = workspaceMode === "live" ? "Look up a live vault in Claims & Alerts." : "Run the simulation to explore held payments.";
     holdsHost.append(empty);
   } else {
-    for (const hold of pendingHolds) {
+    for (const hold of holds) {
       const box = document.createElement("div");
       box.className = "hold-card";
       box.dataset.holdId = hold.id;
@@ -761,7 +830,7 @@ function renderOverview() {
   // Render Live Activity
   const actHost = $("ov-activity-list");
   actHost.replaceChildren();
-  for (const item of activityFeed.slice(0, 7)) {
+  for (const item of showDemo ? activityFeed.slice(0, 7) : []) {
     const row = document.createElement("div");
     row.className = "activity-row";
 
@@ -792,6 +861,8 @@ function renderOverview() {
 }
 
 function runOverviewAttack(targetAgentId = "dot-ops") {
+  if (workspaceMode !== "sandbox") return;
+  sandboxStarted = true;
   const agent = fleetAgents.find(item => item.id === targetAgentId) ?? fleetAgents[0];
   if (!agent) return;
 
@@ -859,7 +930,7 @@ function runOverviewAttack(targetAgentId = "dot-ops") {
       flagged: true,
     },
   );
-  if (workspaceMode === "sandbox") loadedLedgerRows = [...sandboxLedgerRows];
+  loadedLedgerRows = [...sandboxLedgerRows];
 
   activityFeed.unshift(
     {
@@ -1835,7 +1906,7 @@ async function checkGatewayHealth() {
 }
 
 function renderConnectSnippets() {
-  const vault = activeVault || SAMPLE_VAULT_DOT;
+  const vault = activeVault || (workspaceMode === "sandbox" ? SAMPLE_VAULT_DOT : "<VAULT_ADDRESS>");
   const p = limits ?? SAMPLE_MICRO_PARAMS;
   const gw = gatewayBaseUrl();
   const activeKey = activeSelfServiceKey();
@@ -1908,12 +1979,6 @@ function renderConnectSnippets() {
 
   renderSavedKeysTable();
   renderKeyRevealPanel();
-
-  // Pre-fill vault security forms with active vault if empty
-  for (const formId of ["vault-allowlist", "vault-rotate"]) {
-    const input = $<HTMLFormElement>(formId).elements.namedItem("vault");
-    if (input instanceof HTMLInputElement && !input.value.trim()) input.value = vault;
-  }
 }
 
 function runPlaygroundTool(tool: "status" | "pay-5000" | "pay-220" | "pay-200", mutate = true) {
@@ -2595,9 +2660,35 @@ function setClaimsFilter(filter: ClaimsFilter) {
   renderPaymentTable();
 }
 
+function ownsLedger() {
+  return !!account && account === ledgerOwner && !browsingDemo;
+}
+
+function clearLedger() {
+  ++ledgerRequest;
+  loadedLedgerRows = [];
+  ledgerVault = "";
+  ledgerOwner = "";
+  browsingDemo = false;
+}
+
+function canFileClaim(row: LedgerRow) {
+  return row.payment.outcome === "Paid" && !row.payment.approved && !!row.flagged && !row.filed && !row.settled
+    && row.payment.amount - row.payment.refunded > 1_000_000n;
+}
+
 function renderPaymentTable() {
   const host = $("payments");
   host.replaceChildren();
+  const sandbox = workspaceMode === "sandbox";
+  const canUseClaims = sandbox ? loadedLedgerRows.length > 0 : ownsLedger();
+  $("claim-actions").hidden = !canUseClaims;
+  $("browse-demo").hidden = !cfg().defaultVault;
+  $("payments-context").textContent = sandbox
+    ? "Simulated payments. Load samples to try an eligible Trigger A claim."
+    : browsingDemo ? "Public demo vault · Read-only. This activity belongs to Ceiling’s staged mainnet demo."
+      : ledgerVault && ownsLedger() ? "Your vault · Eligible payments need a confirmed flag and active cover."
+        : "Public ledger · Connect the vault owner’s wallet to manage claims.";
   const rows = loadedLedgerRows.filter(row => {
     if (claimsFilter === "all") return true;
     if (claimsFilter === "Flagged") return row.flagged === true;
@@ -2609,7 +2700,8 @@ function renderPaymentTable() {
     empty.className = "panel-sub";
     empty.textContent = loadedLedgerRows.length
       ? `No ${claimsFilter.toLowerCase()} payments in this vault.`
-      : "No payments recorded for this vault.";
+      : ledgerVault ? "No payments recorded for this vault."
+        : sandbox ? "Choose Load sample payments to get started." : "Enter a vault address or choose Browse demo vault.";
     host.append(empty);
     return;
   }
@@ -2656,7 +2748,11 @@ function renderPaymentTable() {
     line.append(approvedCell);
 
     const action = document.createElement("td");
-    if (row.payment.outcome === "Paid") {
+    if (row.settled) {
+      action.textContent = "Claim settled";
+    } else if (row.filed) {
+      action.textContent = "Claim filed";
+    } else if (canUseClaims && canFileClaim(row)) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "secondary sm";
@@ -2677,21 +2773,59 @@ function renderPaymentTable() {
   host.append(table);
 }
 
-async function loadPayments(vault: string) {
+async function loadPayments(vault: string, demo = false) {
   if (workspaceMode === "sandbox") {
+    sandboxStarted = true;
     loadedLedgerRows = [...sandboxLedgerRows];
+    const policy = $<HTMLFormElement>("file").elements.namedItem("policy") as HTMLInputElement;
+    policy.value = String(sandboxPolicyId);
+    renderOverview();
     renderPaymentTable();
     return BigInt(loadedLedgerRows.length);
   }
+  clearLedger();
+  const requestId = ledgerRequest;
+  renderPaymentTable();
+  const config = cfg();
   const count = hexToWords(await call(vault, "paymentCount"))[0];
+  const owner = addressWord(hexToWords(await call(vault, "owner"))[0]);
   const start = count > 50n ? count - 49n : 1n;
   const rows: LedgerRow[] = [];
+  const flags = new Map<string, bigint>();
   for (let id = start; id <= count; id++) {
-    rows.push({id, payment: decodePayment(await call(vault, "payments", [id]))});
+    const payment = decodePayment(await call(vault, "payments", [id]));
+    const row: LedgerRow = {id, payment};
+    if (payment.outcome === "Paid" && !payment.approved) {
+      row.settled = hexToWords(await call(config.claims, "paid", [vault, id]))[0] !== 0n;
+      if (config.flags) {
+        const flaggedAt = flags.get(payment.payee)
+          ?? hexToWords(await call(config.flags, "flaggedAt", [payment.payee]))[0];
+        flags.set(payment.payee, flaggedAt);
+        row.flagged = flaggedAt > payment.timestamp && flaggedAt <= payment.timestamp + 604800n;
+      }
+    }
+    rows.push(row);
   }
+  if (requestId !== ledgerRequest) return null;
+  ledgerVault = vault;
+  ledgerOwner = owner;
+  browsingDemo = demo;
   loadedLedgerRows = rows;
   renderPaymentTable();
   return count;
+}
+
+function addressWord(word: bigint) {
+  return parseAddress("0x" + word.toString(16).padStart(40, "0"));
+}
+
+async function requireVaultPolicy(policy: bigint) {
+  const vault = ledgerVault;
+  if (!ownsLedger()) throw new Error("Load a vault owned by your connected wallet first.");
+  const [policyVault] = hexToWords(await call(cfg().cover, "policy", [policy]));
+  if (!ownsLedger() || ledgerVault !== vault || !policyVault || addressWord(policyVault) !== vault) {
+    throw new Error("That policy does not belong to the loaded vault.");
+  }
 }
 
 /* ==================== POOL SOLVENCY & LIVE SHARE PREVIEW ==================== */
@@ -2772,10 +2906,15 @@ async function refreshPool() {
     return;
   }
   try {
+    const walletAccount = account;
+    const mode = workspaceMode;
     const blockHex = String(await reader().request({method: "eth_blockNumber"}));
     const block = BigInt(blockHex);
     const names = ["totalAssets", "locked", "freeAssets", "premiumsEarned", "claimsPaid", "totalShares"] as const;
     const values = await Promise.all(names.map(async name => hexToWords(await call(config.pool, name, [], blockHex))[0]));
+    const owned = walletAccount ? hexToWords(await call(config.pool, "sharesOf", [walletAccount], blockHex))[0] : 0n;
+    if (mode !== workspaceMode || walletAccount !== account) return;
+    if (mode === "sandbox" && activeView !== "landing") return;
     const [assets, locked, free, premiums, payouts, totalShares] = values;
     livePoolStats = {assets, locked, free, payouts};
 
@@ -2811,11 +2950,7 @@ async function refreshPool() {
       ? "Reserve invariant verified: locked <= totalAssets (100% USDT0 backed)."
       : "Reserve check pending.";
 
-    let owned = 0n;
-    if (account) {
-      owned = hexToWords(await call(config.pool, "sharesOf", [account], blockHex))[0];
-      $("shares").textContent = owned.toLocaleString("en-US");
-    }
+    $("shares").textContent = owned.toLocaleString("en-US");
     poolSnapshot = {totalAssets: assets, totalShares, free, owned};
     updatePoolPreviews();
     renderOverview();
@@ -3361,8 +3496,6 @@ function boot() {
   renderTemplates();
   selectTemplate(config.templates[0].id);
 
-  // Pre-fill live mainnet defaults if provided in deployment config
-  if (config.defaultVault) setVault(config.defaultVault);
   if (config.defaultCertId) {
     activeCert = config.defaultCertId;
     const buyCert = $<HTMLFormElement>("buy").elements.namedItem("certificate");
@@ -3370,13 +3503,7 @@ function boot() {
     if (buyCert instanceof HTMLInputElement) buyCert.value = config.defaultCertId;
     if (lookupCert instanceof HTMLInputElement) lookupCert.value = config.defaultCertId;
   }
-  if (config.defaultPolicyId) {
-    const filePolicy = $<HTMLFormElement>("file").elements.namedItem("policy");
-    if (filePolicy instanceof HTMLInputElement) filePolicy.value = String(config.defaultPolicyId);
-  }
-
-  // Default mode: Live when readRpc is configured (e.g. X Layer Fork E2E), Sandbox when no RPC/wallet
-  setWorkspaceMode(config.readRpc ? "live" : "sandbox");
+  setWorkspaceMode("sandbox");
 
   // Mobile sidebar drawer controls
   $("ws-menu-btn").addEventListener("click", () => document.body.classList.add("nav-open"));
@@ -3387,6 +3514,19 @@ function boot() {
   $("mode-sandbox").addEventListener("click", () => setWorkspaceMode("sandbox"));
   $("mode-live").addEventListener("click", () => setWorkspaceMode("live"));
   $("banner-switch-live").addEventListener("click", () => setWorkspaceMode("live"));
+  $("marketing-open-app").addEventListener("click", () => setWorkspaceMode("sandbox"));
+  $("browse-demo").addEventListener("click", async () => {
+    if (!config.defaultVault) return;
+    const vault = parseAddress(config.defaultVault);
+    const status = outputOf($("payments-form"));
+    location.hash = "#/app/claims";
+    $<HTMLInputElement>("payments-form-vault").value = vault;
+    setStatus(status, "Loading demo payments…");
+    try {
+      const count = await loadPayments(vault, true);
+      if (count !== null) setStatus(status, `${count} recorded demo payments.`);
+    } catch (error) { setStatus(status, errorText(error), true); }
+  });
 
   // Marketing header smooth scroll links
   for (const anchor of document.querySelectorAll<HTMLAnchorElement>("#marketing-header a[data-scroll]")) {
@@ -3406,6 +3546,8 @@ function boot() {
   $("ov-run-attack").addEventListener("click", () => runOverviewAttack("dot-ops"));
   $("ov-reset-sim").addEventListener("click", () => {
     resetSandboxState();
+    sandboxStarted = false;
+    clearLedger();
     $("ov-attack-banner").hidden = true;
     renderOverview();
     if (workspaceMode === "sandbox") renderSandboxPool();
@@ -3716,12 +3858,14 @@ function boot() {
 
   // Wallet connect & Pool refresh
   $("connect").addEventListener("click", async () => {
+    const button = $<HTMLButtonElement>("connect");
     const output = $<HTMLOutputElement>("wallet-status");
+    button.disabled = true;
     try {
       await connect();
-      setStatus(output, `${providerName} connected${config.fork ? " on the X Layer fork." : " on X Layer."}`);
       await refreshPool();
     } catch (error) { setStatus(output, errorText(error), true); }
+    finally { button.disabled = false; }
   });
   $("refresh").addEventListener("click", () => { void refreshPool(); });
   $("find-cert").addEventListener("click", async () => {
@@ -3783,7 +3927,8 @@ function boot() {
       markStepDone(2);
       return;
     }
-    const owner = account || await connect().then(() => account);
+    if (!account) throw new Error("Connect your wallet on X Layer first.");
+    const owner = account;
     const receipt = await send(config.factory, "create", [owner, agent, config.processor, matchedCircuit], output);
     const vault = parseAddress("0x" + topicValue(receipt, config.factory, "vault").slice(-40));
     setVault(vault);
@@ -3825,6 +3970,8 @@ function boot() {
       const fundVault = ($<HTMLFormElement>("fund").elements.namedItem("vault") as HTMLInputElement | null)?.value.trim() || activeVault;
       const vault = parseAddress(fundVault);
       const policyId = fleetAgents.length + 1;
+      sandboxPolicyId = policyId;
+      sandboxStarted = true;
       sandboxPool.locked += cents * 10_000n;
       sandboxPool.premiums += premium;
       sandboxPool.totalAssets += premium;
@@ -3932,7 +4079,7 @@ function boot() {
       renderOverview();
       return;
     }
-    await connect();
+    if (!account) throw new Error("Connect your wallet on X Layer first.");
     const block = String(await reader().request({method: "eth_blockNumber"}));
     const [totalAssets, totalShares, free, owned] = await Promise.all(
       (["totalAssets", "totalShares", "freeAssets", "sharesOf"] as const).map(async (method, index) =>
@@ -3945,8 +4092,9 @@ function boot() {
 
   // Claims & Payments Ledger
   bind($("payments-form"), async fields => {
-    const vault = parseAddress(fields.vault);
+    const vault = workspaceMode === "sandbox" ? "" : parseAddress(fields.vault);
     const count = await loadPayments(vault);
+    if (count === null) return;
     const shown = Math.max(0, $<HTMLElement>("payments").querySelectorAll("tr").length - 1);
     setStatus(outputOf($("payments-form")), count === 0n ? "This vault has no payments."
       : `Showing ${shown} of ${count} payment${count === 1n ? "" : "s"}.`);
@@ -3956,22 +4104,33 @@ function boot() {
     const output = outputOf($("file"));
     const policyId = parseId(fields.policy);
     const paymentId = parseId(fields.payment);
+    const row = loadedLedgerRows.find(entry => entry.id === paymentId);
+    if (!row || !canFileClaim(row)) {
+      throw new Error("Select an eligible paid payment with a confirmed flag from the ledger.");
+    }
     if (workspaceMode === "sandbox") {
+      if (policyId !== BigInt(sandboxPolicyId)) throw new Error("Use the current Sandbox policy.");
       const claimId = nextSandboxClaimId++;
-      const row = sandboxLedgerRows.find(r => r.id === paymentId);
-      const loss = row ? row.payment.amount : 2_000_000n;
-      const payout = loss > 1_000_000n ? loss - 1_000_000n : 0n;
-      sandboxClaims.set(claimId, {policyId: Number(policyId), paymentId: Number(paymentId), payoutBase: payout, settled: false});
+      const lossAfterDeductible = row.payment.amount - row.payment.refunded - 1_000_000n;
+      const cap = BigInt(fleetAgents.find(agent => agent.policyId === sandboxPolicyId)?.coverLimitCents ?? 0) * 10_000n;
+      const payout = lossAfterDeductible < cap ? lossAfterDeductible : cap;
+      if (!payout) throw new Error("This policy has no payable loss.");
+      sandboxClaims.set(claimId, {paymentId, payoutBase: payout, settled: false});
+      row.filed = true;
       const input = $<HTMLFormElement>("settle").elements.namedItem("claim");
       if (input instanceof HTMLInputElement) input.value = String(claimId);
       setStatus(output, `Claim ${claimId} filed for flagged payee (Sandbox · est. payout ${formatBaseUnits(payout)}).`);
+      renderPaymentTable();
       return;
     }
+    await requireVaultPolicy(policyId);
     const receipt = await send(config.claims, "file", [policyId, paymentId, 0n], output);
     const claim = BigInt(topicValue(receipt, config.claims, "claim"));
+    row.filed = true;
     const input = $<HTMLFormElement>("settle").elements.namedItem("claim");
     if (input instanceof HTMLInputElement) input.value = claim.toString();
     setStatus(output, `Claim ${claim} filed for a flagged payee.`);
+    renderPaymentTable();
   });
 
   bind($("settle"), async fields => {
@@ -3979,19 +4138,33 @@ function boot() {
     const claimId = parseId(fields.claim);
     if (workspaceMode === "sandbox") {
       const entry = sandboxClaims.get(Number(claimId));
-      const payout = entry ? entry.payoutBase : 1_000_000n;
-      if (entry && entry.settled) throw new Error(`Claim ${claimId} is already settled.`);
-      if (entry) entry.settled = true;
+      if (!entry) throw new Error("File a Sandbox claim before settling it.");
+      if (entry.settled) throw new Error(`Claim ${claimId} is already settled.`);
+      const payout = entry.payoutBase;
+      if (payout > sandboxPool.locked || payout > sandboxPool.totalAssets) {
+        throw new Error("The Sandbox pool has insufficient reserves.");
+      }
+      entry.settled = true;
+      const row = sandboxLedgerRows.find(payment => payment.id === entry.paymentId);
+      if (row) row.settled = true;
       sandboxPool.payouts += payout;
-      if (sandboxPool.locked >= payout) sandboxPool.locked -= payout;
-      if (sandboxPool.totalAssets >= payout) sandboxPool.totalAssets -= payout;
+      sandboxPool.locked -= payout;
+      sandboxPool.totalAssets -= payout;
       setStatus(output, `Claim ${claimId} settled (Sandbox). ${formatBaseUnits(payout)} returned to the insured vault.`);
       renderSandboxPool();
       renderOverview();
+      renderPaymentTable();
       return;
     }
+    if (!ownsLedger()) throw new Error("Load a vault owned by your connected wallet first.");
+    const [policyId, paymentId] = hexToWords(await call(config.claims, "claimRecord", [claimId]));
+    if (!policyId) throw new Error("Unknown claim ID.");
+    await requireVaultPolicy(policyId);
     await send(config.claims, "settle", [claimId], output);
+    const row = loadedLedgerRows.find(payment => payment.id === paymentId);
+    if (row) row.settled = true;
     setStatus(output, "Claim settled. The payout went back to the insured vault.");
+    renderPaymentTable();
     await refreshPool();
   });
 

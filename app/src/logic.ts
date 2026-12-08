@@ -75,6 +75,11 @@ export const CALLS = {
   netlist: "netlist(uint256)",
   paymentCount: "paymentCount()",
   payments: "payments(uint256)",
+  owner: "owner()",
+  flaggedAt: "flaggedAt(address)",
+  paid: "paid(address,uint256)",
+  policy: "policy(uint256)",
+  claimRecord: "claims(uint256)",
   balanceOf: "balanceOf(address)",
   vaultCodehash: "vaultCodehash()",
   setAllowed: "setAllowed(address,bool)",
@@ -93,6 +98,7 @@ const ADDRESS_KEYS = ["token", "processor", "factory", "registry", "cover", "cla
 
 export interface Eip1193 {
   request: (args: {method: string; params?: unknown[]}) => Promise<unknown>;
+  on?: (event: string, listener: (value: unknown) => void) => void;
 }
 
 function template(id: string, name: string, summary: string, params: Policy): Template {

@@ -55,6 +55,8 @@ try {
     html = html.replace(styleMatch[0], () => `<style>${minCss.code.trim()}</style>`);
   }
   html = html.replace(/<!--(?!__CEILING_META__-->)[\s\S]*?-->/g, "").replace(/^\s+/gm, "");
+  // Strip line breaks between structural tags while preserving spacing within inline text.
+  html = html.replace(/>\r?\n(?=<\/?(?:article|aside|div|footer|header|li|main|nav|section|table|tbody|td|th|thead|tr|ol|ul|p|h[1-6]|svg|g|path|rect|circle|line|polyline|polygon)\b)/g, ">");
   const withBundle = html.replace("/*__CEILING_BUNDLE__*/", () => script);
 
   // Primary: pure single-file DeWEB HTML
@@ -91,6 +93,7 @@ try {
     const agentCard = join(vercelDir, ".well-known", "agent-card.json");
     const mcpManifest = join(vercelDir, ".well-known", "mcp.json");
     await writeFile(vercelHtml, vercelPage);
+    await writeFile(join(vercelDir, "guide.html"), await readFile(new URL("./guide.html", import.meta.url)));
     await writeFile(ogCard, buildOgSvg());
     await writeFile(llmsTxt, buildLlmsTxt(raw, vercelConfig));
     await writeFile(agentCard, JSON.stringify(buildAgentCard(raw, vercelConfig), null, 2) + "\n");
@@ -124,7 +127,7 @@ try {
         },
       ],
       rewrites: [
-        {source: "/((?!og-card\\.svg$|llms\\.txt$|\\.well-known/).*)", destination: "/index.html"},
+        {source: "/((?!guide(?:\\.html)?$|og-card\\.svg$|llms\\.txt$|\\.well-known/).*)", destination: "/index.html"},
       ],
     }, null, 2) + "\n");
     console.log(`Wrote Vercel bundle ${vercelDir} (${Buffer.byteLength(vercelPage)} bytes + llms.txt + .well-known/{agent-card,mcp}.json)`);

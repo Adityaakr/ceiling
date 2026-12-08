@@ -4549,22 +4549,26 @@ footer {
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
           <h1 class="ws-topbar-title" id="app-title">Overview</h1>
-          <span class="pill cobalt" id="ws-mode-pill">Live X Layer</span>
+          <span class="pill amber" id="ws-mode-pill">Sandbox</span>
         </div>
 
         <div class="ws-topbar-right">
           <div class="mode-switch" role="group" aria-label="Workspace mode">
-            <button type="button" id="mode-sandbox" data-mode="sandbox" aria-pressed="false">Sandbox</button>
-            <button type="button" id="mode-live" data-mode="live" aria-pressed="true">Live X Layer</button>
+            <button type="button" id="mode-sandbox" data-mode="sandbox" aria-pressed="true">Sandbox</button>
+            <button type="button" id="mode-live" data-mode="live" aria-pressed="false">Live X Layer</button>
           </div>
-          <button id="connect" type="button" class="secondary sm">Connect wallet</button>
+          <button id="connect" type="button" class="secondary sm" hidden>Connect wallet</button>
         </div>
       </div>
 
       <div class="ws-content">
         <div class="ws-banner" id="sandbox-banner" hidden>
-          <span><strong>Sandbox Mode</strong> — running real compiled 471-NAND TapeOut chips against simulated vault &amp; pool state. Zero wallet required.</span>
+          <span><strong>Sandbox</strong> · Simulated balances and payments. No wallet or funds needed.</span>
           <button type="button" class="secondary sm" id="banner-switch-live">Switch to Live X Layer</button>
+        </div>
+        <div class="ws-banner" id="live-wallet-banner" hidden>
+          <span><strong>Live X Layer</strong> · Connect your wallet to manage your own vault, or browse the public demo.</span>
+          <button type="button" id="browse-demo" class="secondary sm">Browse demo vault</button>
         </div>
         <output id="wallet-status" aria-live="polite"></output>
 
@@ -4578,15 +4582,16 @@ footer {
             <div class="buttons">
               <button type="button" id="ov-run-attack" data-testid="run-attack-btn">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                <span>Run Prompt-Injection Attack</span>
+                <span>Run attack simulation</span>
               </button>
               <a class="btn secondary" href="#/app/insure">Insure Agent</a>
+              <a class="btn secondary" href="https://ceiling-cover.vercel.app/guide.html" target="_blank" rel="noopener">Quick guide</a>
             </div>
           </div>
 
           <div class="ov-attack-strip" id="ov-attack-banner" hidden>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-              <strong style="font-size:0.86rem;" id="ov-attack-title">Live compiled-chip attack replay complete</strong>
+              <strong style="font-size:0.86rem;" id="ov-attack-title">Sandbox attack replay complete</strong>
               <button type="button" class="secondary sm" id="ov-reset-sim">Reset simulation</button>
             </div>
             <div class="ov-attack-steps" id="ov-attack-steps"></div>
@@ -4643,8 +4648,8 @@ footer {
               <section class="panel" aria-labelledby="ov-activity-heading">
                 <div class="panel-head">
                   <div>
-                    <h2 id="ov-activity-heading">Live Activity</h2>
-                    <p class="panel-sub">Real-time Policy &amp; Claims Chip verdicts.</p>
+                    <h2 id="ov-activity-heading">Activity</h2>
+                    <p class="panel-sub">Policy and Claims Chip verdicts.</p>
                   </div>
                   <a class="btn secondary sm" href="#/app/claims">Full ledger</a>
                 </div>
@@ -5301,7 +5306,7 @@ footer {
             <div class="panel-head">
               <div>
                 <h2>Vault payment ledger</h2>
-                <p class="panel-sub">Filter on-chain or sandbox payment outcomes. Unapproved payments flagged within 7 days qualify for Trigger A settlement.</p>
+                <p class="panel-sub" id="payments-context">Load sample payments to try the claims flow in Sandbox.</p>
               </div>
               <div class="filter-bar" id="claims-filters" role="group" aria-label="Filter payments">
                 <button type="button" class="filter-pill" data-claims-filter="all" aria-pressed="true">All</button>
@@ -5312,14 +5317,14 @@ footer {
               </div>
             </div>
             <form id="payments-form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;">
-              <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
-              <div><button class="secondary" type="submit">Load payments</button></div>
+              <label id="payments-vault-label" hidden>Vault address<input id="payments-form-vault" name="vault" required placeholder="0x…" autocomplete="off" disabled></label>
+              <div><button class="secondary" type="submit" id="load-payments">Load sample payments</button></div>
               <output class="span2" aria-live="polite"></output>
             </form>
             <div id="payments" class="table-wrap" data-testid="payments"></div>
           </article>
 
-          <div class="app-grid-2">
+          <div class="app-grid-2" id="claim-actions" hidden>
             <article class="panel">
               <div class="panel-head">
                 <div>

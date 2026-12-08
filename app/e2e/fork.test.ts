@@ -91,7 +91,7 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
       pricingChip: Number(chips.pricing), claimsChip: Number(chips.claims), policyChip: Number(chips.policy),
       defaultCertId: certId,
       factory: String(deployed.factory.target), registry: String(deployed.registry.target),
-      cover: String(deployed.cover.target), claims: String(deployed.claims.target),
+      cover: String(deployed.cover.target), claims: String(deployed.claims.target), flags: String(deployed.flags.target),
       pool: String(deployed.pool.target),
     }));
     const htmlPath = join(dir, "ceiling.html");
@@ -183,8 +183,23 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await page.locator("#view-overview").waitFor({state: "visible"});
     assert.equal(await page.locator("#marketing-header").isHidden(), true);
     assert.equal(await page.locator("#ws-nav a").count(), 7);
-    await page.locator("#mode-sandbox").click();
     assert.equal(await page.locator("#sandbox-banner").isVisible(), true);
+    assert.equal(await page.locator("#connect").isHidden(), true);
+    await page.locator('#ws-nav a[data-nav="claims"]').click();
+    assert.match(await page.locator("#payments").innerText(), /Load sample payments/);
+    assert.equal(await page.locator("#claim-actions").isHidden(), true);
+    await page.getByRole("button", {name: "Load sample payments"}).click();
+    assert.equal(await page.getByRole("button", {name: "File this payment"}).count(), 1);
+    await page.getByRole("button", {name: "File this payment"}).click();
+    await page.locator("#file button").click();
+    assert.match(await page.locator("#file output").innerText(), /est. payout \$1\.00/);
+    await page.locator("#settle input[name=claim]").fill("999");
+    await page.locator("#settle button").click();
+    assert.match(await page.locator("#settle output").innerText(), /File a Sandbox claim/);
+    await page.locator("#settle input[name=claim]").fill("1");
+    await page.locator("#settle button").click();
+    assert.match(await page.locator("#settle output").innerText(), /\$1\.00 returned/);
+    await page.locator('#ws-nav a[data-nav="overview"]').click();
     await page.locator("#ov-run-attack").click();
     await until("attack banner", async () => (await page?.locator("#ov-attack-banner").isVisible()) ?? false);
     assert.match(await page.locator("#ov-attack-steps").innerText(), /Held/);
@@ -197,6 +212,8 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
 
     // Switch back to Live X Layer for on-chain fork E2E assertions
     await page.locator("#mode-live").click();
+    assert.equal(await page.locator("#live-wallet-banner").isVisible(), true);
+    assert.equal(await page.locator("#ov-run-attack").isHidden(), true);
 
     // 3. Insure Agent 3-Step Focused Wizard (legacy #/insure alias -> #/app/insure) + SAT proof + tamper check
     await page.goto(`${origin}/#/insure`, {waitUntil: "load"});
@@ -213,8 +230,20 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await until("insure tamper check", async () => (await page?.locator("#insure-proof-panel [data-testid=proof-verdict]").innerText())?.includes("COUNTEREXAMPLE") ?? false);
     assert.ok(await page.locator("#insure-proof-panel [data-testid=cx-P2]").isVisible());
 
+    await walletState(page, {decline: true});
+    await page.getByRole("button", {name: "Connect wallet"}).click();
+    await until("wallet declined", async () => (await page?.locator("#wallet-status").innerText())?.includes("declined") ?? false);
+    await walletState(page, {decline: false, chain: "0x1"});
+    await page.getByRole("button", {name: "Connect wallet"}).click();
+    await until("wrong chain", async () => (await page?.locator("#wallet-status").innerText())?.includes("Switch") ?? false);
+    await walletState(page, {chain: "0xc4"});
     await page.getByRole("button", {name: "Connect wallet"}).click();
     await until("wallet", async () => (await page?.locator("#wallet-status").innerText())?.includes("OKX Wallet") ?? false);
+    await walletState(page, {chain: "0x1", accounts: [payee]});
+    assert.equal(await page.locator("#connect").innerText(), "Connect wallet");
+    await walletState(page, {chain: "0xc4", accounts: [owner]});
+    await page.getByRole("button", {name: "Connect wallet"}).click();
+    await until("wallet reconnected", async () => (await page?.locator("#wallet-status").innerText())?.includes("OKX Wallet") ?? false);
 
     // Advance to Step 2: Chip & Vault
     await page.locator("#wizard-next-2").click();
@@ -308,8 +337,13 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     await until("filed", async () => (await page?.locator("#file output").innerText())?.includes("Claim") ?? false);
     await page.locator("#settle button").click();
     await until("settled", async () => (await page?.locator("#settle output").innerText())?.includes("settled") ?? false);
+    assert.match(await page.locator("#payments").innerText(), /Claim settled/);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({path: join(SHOTS, "desktop_app_claims.png")});
+    await walletState(page, {accounts: [payee]});
+    assert.equal(await page.locator("#claim-actions").isHidden(), true);
+    await walletState(page, {accounts: []});
+    assert.equal(await page.locator("#live-wallet-banner").isVisible(), true);
     await page.locator('#ws-nav a[data-nav="pool"]').click();
     await page.locator("#view-pool").waitFor({state: "visible"});
     await until("payout", async () => (await page?.locator("#payouts").innerText()) === "$4.00");
@@ -510,8 +544,17 @@ async function register(registry: BaseContract, factory: BaseContract, circuitId
 }
 
 function walletScript(rpc: string, account: string) {
-  return `window.okxwallet = {async request({method, params}) {
-    if (method === "eth_requestAccounts" || method === "eth_accounts") return [${JSON.stringify(account)}];
+  return `let accounts = [${JSON.stringify(account)}], chain = "0xc4", decline = false;
+  const listeners = {};
+  window.addEventListener("ceiling-test-wallet", ({detail}) => {
+    if ("decline" in detail) decline = detail.decline;
+    if ("chain" in detail) { chain = detail.chain; listeners.chainChanged?.(chain); }
+    if ("accounts" in detail) { accounts = detail.accounts; listeners.accountsChanged?.(accounts); }
+  });
+  window.okxwallet = {on(event, listener) { listeners[event] = listener; }, async request({method, params}) {
+    if (method === "eth_chainId") return chain;
+    if (method === "eth_requestAccounts" && decline) throw Object.assign(new Error("Rejected"), {code: 4001});
+    if (method === "eth_requestAccounts" || method === "eth_accounts") return accounts;
     if (method === "wallet_switchEthereumChain" || method === "wallet_addEthereumChain") return null;
     const response = await fetch(${JSON.stringify(rpc)}, {method: "POST", headers: {"content-type": "application/json"},
       body: JSON.stringify({jsonrpc: "2.0", id: 1, method, params: params ?? []})});
@@ -519,6 +562,10 @@ function walletScript(rpc: string, account: string) {
     if (body.error) { const error = new Error(body.error.message || "rpc"); error.code = body.error.code; throw error; }
     return body.result;
   }};`;
+}
+
+async function walletState(page: Page, state: {decline?: boolean; chain?: string; accounts?: string[]}) {
+  await page.evaluate(detail => window.dispatchEvent(new CustomEvent("ceiling-test-wallet", {detail})), state);
 }
 
 async function run(command: string, args: string[]) {
