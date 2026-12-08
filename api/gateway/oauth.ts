@@ -12,11 +12,13 @@ const AUTH_CODE_TTL_SECONDS = 300;
 const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 const ACCESS_TOKEN_EXPIRES_IN = 86400;
 
-interface ClientRegistrationPayload {
+type ClientRegistrationPayload = {
   id: string;
-  redirect_uris: string[];
   iat: number;
-}
+} & (
+  { redirect_uri_hashes: string[] } |
+  { redirect_uris: string[] }
+);
 
 interface AuthCodePayload {
   id: string;
@@ -71,7 +73,7 @@ export function buildAuthorizationServerMetadata(serverUrl: string) {
 }
 
 export function isAllowedRedirectUri(raw: string): boolean {
-  if (!raw || raw.length > 2048) return false;
+  if (!raw || raw.length > 2048 || raw !== raw.trim()) return false;
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -130,17 +132,16 @@ export class StatelessOAuthProvider {
       if (typeof item !== "string") {
         throw new OAuthError(400, "invalid_redirect_uri", "Each redirect_uri must be a string");
       }
-      const trimmed = item.trim();
-      if (trimmed.length > MAX_REDIRECT_URI_LENGTH || !isAllowedRedirectUri(trimmed)) {
+      if (item.length > MAX_REDIRECT_URI_LENGTH || !isAllowedRedirectUri(item)) {
         throw new OAuthError(
           400,
           "invalid_redirect_uri",
-          "Each redirect_uri must use https:// or http://localhost / http://127.0.0.1",
+          "Each redirect_uri must use HTTPS or loopback HTTP and have no surrounding whitespace",
         );
       }
-      if (!seen.has(trimmed)) {
-        seen.add(trimmed);
-        redirectUris.push(trimmed);
+      if (!seen.has(item)) {
+        seen.add(item);
+        redirectUris.push(item);
       }
     }
 
@@ -148,9 +149,10 @@ export class StatelessOAuthProvider {
       ? body.client_name.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 64)
       : "";
     const clientName = clientNameRaw || "MCP Client";
+    // Fixed-size hashes keep the signed client ID compact for long callback URLs.
     const registration: ClientRegistrationPayload = {
       id: `c_${randomBytes(6).toString("hex")}`,
-      redirect_uris: redirectUris,
+      redirect_uri_hashes: redirectUris.map(hashRedirectUri),
       iat: Math.floor(this.now() / 1000),
     };
     const clientId = this.signToken(CLIENT_PREFIX, registration);
@@ -186,8 +188,13 @@ export class StatelessOAuthProvider {
         "Unknown or legacy client_id without signed redirect_uri binding. Re-register via POST /oauth/register.",
       );
     }
-    const redirectUri = (params.redirect_uri ?? "").trim();
-    if (!isAllowedRedirectUri(redirectUri) || !client.redirect_uris.includes(redirectUri)) {
+    const redirectUri = params.redirect_uri ?? "";
+    const registered = isAllowedRedirectUri(redirectUri) && (
+      "redirect_uri_hashes" in client
+        ? client.redirect_uri_hashes.includes(hashRedirectUri(redirectUri))
+        : client.redirect_uris.includes(redirectUri)
+    );
+    if (!registered) {
       throw new OAuthError(
         400,
         "invalid_redirect_uri",
@@ -329,7 +336,7 @@ export class StatelessOAuthProvider {
     if (grantType === "authorization_code") {
       const code = (params.code ?? "").trim();
       const codeVerifier = (params.code_verifier ?? "").trim();
-      const redirectUri = (params.redirect_uri ?? "").trim();
+      const redirectUri = params.redirect_uri ?? "";
       const clientId = (params.client_id ?? "").trim();
 
       if (!code || !codeVerifier) {
@@ -488,19 +495,31 @@ function normalizeRequestedScope(raw?: string): string {
   return parts.length > 0 ? Array.from(new Set(parts)).join(" ") : "read-simulate";
 }
 
+function hashRedirectUri(uri: string): string {
+  // Hash the original string without normalizing its UTF-16 code units.
+  return createHash("sha256").update(uri, "utf16le").digest("base64url");
+}
+
 function isClientRegistrationPayload(value: unknown): value is ClientRegistrationPayload {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const p = value as Record<string, unknown>;
   if (
     typeof p.id !== "string" || p.id.length === 0 || p.id.length > 32 ||
-    !Array.isArray(p.redirect_uris) || p.redirect_uris.length === 0 || p.redirect_uris.length > MAX_REDIRECT_URIS ||
     typeof p.iat !== "number" || !Number.isFinite(p.iat) || p.iat <= 0
   ) {
     return false;
   }
-  return p.redirect_uris.every(
-    uri => typeof uri === "string" && uri.length <= MAX_REDIRECT_URI_LENGTH && isAllowedRedirectUri(uri),
-  );
+  if ("redirect_uri_hashes" in p) {
+    const hashes = p.redirect_uri_hashes;
+    return Array.isArray(hashes) && hashes.length > 0 && hashes.length <= MAX_REDIRECT_URIS &&
+      hashes.every(hash => typeof hash === "string" && hash.length === 43 && BASE64URL_RE.test(hash));
+  }
+  // Previously signed payloads contain the literal URI list.
+  return Array.isArray(p.redirect_uris) &&
+    p.redirect_uris.length > 0 && p.redirect_uris.length <= MAX_REDIRECT_URIS &&
+    p.redirect_uris.every(
+      uri => typeof uri === "string" && uri.length <= MAX_REDIRECT_URI_LENGTH && isAllowedRedirectUri(uri),
+    );
 }
 
 function isAuthCodePayload(value: unknown): value is AuthCodePayload {

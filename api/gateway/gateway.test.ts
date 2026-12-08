@@ -1010,32 +1010,29 @@ test("ChatGPT Dots compatibility: ?token= self-service auth (master rejected) an
     const authCode = redirectBack.searchParams.get("code");
     assert.ok(authCode && authCode.startsWith("ceil_code_"));
 
-    // Wrong PKCE code_verifier is rejected.
-    const badPkce = await jsonRequest(server.url, "/oauth/token", {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        code: authCode,
-        redirect_uri: redirectUri,
-        client_id: clientId,
-        code_verifier: "wrong-verifier-value-that-is-at-least-forty-three-characters-long",
-      }).toString(),
-    });
-    assert.equal(badPkce.status, 400);
-    assert.equal(badPkce.body.error, "invalid_grant");
+    const exchangeParams = {
+      grant_type: "authorization_code",
+      code: authCode,
+      redirect_uri: redirectUri,
+      client_id: clientId,
+      code_verifier: codeVerifier,
+    };
+    for (const changes of [
+      { code_verifier: "wrong-verifier-value-that-is-at-least-forty-three-characters-long" },
+      { redirect_uri: `${redirectUri} ` },
+    ]) {
+      const rejected = await jsonRequest(server.url, "/oauth/token", {
+        method: "POST",
+        body: new URLSearchParams({ ...exchangeParams, ...changes }),
+      });
+      assert.equal(rejected.status, 400);
+      assert.equal(rejected.body.error, "invalid_grant");
+    }
 
     // Valid PKCE S256 token exchange issues ceil_v1_... access_token + refresh_token.
     const tokenRes = await jsonRequest(server.url, "/oauth/token", {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        code: authCode,
-        redirect_uri: redirectUri,
-        client_id: clientId,
-        code_verifier: codeVerifier,
-      }).toString(),
+      body: new URLSearchParams(exchangeParams),
     });
     assert.equal(tokenRes.status, 200);
     assert.equal(tokenRes.body.token_type, "Bearer");
@@ -1107,28 +1104,46 @@ test("ChatGPT Dots compatibility: ?token= self-service auth (master rejected) an
 
 test("OAuth exact redirect_uri binding across restarts + legacy access/refresh token preservation", async () => {
   const masterToken = "operator-exact-binding-test-secret-99999";
+  const signingKey = deriveSigningKey({ masterToken });
   const registeredUri = "http://127.0.0.1:9898/registered?tenant=fixture";
+  const paddedUris = [` ${registeredUri}`, `${registeredUri} `];
   const unregisteredPath = "http://127.0.0.1:9898/different?tenant=fixture";
   const unregisteredQuery = "http://127.0.0.1:9898/registered?tenant=other";
   const challenge = createHash("sha256")
     .update("synthetic-proof-fixture-for-gateway-restart-verifier-001")
     .digest("base64url");
 
+  const longUris = Array.from({ length: 10 }, (_, index) =>
+    `http://127.0.0.1:9898/callback/${index}/`.padEnd(512, "a"),
+  );
   let registeredClientId = "";
+  let longRegistrationId = "";
   const first = await startGatewayServer(new SandboxGateway(), {
     host: "127.0.0.1",
     port: 0,
     token: masterToken,
   });
   try {
-    const reg = await jsonRequest(first.url, "/oauth/register", {
+    const register = (redirectUris: string[]) => jsonRequest(first.url, "/oauth/register", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ client_name: "Exact Binding Client", redirect_uris: [registeredUri] }),
+      body: JSON.stringify({ client_name: "Exact Binding Client", redirect_uris: redirectUris }),
     });
+    for (const paddedUri of paddedUris) {
+      const rejected = await register([paddedUri]);
+      assert.equal(rejected.status, 400);
+      assert.equal(rejected.body.error, "invalid_redirect_uri");
+    }
+    const reg = await register([registeredUri]);
     assert.equal(reg.status, 201);
     registeredClientId = String(reg.body.client_id);
     assert.match(registeredClientId, /^ceil_dcr_/);
+
+    const longReg = await register(longUris);
+    assert.equal(longReg.status, 201);
+    assert.deepEqual(longReg.body.redirect_uris, longUris);
+    longRegistrationId = String(longReg.body.client_id);
+    assert.ok(longRegistrationId.length < 1024);
   } finally {
     await first.close();
   }
@@ -1150,21 +1165,41 @@ test("OAuth exact redirect_uri binding across restarts + legacy access/refresh t
       state: "exact-binding-state",
     });
 
-    // Exact registered URI passes on GET (200 consent) and POST (200 browser handoff + 302 non-browser).
-    const okGet = await fetch(`${restarted.url}/oauth/authorize?${new URLSearchParams(makeParams(registeredClientId, registeredUri))}`, {
-      redirect: "manual",
-    });
-    assert.equal(okGet.status, 200);
-    const okPost = await fetch(`${restarted.url}/oauth/authorize`, {
-      method: "POST",
-      redirect: "manual",
-      body: new URLSearchParams({ ...makeParams(registeredClientId, registeredUri), decision: "approve" }),
-    });
-    assert.equal(okPost.status, 302);
-    assert.ok(okPost.headers.get("location")?.startsWith(`${registeredUri}&code=`));
+    const priorRegistration = Buffer.from(JSON.stringify({
+      id: "c_previous_format",
+      redirect_uris: [registeredUri],
+      iat: Math.floor(Date.now() / 1000),
+    }), "utf8").toString("base64url");
+    const priorClientUnsigned = `ceil_dcr_${priorRegistration}`;
+    const priorClientSig = createHmac("sha256", signingKey).update(priorClientUnsigned).digest("base64url");
+    const priorClientId = `${priorClientUnsigned}.${priorClientSig}`;
 
-    // Unregistered path and unregistered query MUST be rejected on BOTH GET and POST before consent or redirect.
-    for (const badUri of [unregisteredPath, unregisteredQuery]) {
+    for (const [clientId, uri] of [
+      [registeredClientId, registeredUri],
+      [priorClientId, registeredUri],
+      [longRegistrationId, longUris[9]],
+    ]) {
+      const params = makeParams(clientId, uri);
+      const endpoint = `${restarted.url}/oauth/authorize`;
+      const okGet = await fetch(`${endpoint}?${new URLSearchParams(params)}`, { redirect: "manual" });
+      assert.equal(okGet.status, 200);
+      const okPost = await fetch(endpoint, {
+        method: "POST",
+        redirect: "manual",
+        body: new URLSearchParams({ ...params, decision: "approve" }),
+      });
+      assert.equal(okPost.status, 302);
+      const location = okPost.headers.get("location");
+      assert.ok(location);
+      const callback = new URL(location);
+      assert.ok(callback.searchParams.has("code"));
+      assert.equal(callback.searchParams.get("state"), params.state);
+      callback.searchParams.delete("code");
+      callback.searchParams.delete("state");
+      assert.equal(callback.toString(), uri);
+    }
+
+    for (const badUri of [unregisteredPath, unregisteredQuery, ...paddedUris]) {
       const badGet = await jsonRequest(
         restarted.url,
         `/oauth/authorize?${new URLSearchParams(makeParams(registeredClientId, badUri))}`,
@@ -1210,7 +1245,6 @@ test("OAuth exact redirect_uri binding across restarts + legacy access/refresh t
 
     // Legacy access tokens (ceil_v1_...) and refresh tokens (ceil_rt_...) issued to opaque legacy ceil_client_* IDs
     // remain 100% valid and rotatable with zero interruption.
-    const signingKey = deriveSigningKey({ masterToken });
     const legacyClientId = "ceil_client_0123456789abcdef";
     const legacyAccessPayloadB64 = Buffer.from(JSON.stringify({
       id: "ck_legacy0011223344",
