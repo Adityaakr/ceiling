@@ -365,6 +365,26 @@ contract ContractsTest is TestSupport {
         assert(cover.buy(vault, certificate, 2000, premium) == 1);
     }
 
+    function testBuyRejectsCoverAboveFreeCapital() external {
+        require(token.approve(address(pool), 50e6));
+        pool.deposit(50e6);
+        require(token.transfer(address(vault), 10e6));
+        uint256 premium = cover.quote(certificate, 6000) * CENT;
+        require(token.approve(address(cover), premium));
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Insufficient capital"));
+        cover.buy(vault, certificate, 6000, premium);
+        assert(pool.locked() == 0 && cover.policyCount() == 0);
+
+        pricedBuy(5000);
+        assert(pool.locked() == 50e6 && pool.locked() <= pool.totalAssets());
+        uint32 overCapacity = uint32(pool.freeAssets() / CENT) + 1;
+        premium = cover.quote(certificate, overCapacity) * CENT;
+        require(token.approve(address(cover), premium));
+        vm.expectRevert(abi.encodeWithSignature("Error(string)", "Insufficient capital"));
+        cover.buy(vault, certificate, overCapacity, premium);
+        assert(pool.locked() == 50e6 && pool.locked() <= pool.totalAssets());
+    }
+
     function _saw(LogVm.Log[] memory entries, bytes32 topic) private pure returns (bool) {
         for (uint256 i; i < entries.length; ++i) {
             if (entries[i].topics[0] == topic) return true;

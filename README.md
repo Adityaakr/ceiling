@@ -353,7 +353,7 @@ Every response carries `"mode": "sandbox"`. The sandbox vault uses the micro-dem
 | --- | --- |
 | `npm run typecheck` | 0 TypeScript errors across the root and the `agent` workspace |
 | `npm test` | All unit suites pass (chips, prover, app SAT, SDK, MCP, gateway, keepers, x402, TapeSend, DeWEB, judge verifier); a few environment-gated tests skip |
-| `forge test --root contracts --no-match-contract XLayerForkTest` | 50 Solidity unit and fuzz tests pass |
+| `forge test --root contracts --no-match-contract XLayerForkTest` | 51 Solidity unit and fuzz tests pass |
 | `npm run lint:md` | 0 markdownlint errors |
 
 ### Tape-out rehearsal
@@ -407,7 +407,7 @@ Ceiling ships machine-readable entry points so an AI agent or an automated judge
 | Held / Refused / Paid outcomes and the $0.25 Trigger A settlement | Staged mainnet | `verify:judge` check 5 | [Receipts](#32-every-payment-is-decided-on-chain-paid-held-or-refused) · [claim receipts](#35-claims-a-scam-flag-a-chip-computed-payout-money-back-in-the-vault) |
 | The on-chain app matches its published hash | Mainnet | `verify:judge` check 6; `curl -fsSI https://3-2-499-open.tapekit.org/index.html` | [`docs/DEWEB.md`](docs/DEWEB.md) |
 | The agent gateway is live in `chain` mode on chain 196 | Mainnet (hosted service) | `verify:judge` check 7 | [Health](https://gateway-production-26d85310.up.railway.app/health) |
-| Trigger B, guardian pause, timelocks, claim caps and fuzzed share math behave as specified | Fork/tests | `forge test` (50 tests) | [`Contracts.t.sol`](contracts/test/Contracts.t.sol) · [`FixCheck.t.sol`](contracts/test/FixCheck.t.sol) |
+| Trigger B, guardian pause, timelocks, claim caps and fuzzed share math behave as specified | Fork/tests | `forge test` (51 tests) | [`Contracts.t.sol`](contracts/test/Contracts.t.sol) · [`FixCheck.t.sol`](contracts/test/FixCheck.t.sol) |
 | The full deploy-insure-attack-claim loop works end to end | Fork/tests | `npm run e2e:fork` | [`scripts/e2e.sh`](scripts/e2e.sh) |
 | Simulator and sandbox outcomes | Simulation | Browser, `npm run gateway` | [`app/`](app/) · [`api/gateway/sandbox.ts`](api/gateway/sandbox.ts) |
 

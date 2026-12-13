@@ -14,7 +14,7 @@ Run from the repository root after `npm ci`. None of these needs a key or spends
 | `npm run ceiling -- verify deployments/xlayer-mainnet-cert.json --vault-codehash 0x8260d123948aa89dff28e7229e891e796d18234d98b588619eec6bf97a12509c` | Re-fetches the mainnet policy netlist and reports P1–P7 `proven` |
 | `npm run typecheck` | 0 errors (root and `agent` workspace) |
 | `npm test` | Unit suites pass; a few environment-gated tests skip |
-| `forge test --root contracts --no-match-contract XLayerForkTest` | 50 Solidity tests pass (`Contracts.t.sol`, `FixCheck.t.sol`); CI pins Foundry v1.10.1 |
+| `forge test --root contracts --no-match-contract XLayerForkTest` | 51 Solidity tests pass (`Contracts.t.sol`, `FixCheck.t.sol`); CI pins Foundry v1.10.1 |
 | `npm run lint:md` | 0 markdownlint errors for the globs in `.markdownlint-cli2.jsonc` |
 | `npm run gateway` | Agent gateway in `sandbox` mode on `http://127.0.0.1:8788`, chips run in memory |
 | `npm run ceiling -- compile policy --out FILE` / `prove --netlist FILE` | Compile a policy chip and prove it locally |
