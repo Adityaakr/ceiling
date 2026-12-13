@@ -294,6 +294,12 @@ test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle"
   assert.ok(vercelCfg.headers.some((h: {source: string}) => h.source === "/.well-known/:path*"));
   assert.match(vercelCfg.rewrites[0].source, /llms/);
   assert.match(vercelCfg.rewrites[0].source, /well-known/);
+  assert.match(vercelIndex, /property="og:image" content="https:\/\/[^"]+\/og-card\.png"/);
+  assert.match(vercelIndex, /name="twitter:image" content="https:\/\/[^"]+\/og-card\.png"/);
+  const ogPng = await readFile(join(vercel, "og-card.png"));
+  assert.equal(ogPng.subarray(1, 4).toString(), "PNG");
+  assert.deepEqual([ogPng.readUInt32BE(16), ogPng.readUInt32BE(20)], [1200, 630]);
+  assert.match(vercelCfg.rewrites[0].source, /og-card/);
   const ogSvg = await readFile(join(vercel, "og-card.svg"), "utf8");
   assert.match(ogSvg, /Insurers can't read an LLM/);
   const llms = await readFile(join(vercel, "llms.txt"), "utf8");

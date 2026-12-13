@@ -70,6 +70,7 @@ try {
   // Secondary: static Vercel-ready bundle with OpenGraph / Twitter meta tags, web fonts, and AI discovery files
   if (vercelDir) {
     await mkdir(join(vercelDir, ".well-known"), {recursive: true});
+    const site = raw?.access?.vercel ?? "https://ceiling-cover.vercel.app";
     const ogMeta = [
       '<link rel="preconnect" href="https://fonts.googleapis.com">',
       '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
@@ -78,11 +79,15 @@ try {
       '<meta property="og:site_name" content="Ceiling">',
       '<meta property="og:title" content="Ceiling — Provable spending cover for AI agents">',
       '<meta property="og:description" content="Insurers can\'t read an LLM. They can read a chip. Ceiling proves your agent\'s TapeOut policy chip across 2^54 inputs and backs it with full-reserve USDT0 on X Layer.">',
-      '<meta property="og:image" content="/og-card.svg">',
+      `<meta property="og:url" content="${site}/">`,
+      `<meta property="og:image" content="${site}/og-card.png">`,
+      '<meta property="og:image:type" content="image/png">',
+      '<meta property="og:image:width" content="1200">',
+      '<meta property="og:image:height" content="630">',
       '<meta name="twitter:card" content="summary_large_image">',
       '<meta name="twitter:title" content="Ceiling — Provable spending cover for AI agents">',
       '<meta name="twitter:description" content="Formally verified TapeOut policy chips backed by full-reserve USDT0 cover on X Layer. Works inside ChatGPT Dots, Claude/Codex MCP, and OKX Onchain OS.">',
-      '<meta name="twitter:image" content="/og-card.svg">',
+      `<meta name="twitter:image" content="${site}/og-card.png">`,
     ].join("\n");
     const vercelConfig = {...config, enableGatewayHealth: true};
     const vercelPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", () => ogMeta), vercelConfig);
@@ -96,6 +101,8 @@ try {
     await writeFile(vercelHtml, vercelPage);
     await writeFile(join(vercelDir, "guide.html"), await readFile(new URL("./guide.html", import.meta.url)));
     await writeFile(ogCard, buildOgSvg());
+    // 1200x630 PNG rendered from buildOgSvg(): social crawlers do not accept SVG previews.
+    await writeFile(join(vercelDir, "og-card.png"), await readFile(new URL("./og-card.png", import.meta.url)));
     await writeFile(llmsTxt, buildLlmsTxt(raw, vercelConfig));
     await writeFile(agentCard, JSON.stringify(buildAgentCard(raw, vercelConfig), null, 2) + "\n");
     await writeFile(mcpManifest, JSON.stringify(buildMcpManifest(vercelConfig), null, 2) + "\n");
@@ -128,7 +135,7 @@ try {
         },
       ],
       rewrites: [
-        {source: "/((?!guide(?:\\.html)?$|og-card\\.svg$|llms\\.txt$|\\.well-known/).*)", destination: "/index.html"},
+        {source: "/((?!guide(?:\\.html)?$|og-card\\.(?:svg|png)$|llms\\.txt$|\\.well-known/).*)", destination: "/index.html"},
       ],
     }, null, 2) + "\n");
     console.log(`Wrote Vercel bundle ${vercelDir} (${Buffer.byteLength(vercelPage)} bytes + llms.txt + .well-known/{agent-card,mcp}.json)`);
