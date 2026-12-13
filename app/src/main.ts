@@ -3082,6 +3082,11 @@ function renderPoolReserve(locked: bigint, assets: bigint, suffix: string): Retu
   bar.classList.toggle("under", reserve.underReserved);
   $("pool-util-text").textContent = `${reserve.label} (${lockedText} locked of ${assetsText})`;
   $("pool-title").textContent = reserve.underReserved ? "Under-reserved pool" : "Full-reserve solvency";
+  $("pool-sub-full").hidden = reserve.underReserved;
+  $("pool-sub-under").hidden = !reserve.underReserved;
+  $("pool-sub-under").textContent = reserve.underReserved
+    ? `locked() exceeds totalAssets() by ${formatBaseUnits(locked - assets)}: active cover is not fully backed by USDT0 in the pool.`
+    : "";
   $("pool-gauge-caption").textContent = reserve.underReserved
     ? `Under-reserved: locked exceeds totalAssets by ${formatBaseUnits(locked - assets)}${suffix}`
     : `${reserve.pctText} of USDT0 reserves locked${suffix}`;
