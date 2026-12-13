@@ -1,0 +1,15 @@
+// Cloudflare Workers static assets for the Ceiling web app (free tier).
+// No "main": an assets-only Worker runs no script, so requests use no Worker CPU
+// and static asset requests are not billed. Build with `npm run build:cf`.
+{
+  "name": "ceiling-cover",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./out/cloudflare",
+    // Serve out/cloudflare/404.html with status 404 for unknown paths; the app routes by #hash.
+    "not_found_handling": "404-page",
+    // /guide serves guide.html, like cleanUrls on Vercel.
+    "html_handling": "auto-trailing-slash"
+  }
+}

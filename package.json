@@ -32,7 +32,10 @@
     "tapesend": "tsx api/tapesend/cli.ts",
     "tapesend:fork": "tsx api/tapesend/fork-run.ts",
     "submission": "tsx scripts/fill-submission.ts",
-    "verify:judge": "tsx scripts/verify-judge.ts"
+    "verify:judge": "tsx scripts/verify-judge.ts",
+    "build:cf": "CEILING_SITE_URL=${CEILING_SITE_URL:-https://ceiling-cover.08quant.workers.dev} node app/build.mjs deployments/xlayer-mainnet.json out/ceiling.html --cloudflare out/cloudflare",
+    "preview:cf": "npm run build:cf && npx --yes wrangler@4.173.1 dev --port 8787",
+    "deploy:cf": "npm run build:cf && npx --yes wrangler@4.173.1 deploy"
   },
   "dependencies": {
     "@noble/ciphers": "2.4.0",
