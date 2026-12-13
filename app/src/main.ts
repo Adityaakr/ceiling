@@ -681,7 +681,7 @@ function renderOverview() {
     name.textContent = agent.name;
     const meta = document.createElement("div");
     meta.className = "agent-meta";
-    meta.textContent = `${shortAddress(agent.vault)} · Circuit #${agent.circuitId} · 471 NAND`;
+    meta.textContent = `${shortAddress(agent.vault)} · Circuit #${agent.circuitId} · ${policyGateCount(agent.params)} NAND`;
     info.append(name, meta);
 
     const badges = document.createElement("div");
@@ -1981,8 +1981,22 @@ function renderConnectSnippets() {
   renderKeyRevealPanel();
 }
 
+const policyGateCache = new Map<string, number>();
+
+/** NAND count of the policy chip compiled from these limits, matching chips/compilePolicy exactly. */
+function policyGateCount(params: Policy): number {
+  const key = JSON.stringify(params);
+  let gates = policyGateCache.get(key);
+  if (gates === undefined) {
+    gates = compilePolicy(params).netlist.length / 7;
+    policyGateCache.set(key, gates);
+  }
+  return gates;
+}
+
 function runPlaygroundTool(tool: "status" | "pay-5000" | "pay-220" | "pay-200", mutate = true) {
   pgLastTool = tool;
+  $("pg-chip-gates").textContent = `${policyGateCount(SAMPLE_MICRO_PARAMS)}-NAND`;
   for (const btn of document.querySelectorAll<HTMLButtonElement>(".pg-tool-btn")) {
     btn.setAttribute("aria-pressed", btn.dataset.pgTool === tool ? "true" : "false");
   }
@@ -2316,6 +2330,12 @@ function updateSim(triggerPulse = false) {
   }
 
   $("sim-policy-gates").textContent = `${res.policyGates} NAND`;
+  $("hero-nand-count").textContent = `${res.policyGates} NAND`;
+  $("arch-tab-policy-gates").textContent = `${res.policyGates} NAND gates`;
+  $("arch-tab-pricing-gates").textContent = `${res.pricingGates} NAND gates`;
+  $("arch-svg-policy-gates").textContent = `${res.policyGates} NAND gates`;
+  $("arch-svg-pricing-gates").textContent = `${res.pricingGates} NAND`;
+  $("arch-svg-claims-gates").textContent = `${res.claimsGates} NAND`;
   $("sim-policy-hash").textContent = `${res.netlistHash.slice(0, 10)}…${res.netlistHash.slice(-6)}`;
   $("sim-premium").textContent = `${formatCents(res.weeklyPremiumCents)} / wk`;
   const flagList = [res.flags.A ? "A" : "", res.flags.B ? "B" : ""].filter(Boolean).join(", ") || "None";

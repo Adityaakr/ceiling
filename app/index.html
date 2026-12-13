@@ -3657,7 +3657,7 @@ footer {
                 <span>Exhaustive SAT proof</span>
               </div>
               <div class="hero-fact">
-                <strong>471 NAND</strong>
+                <strong id="hero-nand-count">Compiled NAND</strong>
                 <span>Immutable TapeOut silicon</span>
               </div>
               <div class="hero-fact">
@@ -4102,11 +4102,11 @@ footer {
           <div class="arch-tabs" role="tablist" aria-label="Three-chip architecture stages">
             <button class="arch-tab" type="button" role="tab" data-arch="policy" aria-selected="true">
               <strong>1. Policy Chip</strong>
-              <small>471 NAND gates</small>
+              <small id="arch-tab-policy-gates">Compiled NAND gates</small>
             </button>
             <button class="arch-tab" type="button" role="tab" data-arch="pricing" aria-selected="false">
               <strong>2. Pricing Chip</strong>
-              <small>~300 NAND gates</small>
+              <small id="arch-tab-pricing-gates">Compiled NAND gates</small>
             </button>
             <button class="arch-tab" type="button" role="tab" data-arch="claims" aria-selected="false">
               <strong>3. Claims &amp; Full-Reserve Pool</strong>
@@ -4143,7 +4143,7 @@ footer {
               <g class="arch-node" data-arch-node="policy">
                 <rect x="234" y="24" width="194" height="116" rx="13" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
                 <text x="250" y="54" fill="#1D4ED8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">POLICY CHIP</text>
-                <text x="250" y="78" fill="#0A0E17" font-family="system-ui, sans-serif" font-size="14" font-weight="700">471 NAND gates</text>
+                <text x="250" y="78" fill="#0A0E17" font-family="system-ui, sans-serif" font-size="14" font-weight="700" id="arch-svg-policy-gates">NAND gates</text>
                 <text x="250" y="100" fill="#475569" font-family="ui-monospace, monospace" font-size="11">54 pins -&gt; pay, hold</text>
                 <text x="250" y="122" fill="#059669" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">P1–P7 SAT proven</text>
               </g>
@@ -4152,7 +4152,7 @@ footer {
               <g class="arch-node dim" data-arch-node="pricing">
                 <rect x="478" y="24" width="176" height="116" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
                 <text x="494" y="54" fill="#1D4ED8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">PRICING CHIP</text>
-                <text x="494" y="78" fill="#0A0E17" font-family="system-ui, sans-serif" font-size="14" font-weight="700">~300 NAND</text>
+                <text x="494" y="78" fill="#0A0E17" font-family="system-ui, sans-serif" font-size="14" font-weight="700" id="arch-svg-pricing-gates">NAND</text>
                 <text x="494" y="100" fill="#475569" font-family="ui-monospace, monospace" font-size="11">0.78%/wk + A,B</text>
                 <text x="494" y="122" fill="#64748B" font-family="system-ui, sans-serif" font-size="11">Min $0.50 / 7d</text>
               </g>
@@ -4161,7 +4161,7 @@ footer {
               <g class="arch-node dim" data-arch-node="claims">
                 <rect x="704" y="24" width="170" height="116" rx="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
                 <text x="720" y="54" fill="#1D4ED8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">CLAIMS CHIP</text>
-                <text x="720" y="78" fill="#0A0E17" font-family="system-ui, sans-serif" font-size="14" font-weight="700">~300 NAND</text>
+                <text x="720" y="78" fill="#0A0E17" font-family="system-ui, sans-serif" font-size="14" font-weight="700" id="arch-svg-claims-gates">NAND</text>
                 <text x="720" y="100" fill="#475569" font-family="ui-monospace, monospace" font-size="11">loss - $1 ded.</text>
                 <text x="720" y="122" fill="#64748B" font-family="system-ui, sans-serif" font-size="11">2-of-N FlagRegistry</text>
               </g>
@@ -4279,7 +4279,7 @@ footer {
               <div class="chip-outputs">
                 <div class="chip-out-card">
                   <span class="tag">Policy Chip</span>
-                  <span class="big cobalt" id="sim-policy-gates" data-testid="sim-policy-gates">471 NAND</span>
+                  <span class="big cobalt" id="sim-policy-gates" data-testid="sim-policy-gates">— NAND</span>
                   <span class="meta mono" id="sim-policy-hash">0x…</span>
                 </div>
                 <div class="chip-out-card">
@@ -5171,7 +5171,7 @@ footer {
               <div class="panel-head">
                 <div>
                   <h2 id="pg-title">Live Agent Tool Playground</h2>
-                  <p class="panel-sub">Invoke real MCP tools against the compiled 471-NAND chip and inspect the exact JSON returned to a ChatGPT Dot.</p>
+                  <p class="panel-sub">Invoke real MCP tools against the compiled <span id="pg-chip-gates">policy</span> chip and inspect the exact JSON returned to a ChatGPT Dot.</p>
                 </div>
                 <span class="pill cobalt" id="pg-spent-pill">Spent: $0 / $3</span>
               </div>
