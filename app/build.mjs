@@ -1,22 +1,28 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import esbuild from "esbuild";
 import { getAddress, id } from "ethers";
 
 const args = process.argv.slice(2);
 const positional = [];
-let vercelDir = null;
+// Static web bundles: --vercel writes vercel.json, --cloudflare writes _headers for Workers static assets.
+const hosts = [];
+let siteFlag = null;
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === "--vercel") {
+  const host = args[i] === "--vercel" ? "vercel" : args[i] === "--cloudflare" ? "cloudflare" : null;
+  if (host) {
     const next = args[i + 1];
     if (next && !next.startsWith("--")) {
-      vercelDir = next;
+      hosts.push({host, dir: next});
       i++;
     } else {
-      vercelDir = fileURLToPath(new URL("./dist-vercel", import.meta.url));
+      hosts.push({host, dir: fileURLToPath(new URL(`./dist-${host}`, import.meta.url))});
     }
+  } else if (args[i] === "--site") {
+    siteFlag = args[++i];
+    if (!siteFlag || !/^https:\/\/[^/\s]+$/.test(siteFlag.replace(/\/+$/, ""))) throw new Error("--site needs an https:// origin");
   } else {
     positional.push(args[i]);
   }
@@ -24,7 +30,7 @@ for (let i = 0; i < args.length; i++) {
 
 const [configFile, output] = positional;
 if (!configFile || !output) {
-  throw new Error("Usage: node app/build.mjs deployment.json output.html [--vercel [distDir]]");
+  throw new Error("Usage: node app/build.mjs deployment.json output.html [--vercel [distDir]] [--cloudflare [distDir]] [--site https://origin]");
 }
 
 const {logic, cleanup} = await loadLogic();
@@ -63,53 +69,63 @@ try {
   const dewebPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", ""), config);
   // Twelve 24,000-byte DeWEB chunks (scripts/deweb.ts CHUNK_MAX), the same chunk count the old 270 KiB cap needed.
   assertCleanPage(dewebPage, 12 * 24_000);
+  await mkdir(dirname(output), {recursive: true});
   await writeFile(output, dewebPage);
   const bytes = Buffer.byteLength(dewebPage);
   console.log(`Wrote DeWEB bundle ${output} (${bytes} bytes)`);
 
-  // Secondary: static Vercel-ready bundle with OpenGraph / Twitter meta tags, web fonts, and AI discovery files
-  if (vercelDir) {
-    await mkdir(join(vercelDir, ".well-known"), {recursive: true});
-    const site = raw?.access?.vercel ?? "https://ceiling-cover.vercel.app";
-    const ogMeta = [
-      '<link rel="preconnect" href="https://fonts.googleapis.com">',
-      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">',
-      '<meta property="og:type" content="website">',
-      '<meta property="og:site_name" content="Ceiling">',
-      '<meta property="og:title" content="Ceiling — Provable spending cover for AI agents">',
-      '<meta property="og:description" content="Insurers can\'t read an LLM. They can read a chip. Ceiling proves your agent\'s TapeOut policy chip across 2^54 inputs and backs it with full-reserve USDT0 on X Layer.">',
-      `<meta property="og:url" content="${site}/">`,
-      `<meta property="og:image" content="${site}/og-card.png">`,
-      '<meta property="og:image:type" content="image/png">',
-      '<meta property="og:image:width" content="1200">',
-      '<meta property="og:image:height" content="630">',
-      '<meta name="twitter:card" content="summary_large_image">',
-      '<meta name="twitter:title" content="Ceiling — Provable spending cover for AI agents">',
-      '<meta name="twitter:description" content="Formally verified TapeOut policy chips backed by full-reserve USDT0 cover on X Layer. Works inside ChatGPT Dots, Claude/Codex MCP, and OKX Onchain OS.">',
-      `<meta name="twitter:image" content="${site}/og-card.png">`,
-    ].join("\n");
-    const vercelConfig = {...config, enableGatewayHealth: true};
-    const vercelPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", () => ogMeta), vercelConfig);
-    assertCleanPage(vercelPage, 300 * 1024);
-    const vercelHtml = join(vercelDir, "index.html");
-    const vercelJson = join(vercelDir, "vercel.json");
-    const ogCard = join(vercelDir, "og-card.svg");
-    const llmsTxt = join(vercelDir, "llms.txt");
-    const agentCard = join(vercelDir, ".well-known", "agent-card.json");
-    const mcpManifest = join(vercelDir, ".well-known", "mcp.json");
-    await writeFile(vercelHtml, vercelPage);
-    await writeFile(join(vercelDir, "guide.html"), await readFile(new URL("./guide.html", import.meta.url)));
-    await writeFile(ogCard, buildOgSvg(logic.liveChipGates(config)));
-    // 1200x630 PNG rendered from buildOgSvg(): social crawlers do not accept SVG previews.
-    await writeFile(join(vercelDir, "og-card.png"), await readFile(new URL("./og-card.png", import.meta.url)));
-    await writeFile(llmsTxt, buildLlmsTxt(raw, vercelConfig, logic.liveChipGates(config)));
-    await writeFile(join(vercelDir, "robots.txt"), `User-agent: *\nAllow: /\n\n# Agent-readable overview: ${site}/llms.txt\n`);
-    // Vercel serves 404.html with status 404 for any path without a file; the app itself routes by #hash.
-    await writeFile(join(vercelDir, "404.html"), buildNotFoundPage());
-    await writeFile(agentCard, JSON.stringify(buildAgentCard(raw, vercelConfig), null, 2) + "\n");
-    await writeFile(mcpManifest, JSON.stringify(buildMcpManifest(vercelConfig), null, 2) + "\n");
-    await writeFile(vercelJson, JSON.stringify({
+  // Secondary: static web bundles with OpenGraph / Twitter meta tags, web fonts, and AI discovery files
+  for (const {host, dir} of hosts) {
+    const site = (siteFlag ?? process.env.CEILING_SITE_URL ?? raw?.access?.vercel ?? "https://ceiling-cover.vercel.app").replace(/\/+$/, "");
+    await writeStaticBundle({host, dir, site, raw, config, withBundle, logic});
+  }
+} finally {
+  await cleanup();
+}
+
+async function writeStaticBundle({host, dir, site, raw, config, withBundle, logic}) {
+  await mkdir(join(dir, ".well-known"), {recursive: true});
+  const ogMeta = [
+    '<link rel="preconnect" href="https://fonts.googleapis.com">',
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="Ceiling">',
+    '<meta property="og:title" content="Ceiling — Provable spending cover for AI agents">',
+    '<meta property="og:description" content="Insurers can\'t read an LLM. They can read a chip. Ceiling proves your agent\'s TapeOut policy chip across 2^54 inputs and backs it with full-reserve USDT0 on X Layer.">',
+    `<meta property="og:url" content="${site}/">`,
+    `<meta property="og:image" content="${site}/og-card.png">`,
+    '<meta property="og:image:type" content="image/png">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:title" content="Ceiling — Provable spending cover for AI agents">',
+    '<meta name="twitter:description" content="Formally verified TapeOut policy chips backed by full-reserve USDT0 cover on X Layer. Works inside ChatGPT Dots, Claude/Codex MCP, and OKX Onchain OS.">',
+    `<meta name="twitter:image" content="${site}/og-card.png">`,
+  ].join("\n");
+  const siteConfig = {...config, enableGatewayHealth: true};
+  // The DeWEB page links the hosted guide by absolute URL; the hosted bundle serves it from the same origin.
+  const sitePage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", () => ogMeta), siteConfig)
+    .replaceAll("https://ceiling-cover.vercel.app/guide.html", "/guide.html");
+  assertCleanPage(sitePage, 300 * 1024);
+  const siteHtml = join(dir, "index.html");
+  const ogCard = join(dir, "og-card.svg");
+  const llmsTxt = join(dir, "llms.txt");
+  const agentCard = join(dir, ".well-known", "agent-card.json");
+  const mcpManifest = join(dir, ".well-known", "mcp.json");
+  await writeFile(siteHtml, sitePage);
+  await writeFile(join(dir, "guide.html"), await readFile(new URL("./guide.html", import.meta.url)));
+  await writeFile(ogCard, buildOgSvg(logic.liveChipGates(config)));
+  // 1200x630 PNG rendered from buildOgSvg(): social crawlers do not accept SVG previews.
+  await writeFile(join(dir, "og-card.png"), await readFile(new URL("./og-card.png", import.meta.url)));
+  await writeFile(llmsTxt, buildLlmsTxt(raw, site, siteConfig, logic.liveChipGates(config)));
+  await writeFile(join(dir, "robots.txt"), `User-agent: *\nAllow: /\n\n# Agent-readable overview: ${site}/llms.txt\n`);
+  // Both hosts serve 404.html with status 404 for any path without a file; the app itself routes by #hash.
+  await writeFile(join(dir, "404.html"), buildNotFoundPage());
+  await writeFile(agentCard, JSON.stringify(buildAgentCard(raw, site, siteConfig), null, 2) + "\n");
+  await writeFile(mcpManifest, JSON.stringify(buildMcpManifest(site, siteConfig), null, 2) + "\n");
+  if (host === "vercel") {
+    await writeFile(join(dir, "vercel.json"), JSON.stringify({
       cleanUrls: true,
       headers: [
         {
@@ -138,10 +154,34 @@ try {
         },
       ],
     }, null, 2) + "\n");
-    console.log(`Wrote Vercel bundle ${vercelDir} (${Buffer.byteLength(vercelPage)} bytes + llms.txt + .well-known/{agent-card,mcp}.json)`);
+  } else {
+    await writeFile(join(dir, "_headers"), buildCloudflareHeaders());
   }
-} finally {
-  await cleanup();
+  console.log(`Wrote ${host} bundle ${dir} (${Buffer.byteLength(sitePage)} bytes + llms.txt + .well-known/{agent-card,mcp}.json)`);
+}
+
+// Workers static assets read _headers with the Pages syntax; it mirrors the vercel.json headers.
+function buildCloudflareHeaders() {
+  return [
+    "/llms.txt",
+    "  Content-Type: text/plain; charset=utf-8",
+    "  Access-Control-Allow-Origin: *",
+    "  Cache-Control: public, max-age=300",
+    "",
+    "/.well-known/*",
+    "  Content-Type: application/json; charset=utf-8",
+    "  Access-Control-Allow-Origin: *",
+    "  Cache-Control: public, max-age=300",
+    "",
+    "/og-card.png",
+    "  Cache-Control: public, max-age=86400",
+    "",
+    "/*",
+    "  X-Content-Type-Options: nosniff",
+    "  X-Frame-Options: DENY",
+    "  Referrer-Policy: strict-origin-when-cross-origin",
+    "",
+  ].join("\n");
 }
 
 function assertCleanPage(page, maxBytes) {
@@ -155,8 +195,7 @@ function assertCleanPage(page, maxBytes) {
   if (bytes > maxBytes) throw new Error(`Page is ${bytes} bytes, above the ${maxBytes} byte budget`);
 }
 
-function buildLlmsTxt(raw, config, gates) {
-  const site = raw?.access?.vercel ?? "https://ceiling-cover.vercel.app";
+function buildLlmsTxt(raw, site, config, gates) {
   const repo = raw?.access?.repo ?? "https://github.com/Adityaakr/ceiling";
   const gw = config.gatewayUrl ?? "https://gateway-production-26d85310.up.railway.app";
   const dewebUrl = config.dewebUrl ?? raw?.deweb?.gatewayUrl ?? "https://3-2-499.tapekit.org/";
@@ -221,8 +260,7 @@ function buildLlmsTxt(raw, config, gates) {
   ].join("\n");
 }
 
-function buildAgentCard(raw, config) {
-  const site = raw?.access?.vercel ?? "https://ceiling-cover.vercel.app";
+function buildAgentCard(raw, site, config) {
   const gw = config.gatewayUrl ?? "https://gateway-production-26d85310.up.railway.app";
   return {
     name: "Ceiling — Provable Spending Cover for AI Agents",
@@ -299,9 +337,8 @@ function buildAgentCard(raw, config) {
   };
 }
 
-function buildMcpManifest(config) {
+function buildMcpManifest(site, config) {
   const gw = config.gatewayUrl ?? "https://gateway-production-26d85310.up.railway.app";
-  const site = "https://ceiling-cover.vercel.app";
   return {
     schemaVersion: "2025-03-26",
     name: "ceiling-agent-gateway",

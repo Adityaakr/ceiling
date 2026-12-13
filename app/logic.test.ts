@@ -305,11 +305,12 @@ test("wallet choice, chain prompt, badge, and OKLink links", () => {
   assert.equal(typeof unused.request, "function");
 });
 
-test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle", async () => {
+test("node app/build.mjs writes DeWEB single-file HTML and Vercel and Cloudflare static bundles", async () => {
   const dir = await mkdtemp(join(tmpdir(), "ceiling-build-"));
   const config = join(dir, "deployments.json");
   const output = join(dir, "ceiling.html");
   const vercel = join(dir, "dist-vercel");
+  const cloudflare = join(dir, "dist-cloudflare");
   await writeFile(config, JSON.stringify({
     chainId: 196,
     token: "0x779ded0c9e1022225f8e0630b35a9b54be713736",
@@ -324,7 +325,7 @@ test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle"
   }));
   const {spawn} = await import("node:child_process");
   const code = await new Promise<number>((resolve, reject) => {
-    const child = spawn(process.execPath, ["app/build.mjs", config, output, "--vercel", vercel], {stdio: "inherit"});
+    const child = spawn(process.execPath, ["app/build.mjs", config, output, "--vercel", vercel, "--cloudflare", cloudflare, "--site", "https://ceiling.example"], {stdio: "inherit"});
     child.on("error", reject);
     child.on("exit", status => resolve(status ?? 1));
   });
@@ -381,5 +382,21 @@ test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle"
   assert.equal(agentCard.protocols.mcp.transport, "streamable-http");
   const mcpJson = JSON.parse(await readFile(join(vercel, ".well-known", "mcp.json"), "utf8"));
   assert.match(mcpJson.transport.url, /\/mcp$/);
+  assert.equal(mcpJson.authentication.dashboardUrl, "https://ceiling.example/#/app/connect");
+  assert.match(vercelIndex, /property="og:url" content="https:\/\/ceiling\.example\/"/);
+  assert.match(vercelIndex, /href="\/guide\.html"/);
+  assert.doesNotMatch(vercelIndex, /ceiling-cover\.vercel\.app\/guide\.html/);
+  assert.match(page, /ceiling-cover\.vercel\.app\/guide\.html/, "the DeWEB page has no guide.html beside it");
+
+  // Cloudflare: the same static files with _headers instead of vercel.json.
+  assert.equal(await readFile(join(cloudflare, "index.html"), "utf8"), vercelIndex);
+  await assert.rejects(readFile(join(cloudflare, "vercel.json")));
+  const headers = await readFile(join(cloudflare, "_headers"), "utf8");
+  assert.match(headers, /^\/llms\.txt\n  Content-Type: text\/plain; charset=utf-8\n  Access-Control-Allow-Origin: \*\n/m);
+  assert.match(headers, /^\/\.well-known\/\*\n  Content-Type: application\/json; charset=utf-8\n/m);
+  assert.match(headers, /^\/\*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n/m);
+  for (const file of ["404.html", "guide.html", "robots.txt", "llms.txt", "og-card.png", ".well-known/agent-card.json", ".well-known/mcp.json"]) {
+    assert.deepEqual(await readFile(join(cloudflare, file)), await readFile(join(vercel, file)), file);
+  }
   await rm(dir, {recursive: true});
 });
