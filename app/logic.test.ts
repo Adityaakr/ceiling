@@ -299,9 +299,9 @@ test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle"
   assert.equal(vercelCfg.cleanUrls, true);
   assert.ok(vercelCfg.headers.some((h: {source: string}) => h.source === "/llms.txt"));
   assert.ok(vercelCfg.headers.some((h: {source: string}) => h.source === "/.well-known/:path*"));
-  assert.match(vercelCfg.rewrites[0].source, /llms/);
-  assert.match(vercelCfg.rewrites[0].source, /well-known/);
-  assert.match(vercelCfg.rewrites[0].source, /og-card/);
+  assert.equal(vercelCfg.rewrites, undefined, "no catch-all rewrite: unknown paths must reach 404.html");
+  assert.match(await readFile(join(vercel, "404.html"), "utf8"), /404: page not found/);
+  assert.match(await readFile(join(vercel, "robots.txt"), "utf8"), /^User-agent: \*\nAllow: \/\n/);
   assert.match(vercelIndex, /property="og:image" content="https:\/\/[^"]+\/og-card\.png"/);
   assert.match(vercelIndex, /name="twitter:image" content="https:\/\/[^"]+\/og-card\.png"/);
   const ogPng = await readFile(join(vercel, "og-card.png"));

@@ -104,6 +104,9 @@ try {
     // 1200x630 PNG rendered from buildOgSvg(): social crawlers do not accept SVG previews.
     await writeFile(join(vercelDir, "og-card.png"), await readFile(new URL("./og-card.png", import.meta.url)));
     await writeFile(llmsTxt, buildLlmsTxt(raw, vercelConfig));
+    await writeFile(join(vercelDir, "robots.txt"), `User-agent: *\nAllow: /\n\n# Agent-readable overview: ${site}/llms.txt\n`);
+    // Vercel serves 404.html with status 404 for any path without a file; the app itself routes by #hash.
+    await writeFile(join(vercelDir, "404.html"), buildNotFoundPage());
     await writeFile(agentCard, JSON.stringify(buildAgentCard(raw, vercelConfig), null, 2) + "\n");
     await writeFile(mcpManifest, JSON.stringify(buildMcpManifest(vercelConfig), null, 2) + "\n");
     await writeFile(vercelJson, JSON.stringify({
@@ -133,9 +136,6 @@ try {
             {key: "Referrer-Policy", value: "strict-origin-when-cross-origin"},
           ],
         },
-      ],
-      rewrites: [
-        {source: "/((?!guide(?:\\.html)?$|og-card\\.(?:svg|png)$|llms\\.txt$|\\.well-known/).*)", destination: "/index.html"},
       ],
     }, null, 2) + "\n");
     console.log(`Wrote Vercel bundle ${vercelDir} (${Buffer.byteLength(vercelPage)} bytes + llms.txt + .well-known/{agent-card,mcp}.json)`);
@@ -329,6 +329,34 @@ function buildMcpManifest(config) {
       "ceiling_quote_cover",
     ],
   };
+}
+
+function buildNotFoundPage() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found · Ceiling</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F6F8FB;color:#0A0E17;font:16px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:30rem;padding:32px 24px;text-align:center}
+h1{margin:0 0 8px;font-size:1.6rem;letter-spacing:-0.02em}
+p{margin:0 0 20px;color:#475569}
+a{display:inline-block;margin:4px;padding:10px 16px;border-radius:10px;background:#0A0E17;color:#FFF;text-decoration:none;font-weight:600}
+a.alt{background:#FFF;color:#0A0E17;border:1px solid #CBD5E1}
+</style>
+</head>
+<body>
+<main>
+<h1>404: page not found</h1>
+<p>Ceiling has no page at this address. The app lives at the root and routes with <code>#/app</code>.</p>
+<a href="/">Ceiling home</a><a class="alt" href="/#/app">Open the app</a>
+</main>
+</body>
+</html>
+`;
 }
 
 function buildOgSvg() {
