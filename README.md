@@ -4,7 +4,7 @@
 
 > Insurers can't read an LLM. They can read a chip.
 
-[Live dashboard](https://ceiling-cover.vercel.app/) · [On-chain DeWEB app](https://3-2-499.tapekit.org/) · [Agent gateway](https://gateway-production-26d85310.up.railway.app/health) · [Mainnet deployment record](deployments/xlayer-mainnet.json) · [Judge walkthrough](#8-quick-start-and-judge-walkthrough)
+[Live dashboard](https://ceiling-cover.vercel.app/) ([Cloudflare mirror](https://ceiling-cover.08quant.workers.dev/)) · [On-chain DeWEB app](https://3-2-499.tapekit.org/) · [Agent gateway](https://gateway-production-26d85310.up.railway.app/health) · [Mainnet deployment record](deployments/xlayer-mainnet.json) · [Judge walkthrough](#8-quick-start-and-judge-walkthrough)
 
 ![Ceiling landing page showing the TapeOut policy chip holding a $5,000 prompt-injection request](docs/screens/landing.png)
 

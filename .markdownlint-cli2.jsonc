@@ -8,7 +8,8 @@
     "docs/X_THREAD.md",
     "docs/SUBMISSION.md",
     "docs/AUDIT-REPORT.md",
-    "docs/OUTREACH_CERTS.md"
+    "docs/OUTREACH_CERTS.md",
+    "docs/deploy.md"
   ],
   "config": {
     "default": true,
