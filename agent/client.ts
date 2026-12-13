@@ -452,6 +452,9 @@ export class Ceiling {
     ]);
     const approvalNeeded = allowance < quote.premiumBase;
     const reserveBase = BigInt(limitCents) * CENT_BASE;
+    if (reserveBase > free) {
+      throw new Error(`Insufficient capital: cover of ${limitCents} cents exceeds the pool's free capital`);
+    }
     let policyId: bigint | undefined;
     try {
       policyId = BigInt(await this.coverContract.getFunction(BUY_COVER_SIGNATURE).staticCall(

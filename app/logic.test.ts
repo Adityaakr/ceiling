@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { AbiCoder, getAddress, id, keccak256 as ethersKeccak } from "ethers";
 import { compilePolicy, policyParams, pricingSpec, type Policy } from "../chips/index.js";
 import {
-  CALLS, CENT_BASE_UNITS, DEFAULT_GATEWAY_URL, EVENTS, TAPEOUT_COMMAND, assetsForShares, builtinTemplates, ceilingSentence,
+  CALLS, CENT_BASE_UNITS, DEFAULT_GATEWAY_URL, assertCoverFits, utilizationPct, EVENTS, TAPEOUT_COMMAND, assetsForShares, builtinTemplates, ceilingSentence,
   chainMessage, circuitMatches, decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment,
   encodeCall, eventMap, formatBaseUnits, formatCents, injectConfig, insuredBadge, keccak256,
   maxCoverCents, oklinkAddress, oklinkTx, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
@@ -211,6 +211,16 @@ test("keccak256 matches ethers and withdrawal shares round down", () => {
   assert.equal(quote.assets > 0n, true);
   assert.equal(assetsForShares(quote.shares, totalAssets, totalShares), quote.assets);
   assert.throws(() => quoteWithdrawal(1_000_000n, totalAssets, totalShares, 0n, totalShares), /not free/);
+});
+
+test("cover above free capital is rejected and utilization reads the real ratio", () => {
+  const free = 104_000_000n;
+  assertCoverFits(10_400n, free);
+  assert.throws(() => assertCoverFits(10_401n, free), /Insufficient capital/);
+  assert.throws(() => assertCoverFits(1n, 0n), /Insufficient capital/);
+  assert.equal(utilizationPct(146_000_000n, 250_000_000n), 58.4);
+  assert.equal(utilizationPct(0n, 0n), 0);
+  assert.equal(utilizationPct(250_000_000n, 250_000_000n), 100);
 });
 
 test("wallet choice, chain prompt, badge, and OKLink links", () => {

@@ -287,6 +287,21 @@ export function maxCoverCents(params: Policy): number {
   return 7 * policyParams(params).capDay;
 }
 
+/** Mirrors CoverDesk._buy: the reserve for a new policy must fit in the pool's free capital. */
+export function assertCoverFits(limitCents: bigint, freeBase: bigint): void {
+  const reserve = limitCents * CENT_BASE_UNITS;
+  if (reserve > freeBase) {
+    throw new Error(
+      `Insufficient capital: cover of ${formatBaseUnits(reserve)} exceeds the pool's free ${formatBaseUnits(freeBase)}.`,
+    );
+  }
+}
+
+/** Share of pool assets locked behind live cover, in percent with one decimal (0 when the pool is empty). */
+export function utilizationPct(locked: bigint, assets: bigint): number {
+  return assets > 0n ? Number((locked * 1000n) / assets) / 10 : 0;
+}
+
 export function rulesInWords(params: Policy): string[] {
   const limits = policyParams(params);
   const hours = limits.hourStart === limits.hourEnd

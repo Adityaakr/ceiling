@@ -1,11 +1,11 @@
 import { compilePolicy, type Chip } from "../../chips/index.js";
 import {
   type AppConfig, DEFAULT_GATEWAY_URL, type Eip1193, type OnChainCert, type PaymentRow, type Policy,
-  SHARE_VIRTUAL, TAPEOUT_COMMAND, assetsForShares, ceilingSentence, chainMessage, circuitMatches,
+  SHARE_VIRTUAL, TAPEOUT_COMMAND, assertCoverFits, assetsForShares, ceilingSentence, chainMessage, circuitMatches,
   decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment, encodeCall, formatBaseUnits,
   formatCents, hexToWords, insuredBadge, keccak256, maxCoverCents, oklinkAddress, oklinkTx, parseAddress,
   parseBytes32, parseId, parseLimits, parseUsdt, pickProvider, policyFile, quoteWithdrawal,
-  riskFlags, rulesInWords, shortAddress, simulateThreeChips, verifyCommand,
+  riskFlags, rulesInWords, shortAddress, simulateThreeChips, utilizationPct, verifyCommand,
 } from "./logic.js";
 import { PROPERTY_IDS, proveInBrowser, type RecheckReport } from "./sat.js";
 
@@ -646,9 +646,9 @@ function renderOverview() {
   const reserves = workspaceMode === "live" ? livePoolStats : {locked: sandboxPool.locked, assets: sandboxPool.totalAssets};
   const locked = reserves?.locked ?? 0n;
   const assets = reserves?.assets ?? 0n;
-  const utilPct = assets > 0n ? Math.min(100, Number((locked * 1000n) / assets) / 10) : 0;
+  const utilPct = utilizationPct(locked, assets);
   $("ov-kpi-solvency").textContent = reserves ? `${formatBaseUnits(locked)} / ${formatBaseUnits(assets)}` : "Loading…";
-  $("ov-kpi-solv-bar").style.width = `${utilPct}%`;
+  $("ov-kpi-solv-bar").style.width = `${Math.min(100, utilPct)}%`;
   $("ov-kpi-solvency-sub").textContent = `${utilPct.toFixed(1)}% utilized · locked <= totalAssets`;
 
   $("ov-kpi-holds").textContent = showDemo ? `${holds.length} Held` : "—";
@@ -2884,11 +2884,12 @@ function renderSandboxPool() {
   $("block-number").textContent = `${blockText} (Sandbox)`;
   $("shares").textContent = sandboxPool.ownedShares.toLocaleString("en-US");
 
-  const utilPct = assets > 0n ? Number((locked * 1000n) / assets) / 10 : 0;
+  const utilPct = utilizationPct(locked, assets);
   const widthPct = `${Math.min(100, utilPct)}%`;
   $("pool-util-bar").style.width = widthPct;
   $("pool-util-text").textContent = `Utilization: ${utilPct.toFixed(1)}% (${lockedText} locked of ${assetsText})`;
   updateReserveGauge("pool-gauge-arc", "pool-gauge-pct", utilPct);
+  $("pool-gauge-caption").textContent = `${utilPct.toFixed(1)}% of USDT0 reserves locked (Sandbox)`;
 
   const oneShareWorth = assetsForShares(1_000_000n * SHARE_VIRTUAL, assets, sandboxPool.totalShares);
   $("pool-share-price").textContent = `Share price: $${(Number(oneShareWorth) / 1_000_000).toFixed(4)}`;
@@ -2930,10 +2931,12 @@ async function refreshPool() {
     $("payouts").textContent = formatBaseUnits(payouts);
     $("block-number").textContent = blockText;
 
-    const utilPct = assets > 0n ? Number((locked * 1000n) / assets) / 10 : 0;
+    const utilPct = utilizationPct(locked, assets);
     const widthPct = `${Math.min(100, utilPct)}%`;
     $("pool-util-bar").style.width = widthPct;
     $("hero-solv-bar").style.width = widthPct;
+    $("pool-gauge-caption").textContent = `${utilPct.toFixed(1)}% of USDT0 reserves locked`;
+    $("hero-reserve-util").textContent = `${utilPct.toFixed(1)}% utilized`;
     $("pool-util-text").textContent = `Utilization: ${utilPct.toFixed(1)}% (${lockedText} locked of ${assetsText})`;
     updateReserveGauge("pool-gauge-arc", "pool-gauge-pct", utilPct);
     updateReserveGauge("landing-gauge-arc", "landing-gauge-pct", utilPct);
@@ -2947,8 +2950,8 @@ async function refreshPool() {
     $("hero-block").textContent = `#${blockText}`;
     $("hero-mode-label").textContent = config.fork ? "X Layer Fork Block" : "X Layer Mainnet Block";
     $("hero-invariant").textContent = locked <= assets
-      ? "Reserve invariant verified: locked <= totalAssets (100% USDT0 backed)."
-      : "Reserve check pending.";
+      ? `Reserve invariant verified: locked <= totalAssets (${utilPct.toFixed(1)}% of USDT0 reserves locked).`
+      : "Reserve check failed: locked exceeds totalAssets.";
 
     $("shares").textContent = owned.toLocaleString("en-US");
     poolSnapshot = {totalAssets: assets, totalShares, free, owned};
@@ -2957,7 +2960,7 @@ async function refreshPool() {
     setStatus(output, (config.fork ? "Synced at X Layer fork block " : "Synced at X Layer block ") + blockText);
   } catch (error) {
     $("hero-assets").textContent = "Preview";
-    $("hero-locked").textContent = "100% Reserved";
+    $("hero-locked").textContent = "Preview";
     $("hero-free").textContent = "Sandbox Ready";
     $("hero-block").textContent = config.fork ? "Fork preview" : "Static preview";
     $("hero-mode-label").textContent = config.fork ? "Fork Preview Mode" : "Sandbox Preview Mode";
@@ -2976,7 +2979,7 @@ function updateReserveGauge(arcId: string, pctId: string, utilPct: number) {
     arc.setAttribute("stroke-dashoffset", offset.toFixed(1));
     arc.setAttribute("stroke", clamped >= 90 ? "#D97706" : "#2563EB");
   }
-  if (label) label.textContent = `${clamped.toFixed(1)}%`;
+  if (label) label.textContent = `${utilPct.toFixed(1)}%`;
 }
 
 /* ==================== CHATGPT DOTS INTERACTIVE SHOWCASE (#section-dots) ==================== */
@@ -3280,7 +3283,7 @@ async function runSelfAudit(): Promise<SelfAuditReport> {
       const ms = Math.round(performance.now() - t0);
       const status = ok ? "pass" : "fail";
       const detail = `CoverPool ${shortAddress(config.pool)}: locked ${formatBaseUnits(locked)} <= totalAssets ${formatBaseUnits(assets)} (free ${formatBaseUnits(free)}, claimsPaid ${formatBaseUnits(claimsPaid)}, premiums ${formatBaseUnits(premiums)}).`;
-      $("audit-kpi-solv").textContent = ok ? "100% Backed" : "Check Failed";
+      $("audit-kpi-solv").textContent = ok ? `${utilizationPct(locked, assets).toFixed(1)}% utilized` : "Check Failed";
       $("audit-kpi-solv").className = `kpi-val ${ok ? "emerald" : ""}`;
       const links = [{label: "CoverPool on OKLink ↗", href: oklinkAddress(config.pool)}];
       renderAuditRow(3, status, detail, `${ms} ms`, links);
@@ -3969,6 +3972,8 @@ function boot() {
       }
       const fundVault = ($<HTMLFormElement>("fund").elements.namedItem("vault") as HTMLInputElement | null)?.value.trim() || activeVault;
       const vault = parseAddress(fundVault);
+      const sandboxFree = sandboxPool.totalAssets > sandboxPool.locked ? sandboxPool.totalAssets - sandboxPool.locked : 0n;
+      assertCoverFits(cents, sandboxFree);
       const policyId = fleetAgents.length + 1;
       sandboxPolicyId = policyId;
       sandboxStarted = true;
@@ -4007,6 +4012,7 @@ function boot() {
     const fundVault = $<HTMLFormElement>("fund").elements.namedItem("vault");
     if (!(fundVault instanceof HTMLInputElement)) throw new Error("Deposit into a vault before buying cover.");
     const vault = parseAddress(fundVault.value.trim());
+    assertCoverFits(cents, hexToWords(await call(config.pool, "freeAssets", []))[0]);
     await approve(config.cover, premium, output);
     // PR #4 4-arg CoverDesk.buy(vault, certId, limit, maxPremium)
     const receipt = await send(config.cover, "buy", [vault, cert, cents, premium], output);
