@@ -31,6 +31,8 @@ export interface AppConfig {
   pricingChip?: number;
   claimsChip?: number;
   policyChip?: number;
+  /** Template id the live policy chip was compiled from (deployment certificate.template). */
+  policyTemplate?: string;
   processorIndex?: string;
   dewebName?: string;
   dewebUrl?: string;
@@ -334,6 +336,28 @@ export function reserveState(locked: bigint, assets: bigint): ReserveState {
   return {pct, pctText, underReserved, status, label};
 }
 
+export interface ChipGates {
+  /** Policy chip compiled from the certified template, or null when the template is unknown. */
+  policy: number | null;
+  pricing: number;
+  claims: number;
+  policyTemplate: string;
+}
+
+const DEFAULT_POLICY_TEMPLATE = "ultra-micro";
+
+/** NAND counts of the three live chips, compiled here from the same sources TapeOut received. */
+export function liveChipGates(config: {templates: Template[]; policyTemplate?: string}): ChipGates {
+  const policyTemplate = config.policyTemplate ?? DEFAULT_POLICY_TEMPLATE;
+  const tpl = config.templates.find(item => item.id === policyTemplate);
+  return {
+    policy: tpl ? compilePolicy(policyParams(tpl.params)).netlist.length / 7 : null,
+    pricing: pricingRunner().chip.netlist.length / 7,
+    claims: claimsRunner().chip.netlist.length / 7,
+    policyTemplate,
+  };
+}
+
 export function rulesInWords(params: Policy): string[] {
   const limits = policyParams(params);
   const hours = limits.hourStart === limits.hourEnd
@@ -514,10 +538,12 @@ export function prepareConfig(raw: Record<string, unknown>, checksum: (address: 
     if (!/^0x0+$/i.test(addr)) dewebContainer = addr;
   }
   if (!templates.length) throw new Error("Expected a templates array");
+  const certObj = raw.certificate && typeof raw.certificate === "object" ? raw.certificate as Record<string, unknown> : null;
+  const policyTemplate = typeof certObj?.template === "string" && certObj.template.trim() ? certObj.template.trim() : undefined;
   return {
     chainId: 196, ...addresses, flags, readRpc, gatewayUrl, enableGatewayHealth: false,
     defaultCertId, defaultVault, defaultPolicyId,
-    pricingChip, claimsChip, policyChip, processorIndex,
+    pricingChip, claimsChip, policyChip, policyTemplate, processorIndex,
     dewebName, dewebUrl, dewebSha256, dewebContainer,
     fork: raw.fork === true, fromBlock, templates,
     selectors: selectorMap(hash), events: eventMap(hash),

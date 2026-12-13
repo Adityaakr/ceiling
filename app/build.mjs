@@ -100,10 +100,10 @@ try {
     const mcpManifest = join(vercelDir, ".well-known", "mcp.json");
     await writeFile(vercelHtml, vercelPage);
     await writeFile(join(vercelDir, "guide.html"), await readFile(new URL("./guide.html", import.meta.url)));
-    await writeFile(ogCard, buildOgSvg());
+    await writeFile(ogCard, buildOgSvg(logic.liveChipGates(config)));
     // 1200x630 PNG rendered from buildOgSvg(): social crawlers do not accept SVG previews.
     await writeFile(join(vercelDir, "og-card.png"), await readFile(new URL("./og-card.png", import.meta.url)));
-    await writeFile(llmsTxt, buildLlmsTxt(raw, vercelConfig));
+    await writeFile(llmsTxt, buildLlmsTxt(raw, vercelConfig, logic.liveChipGates(config)));
     await writeFile(join(vercelDir, "robots.txt"), `User-agent: *\nAllow: /\n\n# Agent-readable overview: ${site}/llms.txt\n`);
     // Vercel serves 404.html with status 404 for any path without a file; the app itself routes by #hash.
     await writeFile(join(vercelDir, "404.html"), buildNotFoundPage());
@@ -155,7 +155,7 @@ function assertCleanPage(page, maxBytes) {
   if (bytes > maxBytes) throw new Error(`Page is ${bytes} bytes, above the ${maxBytes} byte budget`);
 }
 
-function buildLlmsTxt(raw, config) {
+function buildLlmsTxt(raw, config, gates) {
   const site = raw?.access?.vercel ?? "https://ceiling-cover.vercel.app";
   const repo = raw?.access?.repo ?? "https://github.com/Adityaakr/ceiling";
   const gw = config.gatewayUrl ?? "https://gateway-production-26d85310.up.railway.app";
@@ -196,7 +196,7 @@ function buildLlmsTxt(raw, config) {
     `- RPC: ${config.readRpc ?? "https://rpc.xlayer.tech"}`,
     `- USDT0 Token: ${config.token}`,
     `- TapeOut Processor (#${procIdx}): ${config.processor}`,
-    `- TapeOut Chips: Pricing #${config.pricingChip ?? 1}, Claims #${config.claimsChip ?? 2}, Ultra-Micro Policy #${config.policyChip ?? 3} (525 NAND, 54 in, 2 out, 0 state)`,
+    `- TapeOut Chips: Pricing #${config.pricingChip ?? 1}, Claims #${config.claimsChip ?? 2}, Ultra-Micro Policy #${config.policyChip ?? 3} (${gates.policy ?? "?"} NAND, 54 in, 2 out, 0 state); pricing ${gates.pricing} NAND, claims ${gates.claims} NAND (compiled counts)`,
     `- CoverPool: ${config.pool}`,
     `- VaultFactory: ${config.factory}`,
     `- CertificateRegistry: ${config.registry}`,
@@ -359,7 +359,7 @@ a.alt{background:#FFF;color:#0A0E17;border:1px solid #CBD5E1}
 `;
 }
 
-function buildOgSvg() {
+function buildOgSvg(gates) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="#F6F8FB"/>
   <rect x="44" y="44" width="1112" height="542" rx="24" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
@@ -386,7 +386,7 @@ function buildOgSvg() {
   </g>
   <g transform="translate(360, 476)">
     <text x="0" y="0" fill="#64748B" font-family="system-ui, sans-serif" font-size="16" font-weight="500">Policy Silicon (#499)</text>
-    <text x="0" y="34" fill="#0A0E17" font-family="ui-monospace, monospace" font-size="26" font-weight="700">525 NAND · Live</text>
+    <text x="0" y="34" fill="#0A0E17" font-family="ui-monospace, monospace" font-size="26" font-weight="700">${gates.policy ?? "?"} NAND · Live</text>
   </g>
   <g transform="translate(660, 476)">
     <text x="0" y="0" fill="#64748B" font-family="system-ui, sans-serif" font-size="16" font-weight="500">Pool Reserve Invariant</text>

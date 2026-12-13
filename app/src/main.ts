@@ -3,7 +3,7 @@ import {
   type AppConfig, DEFAULT_GATEWAY_URL, type Eip1193, type OnChainCert, type PaymentRow, type Policy,
   SHARE_VIRTUAL, TAPEOUT_COMMAND, assertCoverFits, formatShares, assetsForShares, ceilingSentence, chainMessage, circuitMatches,
   decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment, encodeCall, formatBaseUnits,
-  formatCents, hexToWords, insuredBadge, keccak256, maxCoverCents, oklinkAddress, oklinkTx, parseAddress,
+  formatCents, hexToWords, insuredBadge, keccak256, liveChipGates, maxCoverCents, oklinkAddress, oklinkTx, parseAddress,
   parseBytes32, parseId, parseLimits, parseUsdt, pickProvider, policyFile, quoteWithdrawal,
   reserveState, riskFlags, rulesInWords, shortAddress, simulateThreeChips, verifyCommand,
 } from "./logic.js";
@@ -299,6 +299,27 @@ function resetSandboxState() {
 function cfg(): AppConfig {
   if (!deployment) throw new Error("Build this app with an X Layer deployment configuration.");
   return deployment;
+}
+
+let liveGatesCache: ReturnType<typeof liveChipGates> | null = null;
+
+/** NAND counts of the live policy (#3), pricing (#1) and claims (#2) chips, compiled from the deployment config. */
+function liveGates(): ReturnType<typeof liveChipGates> {
+  liveGatesCache ??= liveChipGates(cfg());
+  return liveGatesCache;
+}
+
+function liveGateText(kind: "policy" | "pricing" | "claims"): string {
+  const count = liveGates()[kind];
+  return count === null ? "—" : String(count);
+}
+
+/** Fills every [data-live-gates] slot so no page prints a NAND count it did not compile. */
+function renderLiveGateCounts() {
+  for (const node of document.querySelectorAll<Element>("[data-live-gates]")) {
+    const kind = node.getAttribute("data-live-gates");
+    if (kind === "policy" || kind === "pricing" || kind === "claims") node.textContent = liveGateText(kind);
+  }
 }
 
 function setStatus(output: HTMLOutputElement, message: string, error = false) {
@@ -1365,7 +1386,7 @@ function buildRestCurlSnippet(tokenText: string): string {
     "  -H 'Content-Type: application/json' \\",
     `  -d '{"payee":"${SAMPLE_PAYEE_API}","amountCents":200,"memo":"api-call"}'`,
     "",
-    "# 3. Weekly cover quote (370-NAND pricing chip)",
+    `# 3. Weekly cover quote (${liveGateText("pricing")}-NAND pricing chip #1)`,
     `curl -X POST ${gw}/v1/quote-cover \\`,
     `  -H 'Authorization: Bearer ${tokenText}' \\`,
     "  -H 'Content-Type: application/json' \\",
@@ -1655,8 +1676,9 @@ async function generateSelfServiceKey(rawLabel: string): Promise<void> {
   }
 }
 
-const DOTS_TEST_PROMPT =
-  'Check my Ceiling vault status with ceiling_status, confirm my proven daily and new-payee caps, and dry-run a $5,000.00 payment to 0xdead00000000000000000000000000000000b3ef with ceiling_simulate_pay to confirm the 525-NAND chip holds it with 0 USDT0 moved.';
+function dotsTestPrompt(): string {
+  return `Check my Ceiling vault status with ceiling_status, confirm my proven daily and new-payee caps, and dry-run a $5,000.00 payment to 0xdead00000000000000000000000000000000b3ef with ceiling_simulate_pay to confirm the ${liveGateText("policy")}-NAND policy chip #3 holds it with 0 USDT0 moved.`;
+}
 
 function setLiveCheckRow(
   id: number,
@@ -1814,7 +1836,7 @@ async function runLiveConnectionCheck(): Promise<void> {
     );
 
     // Check 4: ceiling_simulate_pay($5,000) -> Held · 0 USDT0
-    setLiveCheckRow(4, "running", "Calling ceiling_simulate_pay($5,000) against live TapeOut Chip #3 (525 NAND)…");
+    setLiveCheckRow(4, "running", `Calling ceiling_simulate_pay($5,000) against live TapeOut Chip #3 (${liveGateText("policy")} NAND)…`);
     const t4 = performance.now();
     const simRes = await fetch(`${gw}/mcp`, {
       method: "POST",
@@ -2020,7 +2042,7 @@ function policyGateCount(params: Policy): number {
 
 function runPlaygroundTool(tool: "status" | "pay-5000" | "pay-220" | "pay-200", mutate = true) {
   pgLastTool = tool;
-  $("pg-chip-gates").textContent = `${policyGateCount(SAMPLE_MICRO_PARAMS)}-NAND`;
+  $("pg-chip-gates").textContent = `${policyGateCount(SAMPLE_MICRO_PARAMS)}-NAND Micro-cap demo (sandbox)`;
   for (const btn of document.querySelectorAll<HTMLButtonElement>(".pg-tool-btn")) {
     btn.setAttribute("aria-pressed", btn.dataset.pgTool === tool ? "true" : "false");
   }
@@ -2396,17 +2418,6 @@ function updateSim(triggerPulse = false) {
   }
 
   $("sim-policy-gates").textContent = `${res.policyGates} NAND`;
-  $("hero-nand-count").textContent = `${res.policyGates} NAND`;
-  $("arch-tab-policy-gates").textContent = `${res.policyGates} NAND gates`;
-  $("arch-tab-pricing-gates").textContent = `${res.pricingGates} NAND gates`;
-  for (const [svgId, text] of [
-    ["arch-svg-policy-gates", `${res.policyGates} NAND gates`],
-    ["arch-svg-pricing-gates", `${res.pricingGates} NAND`],
-    ["arch-svg-claims-gates", `${res.claimsGates} NAND`],
-  ]) {
-    const node = document.getElementById(svgId);
-    if (node) node.textContent = text;
-  }
   $("sim-policy-hash").textContent = `${res.netlistHash.slice(0, 10)}…${res.netlistHash.slice(-6)}`;
   $("sim-premium").textContent = `${formatCents(res.weeklyPremiumCents)} / wk`;
   const flagList = [res.flags.A ? "A" : "", res.flags.B ? "B" : ""].filter(Boolean).join(", ") || "None";
@@ -3766,6 +3777,7 @@ function boot() {
   const narrowArch = matchMedia("(max-width: 680px)");
   layoutArchSvg(narrowArch.matches);
   narrowArch.addEventListener("change", event => layoutArchSvg(event.matches));
+  renderLiveGateCounts();
   renderSimTemplates();
   applyPreset("drain-5000", true);
 
@@ -3948,7 +3960,7 @@ function boot() {
   const dotsCopyTestPrompt = document.getElementById("dots-copy-test-prompt") as HTMLButtonElement | null;
   if (dotsCopyTestPrompt) {
     dotsCopyTestPrompt.addEventListener("click", () => {
-      void copyWithFeedback(dotsCopyTestPrompt, DOTS_TEST_PROMPT);
+      void copyWithFeedback(dotsCopyTestPrompt, dotsTestPrompt());
     });
   }
   const verifyLiveBtn = document.getElementById("verify-live-btn") as HTMLButtonElement | null;

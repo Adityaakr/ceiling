@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { AbiCoder, getAddress, id, keccak256 as ethersKeccak } from "ethers";
-import { compilePolicy, policyParams, pricingSpec, type Policy } from "../chips/index.js";
+import { compileClaims, compilePolicy, compilePricing, policyParams, pricingSpec, type Policy } from "../chips/index.js";
 import {
   CALLS, CENT_BASE_UNITS, DEFAULT_GATEWAY_URL, assertCoverFits, formatShares, utilizationPct, EVENTS, TAPEOUT_COMMAND, assetsForShares, builtinTemplates, ceilingSentence,
   chainMessage, circuitMatches, decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment,
   encodeCall, eventMap, formatBaseUnits, formatCents, injectConfig, insuredBadge, keccak256,
-  maxCoverCents, oklinkAddress, oklinkTx, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
+  liveChipGates, maxCoverCents, oklinkAddress, oklinkTx, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
   parseUsdt, pickProvider, policyFile, prepareConfig, quoteWithdrawal, reserveState, riskFlags, rulesInWords,
   selectorMap, simulateThreeChips, verifyCommand, type Eip1193,
 } from "./src/logic.js";
@@ -241,6 +241,42 @@ test("reserve state flips to Under-reserved the moment locked exceeds totalAsset
   assert.equal(reserveState(0n, 0n).underReserved, false);
 });
 
+test("live chip NAND counts compile from the certified template and match the mainnet netlists", async () => {
+  const raw = JSON.parse(await readFile("deployments/xlayer-mainnet.json", "utf8"));
+  const templates = parseTemplates(JSON.parse(await readFile("deployments/templates.json", "utf8")));
+  const config = prepareConfig(raw, getAddress, signature => id(signature), templates);
+  assert.equal(config.policyTemplate, raw.certificate.template);
+  const gates = liveChipGates(config);
+  const tpl = templates.find(item => item.id === raw.certificate.template);
+  assert.ok(tpl);
+  const policy = compilePolicy(policyParams(tpl.params));
+  assert.equal(keccak256(policy.netlist), raw.netlistHashes.policy);
+  assert.equal(keccak256(compilePricing().netlist), raw.netlistHashes.pricing);
+  assert.equal(keccak256(compileClaims().netlist), raw.netlistHashes.claims);
+  assert.equal(gates.policy, policy.netlist.length / 7);
+  assert.equal(gates.pricing, compilePricing().netlist.length / 7);
+  assert.equal(gates.claims, compileClaims().netlist.length / 7);
+  assert.equal(liveChipGates({templates, policyTemplate: "no-such-template"}).policy, null);
+});
+
+/** Digits written next to "NAND" in source: a count typed by hand instead of read from a compiled chip. */
+const HARDCODED_NAND = [/\b\d{2,}(?:\s|-|&nbsp;)*NAND\b/gi, /\bNAND(?:\s|:|=)+\d{2,}\b/gi, /\b\d{2,}-gate\b/gi];
+
+function nandLiterals(text: string): string[] {
+  return HARDCODED_NAND.flatMap(pattern => [...text.matchAll(pattern)].map(match => match[0]));
+}
+
+test("app source has no hardcoded NAND counts", async () => {
+  assert.deepEqual(nandLiterals("the live 525-NAND chip, 370 NAND, NAND: 383, 471-gate"), ["525-NAND", "370 NAND", "NAND: 383", "471-gate"]);
+  assert.deepEqual(nandLiterals("${gates} NAND gates, nIn 54"), []);
+  const {readdir} = await import("node:fs/promises");
+  const sources = ["app/index.html", "app/guide.html", "app/build.mjs",
+    ...(await readdir("app/src")).filter(name => name.endsWith(".ts")).map(name => `app/src/${name}`)];
+  for (const file of sources) {
+    assert.deepEqual(nandLiterals(await readFile(file, "utf8")), [], `${file} hardcodes a NAND count; read it from the compiled chip`);
+  }
+});
+
 test("pool shares format out of 18-decimal units", () => {
   assert.equal(formatShares(100_000_000n * 1_000_000_000_000n), "100");
   assert.equal(formatShares(1_234_567_890_000_000_000_000n), "1,234.5678");
@@ -328,6 +364,17 @@ test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle"
   const ogSvg = await readFile(join(vercel, "og-card.svg"), "utf8");
   assert.match(ogSvg, /Insurers can't read an LLM/);
   const llms = await readFile(join(vercel, "llms.txt"), "utf8");
+  // Every NAND count the build writes must be one the chips compile to.
+  const ultraMicro = parseTemplates(JSON.parse(await readFile("deployments/templates.json", "utf8"))).find(item => item.id === "ultra-micro");
+  assert.ok(ultraMicro);
+  const compiled = new Set([compilePolicy(policyParams(ultraMicro.params)), compilePricing(), compileClaims()]
+    .map(chip => String(chip.netlist.length / 7)));
+  for (const [name, text] of [["index.html", vercelIndex], ["DeWEB page", page], ["og-card.svg", ogSvg], ["llms.txt", llms]]) {
+    for (const literal of nandLiterals(text)) {
+      assert.ok(compiled.has(literal.match(/\d+/)![0]), `${name} prints ${literal}, not a compiled count (${[...compiled].join(", ")})`);
+    }
+  }
+  assert.match(llms, new RegExp(`Policy #3 \\(${compilePolicy(policyParams(ultraMicro.params)).netlist.length / 7} NAND`));
   assert.match(llms, /npm run verify:judge/);
   assert.match(llms, /3\.2\.499\.tape/);
   const agentCard = JSON.parse(await readFile(join(vercel, ".well-known", "agent-card.json"), "utf8"));
