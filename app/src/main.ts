@@ -3185,6 +3185,13 @@ function selectDotsScenario(id: DotsScenario["id"], animate = true) {
   } else {
     oklink2.hidden = true;
   }
+  const receiptEl = $("dots-receipt-tx-status");
+  receiptEl.textContent = "Checking X Layer receipt…";
+  void txReceiptText(s.txHash).then(text => {
+    if ($("dots-receipt-tx-hash").textContent?.startsWith(s.txHash.slice(0, 14))) {
+      receiptEl.textContent = `Receipt: ${text}`;
+    }
+  });
 
   const p1 = document.getElementById("dots-flow-pulse-1");
   const p2 = document.getElementById("dots-flow-pulse-2");
@@ -3197,6 +3204,43 @@ function selectDotsScenario(id: DotsScenario["id"], animate = true) {
       p1.classList.add("run-1");
       p2.classList.add("run-2");
     }
+  }
+}
+
+/* ==================== LIVE TX RECEIPTS (eth_getTransactionReceipt on X Layer) ==================== */
+const receiptCache = new Map<string, Promise<string>>();
+
+/** Reads the receipt from the X Layer RPC so a proof link shows its real status and block, not an explorer's "Pending". */
+function txReceiptText(hash: string): Promise<string> {
+  let pending = receiptCache.get(hash);
+  if (!pending) {
+    pending = reader().request({method: "eth_getTransactionReceipt", params: [hash]}).then(raw => {
+      const receipt = raw as {status?: string; blockNumber?: string} | null;
+      if (!receipt?.blockNumber) return "not found on X Layer";
+      const status = receipt.status === "0x1" ? "Success" : "Reverted";
+      return `${status} · block ${BigInt(receipt.blockNumber).toLocaleString("en-US")}`;
+    }).catch(() => {
+      receiptCache.delete(hash);
+      return "receipt unavailable (RPC unreachable)";
+    });
+    receiptCache.set(hash, pending);
+  }
+  return pending;
+}
+
+function renderTxReceiptChips() {
+  for (const chip of document.querySelectorAll<HTMLAnchorElement>(".receipt-tx-chip")) {
+    const hash = chip.href.split("/tx/")[1] ?? "";
+    if (!/^0x[0-9a-fA-F]{64}$/.test(hash)) continue;
+    let status = chip.querySelector<HTMLElement>(".receipt-tx-status");
+    if (!status) {
+      status = document.createElement("span");
+      status.className = "receipt-tx-status";
+      chip.append(status);
+    }
+    const target = status;
+    target.textContent = "checking…";
+    void txReceiptText(hash).then(text => { target.textContent = text; });
   }
 }
 
@@ -3603,6 +3647,7 @@ function boot() {
   const landingMcpEl = document.getElementById("landing-mcp-url");
   if (landingMcpEl) landingMcpEl.textContent = `${gatewayBaseUrl()}/mcp`;
   selectDotsScenario("drain-5000", false);
+  renderTxReceiptChips();
   for (const btn of document.querySelectorAll<HTMLButtonElement>(".dot-scenario-btn")) {
     btn.addEventListener("click", () => {
       const id = btn.dataset.dotsScenario;
