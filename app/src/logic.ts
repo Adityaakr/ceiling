@@ -273,6 +273,15 @@ export function formatBaseUnits(baseUnits: bigint): string {
   return `${negative ? "-" : ""}$${whole.toLocaleString("en-US")}.${fraction}`;
 }
 
+/** Pool shares carry 18 decimals (6 USDT0 decimals × SHARE_VIRTUAL); show whole shares with up to 4 decimals. */
+export function formatShares(shares: bigint): string {
+  const unit = 1_000_000n * SHARE_VIRTUAL;
+  const whole = shares / unit;
+  const fraction = ((shares % unit) * 10_000n / unit).toString().padStart(4, "0").replace(/0+$/, "");
+  if (whole === 0n && !fraction && shares > 0n) return "<0.0001";
+  return `${whole.toLocaleString("en-US")}${fraction ? `.${fraction}` : ""}`;
+}
+
 export function ceilingSentence(params: Policy): string {
   const limits = policyParams(params);
   return `This agent can never pay out more than ${formatCents(limits.capDay)} a day, or more than ${formatCents(limits.capDayNew)} a day to payees you haven't approved`;

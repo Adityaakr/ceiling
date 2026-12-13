@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { AbiCoder, getAddress, id, keccak256 as ethersKeccak } from "ethers";
 import { compilePolicy, policyParams, pricingSpec, type Policy } from "../chips/index.js";
 import {
-  CALLS, CENT_BASE_UNITS, DEFAULT_GATEWAY_URL, assertCoverFits, utilizationPct, EVENTS, TAPEOUT_COMMAND, assetsForShares, builtinTemplates, ceilingSentence,
+  CALLS, CENT_BASE_UNITS, DEFAULT_GATEWAY_URL, assertCoverFits, formatShares, utilizationPct, EVENTS, TAPEOUT_COMMAND, assetsForShares, builtinTemplates, ceilingSentence,
   chainMessage, circuitMatches, decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment,
   encodeCall, eventMap, formatBaseUnits, formatCents, injectConfig, insuredBadge, keccak256,
   maxCoverCents, oklinkAddress, oklinkTx, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
@@ -223,6 +223,13 @@ test("cover above free capital is rejected and utilization reads the real ratio"
   assert.equal(utilizationPct(250_000_000n, 250_000_000n), 100);
 });
 
+test("pool shares format out of 18-decimal units", () => {
+  assert.equal(formatShares(100_000_000n * 1_000_000_000_000n), "100");
+  assert.equal(formatShares(1_234_567_890_000_000_000_000n), "1,234.5678");
+  assert.equal(formatShares(1n), "<0.0001");
+  assert.equal(formatShares(0n), "0");
+});
+
 test("wallet choice, chain prompt, badge, and OKLink links", () => {
   const okx = {request: async () => []};
   const ethereum = {request: async () => []};
@@ -294,12 +301,12 @@ test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle"
   assert.ok(vercelCfg.headers.some((h: {source: string}) => h.source === "/.well-known/:path*"));
   assert.match(vercelCfg.rewrites[0].source, /llms/);
   assert.match(vercelCfg.rewrites[0].source, /well-known/);
+  assert.match(vercelCfg.rewrites[0].source, /og-card/);
   assert.match(vercelIndex, /property="og:image" content="https:\/\/[^"]+\/og-card\.png"/);
   assert.match(vercelIndex, /name="twitter:image" content="https:\/\/[^"]+\/og-card\.png"/);
   const ogPng = await readFile(join(vercel, "og-card.png"));
   assert.equal(ogPng.subarray(1, 4).toString(), "PNG");
   assert.deepEqual([ogPng.readUInt32BE(16), ogPng.readUInt32BE(20)], [1200, 630]);
-  assert.match(vercelCfg.rewrites[0].source, /og-card/);
   const ogSvg = await readFile(join(vercel, "og-card.svg"), "utf8");
   assert.match(ogSvg, /Insurers can't read an LLM/);
   const llms = await readFile(join(vercel, "llms.txt"), "utf8");

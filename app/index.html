@@ -1074,6 +1074,12 @@ h3 {
   transition: border-color 150ms var(--ease-ui), color 150ms var(--ease-ui), background 150ms var(--ease-ui);
 }
 
+.stat-src {
+  color: var(--cobalt);
+  font-size: 0.78em;
+  white-space: nowrap;
+}
+
 .receipt-tx-status {
   color: #6EE7B7;
 }
@@ -3831,7 +3837,7 @@ footer {
             <div class="scale-row">
               <div class="scale-label">
                 <strong>Lobstar Wilde</strong>
-                <span>Feb 2026 token drain</span>
+                <span>Feb 2026 token drain · <a class="stat-src" href="https://cointelegraph.com/news/openai-employee-s-ai-agent-accidentally-sent-442k-to-beggar" target="_blank" rel="noopener">Cointelegraph ↗</a></span>
               </div>
               <div class="scale-track">
                 <div class="scale-bar crimson" style="width:100%;"></div>
@@ -3842,7 +3848,7 @@ footer {
             <div class="scale-row">
               <div class="scale-label">
                 <strong>Grok / Bankr Wallet</strong>
-                <span>May 2026 prompt injection</span>
+                <span>May 2026 prompt injection · <a class="stat-src" href="https://beincrypto.com/grok-wallet-bankr-drb-prompt-injection/" target="_blank" rel="noopener">BeInCrypto ↗</a></span>
               </div>
               <div class="scale-track">
                 <div class="scale-bar crimson" style="width:34%;"></div>
@@ -3853,7 +3859,7 @@ footer {
             <div class="scale-row">
               <div class="scale-label">
                 <strong>Zscaler Agent Eval</strong>
-                <span>Jul 2026 hidden web prompt</span>
+                <span>Jul 2026 hidden web prompt · <a class="stat-src" href="https://www.securityweek.com/prompt-injection-attacks-trick-ai-agents-into-making-crypto-payments/" target="_blank" rel="noopener">SecurityWeek ↗</a></span>
               </div>
               <div class="scale-track">
                 <div class="scale-matrix" aria-label="4 of 26 frontier models paid hidden prompt">
@@ -3885,15 +3891,15 @@ footer {
         <div class="metric-strip reveal">
           <div class="metric-callout">
             <strong>&gt;90%</strong>
-            <span>Silent agent exposure sitting inside legacy policies never built for autonomous wallets (AIUC).</span>
+            <span>Of insurers' agent exposure sits in policies never designed for it (AIUC). <a class="stat-src" href="https://www.insurancebusinessmag.com/ca/news/technology/insurers-face-hidden-ai-liability-as-agent-risks-multiply-582434.aspx" target="_blank" rel="noopener">Insurance Business ↗</a></span>
           </div>
           <div class="metric-callout">
             <strong>1 in 5</strong>
-            <span>Insurance brokers already reporting real financial client losses from AI failures (Gallagher).</span>
+            <span>Insurance professionals had clients with AI losses (Gallagher survey). <a class="stat-src" href="https://www.insurancebusinessmag.com/ca/news/technology/insurers-face-hidden-ai-liability-as-agent-risks-multiply-582434.aspx" target="_blank" rel="noopener">Insurance Business ↗</a></span>
           </div>
           <div class="metric-callout">
             <strong>2026 Exclusions</strong>
-            <span>Chubb, W. R. Berkley, Great American, and ISO standard forms carving AI liabilities out of commercial cover.</span>
+            <span>Chubb, W. R. Berkley and Great American asked regulators to exclude AI liabilities; a January 2026 ISO form lets carriers do it. <a class="stat-src" href="https://techcrunch.com/2025/11/23/ai-is-too-risky-to-insure-say-people-whose-job-is-insuring-risk/" target="_blank" rel="noopener">TechCrunch ↗</a> <a class="stat-src" href="https://www.insurancebusinessmag.com/ca/news/technology/insurers-face-hidden-ai-liability-as-agent-risks-multiply-582434.aspx" target="_blank" rel="noopener">Insurance Business ↗</a></span>
           </div>
         </div>
       </div>
@@ -4378,7 +4384,7 @@ footer {
             <div class="eco-chips">
               <a class="eco-item" id="eco-processor" href="#/cert" target="_blank" rel="noopener">Processor<span>CPU</span></a>
               <a class="eco-item" href="#/cert">TAP-02 Netlists<span>NAND</span></a>
-              <a class="eco-item" href="/.tape/status" target="_blank" rel="noopener">DeWEB Site<span>SHA-256</span></a>
+              <a class="eco-item" href="https://3-2-499-open.tapekit.org/.tape/status" target="_blank" rel="noopener">DeWEB Site<span>SHA-256</span></a>
               <a class="eco-item" href="#/claims">TapeSend<span>Notices</span></a>
               <a class="eco-item" href="#/insure">ERC-6551<span>Containers</span></a>
               <a class="eco-item" href="#/insure">BEM / NAND<span>Burn</span></a>
@@ -4821,7 +4827,7 @@ footer {
                   <div class="sub-card">
                     <h3>1. Deploy Agent Vault (<span class="mono">VaultFactory.create</span>)</h3>
                     <form id="create">
-                      <label>Agent wallet address<input name="agent" required placeholder="0x…" autocomplete="off"></label>
+                      <label>Agent wallet address<input name="agent" required pattern="0x[0-9a-fA-F]{40}" title="The agent wallet: 0x followed by 40 hex characters" placeholder="0x…" autocomplete="off"></label>
                       <div><button type="submit">Create vault</button></div>
                       <output aria-live="polite"></output>
                     </form>
@@ -4859,8 +4865,8 @@ footer {
                 </div>
 
                 <form id="buy">
-                  <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
-                  <label>Cover limit (USDT0)<input name="limit" required inputmode="decimal" placeholder="140.00" autocomplete="off"></label>
+                  <label>Certificate ID<input name="certificate" required pattern="0x[0-9a-fA-F]{64}" title="A 32-byte certificate ID: 0x followed by 64 hex characters" placeholder="0x…" autocomplete="off"></label>
+                  <label>Cover limit (USDT0)<input name="limit" required pattern="\d+(\.\d{1,2})?" title="A positive USDT0 amount with up to two decimals" inputmode="decimal" placeholder="140.00" autocomplete="off"></label>
                   <p id="cover-max" class="panel-sub" style="margin:0;font-size:0.79rem;"></p>
                   <div class="buttons">
                     <button class="secondary" name="action" value="quote" type="submit">Get quote</button>
@@ -5164,7 +5170,7 @@ footer {
                     <h3>Agent Key Rotation (<span class="mono">setAgent</span>)</h3>
                     <form id="vault-rotate">
                       <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
-                      <label>New agent wallet<input name="agent" required placeholder="0x…" autocomplete="off"></label>
+                      <label>New agent wallet<input name="agent" required pattern="0x[0-9a-fA-F]{40}" title="The agent wallet: 0x followed by 40 hex characters" placeholder="0x…" autocomplete="off"></label>
                       <div><button type="submit" class="secondary sm">Rotate agent key</button></div>
                       <output aria-live="polite"></output>
                     </form>

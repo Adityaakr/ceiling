@@ -1,7 +1,7 @@
 import { compilePolicy, type Chip } from "../../chips/index.js";
 import {
   type AppConfig, DEFAULT_GATEWAY_URL, type Eip1193, type OnChainCert, type PaymentRow, type Policy,
-  SHARE_VIRTUAL, TAPEOUT_COMMAND, assertCoverFits, assetsForShares, ceilingSentence, chainMessage, circuitMatches,
+  SHARE_VIRTUAL, TAPEOUT_COMMAND, assertCoverFits, formatShares, assetsForShares, ceilingSentence, chainMessage, circuitMatches,
   decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment, encodeCall, formatBaseUnits,
   formatCents, hexToWords, insuredBadge, keccak256, maxCoverCents, oklinkAddress, oklinkTx, parseAddress,
   parseBytes32, parseId, parseLimits, parseUsdt, pickProvider, policyFile, quoteWithdrawal,
@@ -2928,7 +2928,7 @@ function updatePoolPreviews() {
     try {
       const {base} = parseUsdt(depRaw);
       const estShares = base * (totalShares + SHARE_VIRTUAL) / (totalAssets + 1n);
-      depOut.textContent = `Est. shares minted: ${estShares.toLocaleString("en-US")}`;
+      depOut.textContent = `Est. shares minted: ${formatShares(estShares)}`;
     } catch { depOut.textContent = ""; }
   } else {
     depOut.textContent = "";
@@ -2942,7 +2942,7 @@ function updatePoolPreviews() {
         wdrOut.textContent = `Free pool capacity: ${formatBaseUnits(free)}`;
       } else {
         const q = quoteWithdrawal(base, totalAssets, totalShares, free, owned);
-        wdrOut.textContent = `Burns ${q.shares.toLocaleString("en-US")} shares for ${formatBaseUnits(q.assets)}`;
+        wdrOut.textContent = `Burns ${formatShares(q.shares)} shares for ${formatBaseUnits(q.assets)}`;
       }
     } catch (e) {
       wdrOut.textContent = e instanceof Error ? e.message : "";
@@ -2967,7 +2967,7 @@ function renderSandboxPool() {
   $("premiums").textContent = formatBaseUnits(sandboxPool.premiums);
   $("payouts").textContent = formatBaseUnits(sandboxPool.payouts);
   $("block-number").textContent = `${blockText} (Sandbox)`;
-  $("shares").textContent = sandboxPool.ownedShares.toLocaleString("en-US");
+  $("shares").textContent = formatShares(sandboxPool.ownedShares);
 
   const utilPct = utilizationPct(locked, assets);
   const widthPct = `${Math.min(100, utilPct)}%`;
@@ -3038,7 +3038,7 @@ async function refreshPool() {
       ? `Reserve invariant verified: locked <= totalAssets (${utilPct.toFixed(1)}% of USDT0 reserves locked).`
       : "Reserve check failed: locked exceeds totalAssets.";
 
-    $("shares").textContent = owned.toLocaleString("en-US");
+    $("shares").textContent = formatShares(owned);
     poolSnapshot = {totalAssets: assets, totalShares, free, owned};
     updatePoolPreviews();
     renderOverview();
@@ -4053,9 +4053,10 @@ function boot() {
   });
 
   bind($("create"), async fields => {
+    if (!fields.agent) throw new Error("Enter the agent wallet address. A vault cannot be created without an agent.");
+    const agent = parseAddress(fields.agent);
     if (matchedCircuit == null) throw new Error("Check the taped-out circuit first. The netlist has to match.");
     const output = outputOf($("create"));
-    const agent = parseAddress(fields.agent);
     if (workspaceMode === "sandbox") {
       const vault = "0x88f100000000000000000000000000000000" + agent.slice(-4);
       setVault(vault);
@@ -4099,14 +4100,13 @@ function boot() {
         amountCents: 100, spentCents: 0, spentNewCents: 0, approved: false, hour: 14, coverLimitCents: Number(cents), flagged: false,
       });
       const premium = BigInt(sim.weeklyPremiumCents) * 10_000n;
+      assertCoverFits(cents, sandboxPool.totalAssets > sandboxPool.locked ? sandboxPool.totalAssets - sandboxPool.locked : 0n);
       if (action !== "buy") {
         setStatus(output, `${formatBaseUnits(premium)} USDT0 for seven days (Pricing Chip).`);
         return;
       }
       const fundVault = ($<HTMLFormElement>("fund").elements.namedItem("vault") as HTMLInputElement | null)?.value.trim() || activeVault;
       const vault = parseAddress(fundVault);
-      const sandboxFree = sandboxPool.totalAssets > sandboxPool.locked ? sandboxPool.totalAssets - sandboxPool.locked : 0n;
-      assertCoverFits(cents, sandboxFree);
       const policyId = fleetAgents.length + 1;
       sandboxPolicyId = policyId;
       sandboxStarted = true;
@@ -4138,6 +4138,7 @@ function boot() {
 
     const premiumCents = hexToWords(await call(config.cover, "quote", [cert, cents]))[0];
     const premium = premiumCents * 10_000n;
+    assertCoverFits(cents, hexToWords(await call(config.pool, "freeAssets", []))[0]);
     if (action !== "buy") {
       setStatus(output, `${formatBaseUnits(premium)} USDT0 for seven days.`);
       return;
@@ -4145,7 +4146,6 @@ function boot() {
     const fundVault = $<HTMLFormElement>("fund").elements.namedItem("vault");
     if (!(fundVault instanceof HTMLInputElement)) throw new Error("Deposit into a vault before buying cover.");
     const vault = parseAddress(fundVault.value.trim());
-    assertCoverFits(cents, hexToWords(await call(config.pool, "freeAssets", []))[0]);
     await approve(config.cover, premium, output);
     // PR #4 4-arg CoverDesk.buy(vault, certId, limit, maxPremium)
     const receipt = await send(config.cover, "buy", [vault, cert, cents, premium], output);
@@ -4213,7 +4213,7 @@ function boot() {
       sandboxPool.totalAssets -= q.assets;
       sandboxPool.totalShares -= q.shares;
       sandboxPool.ownedShares -= q.shares;
-      setStatus(output, `Withdrew ${formatBaseUnits(q.assets)} for ${q.shares.toLocaleString("en-US")} shares (Sandbox).`);
+      setStatus(output, `Withdrew ${formatBaseUnits(q.assets)} for ${formatShares(q.shares)} shares (Sandbox).`);
       renderSandboxPool();
       renderOverview();
       return;
