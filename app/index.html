@@ -1914,6 +1914,10 @@ h3 {
   transition: width 400ms var(--ease-out);
 }
 
+.solv-fill.under { background: var(--crimson); }
+.kpi-val.crimson, .solv-stat .v.crimson { color: var(--crimson); }
+.bar-thin span.under { background: var(--crimson); }
+
 .final-cta {
   margin-top: 24px;
   display: flex;
@@ -4183,7 +4187,7 @@ footer {
               <g class="arch-node dim" data-arch-node="claims">
                 <rect x="912" y="34" width="114" height="96" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
                 <text x="926" y="64" fill="#065F46" font-family="system-ui, sans-serif" font-size="13" font-weight="700">CoverPool</text>
-                <text x="926" y="86" fill="#059669" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">100% USDT0</text>
+                <text x="926" y="86" fill="#059669" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" id="arch-svg-pool-reserve">100% USDT0</text>
                 <text x="926" y="108" fill="#475569" font-family="ui-monospace, monospace" font-size="10">locked&lt;=all</text>
               </g>
             </svg>
@@ -4432,11 +4436,11 @@ footer {
                 <path d="M 20 112 A 90 90 0 0 1 200 112" fill="none" stroke="#059669" stroke-width="3" stroke-dasharray="3 5" opacity="0.55"/>
                 <path id="landing-gauge-arc" d="M 20 112 A 90 90 0 0 1 200 112" fill="none" stroke="#2563EB" stroke-width="14" stroke-dasharray="283" stroke-dashoffset="283"/>
                 <text id="landing-gauge-pct" x="110" y="88" text-anchor="middle" fill="#0A0E17" font-family="ui-monospace, monospace" font-size="24" font-weight="760">0.0%</text>
-                <text x="110" y="106" text-anchor="middle" fill="#64748B" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600">LOCKED / TOTAL RESERVES</text>
+                <text x="110" y="106" text-anchor="middle" fill="#64748B" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600" id="landing-gauge-sub" data-default="LOCKED / TOTAL RESERVES">LOCKED / TOTAL RESERVES</text>
                 <text x="16" y="124" fill="#64748B" font-family="ui-monospace, monospace" font-size="8.5">0%</text>
                 <text x="176" y="124" fill="#059669" font-family="ui-monospace, monospace" font-size="8.5" font-weight="600">100% CAP</text>
               </svg>
-              <span class="gauge-caption">Invariant: locked() &lt;= totalAssets()</span>
+              <span class="gauge-caption" id="landing-gauge-caption">Invariant: locked() &lt;= totalAssets()</span>
             </div>
 
             <div class="stack" style="gap:14px;">
@@ -4622,7 +4626,7 @@ footer {
               <div class="kpi-sub" id="ov-kpi-spent-sub">$4.50 spent today across fleet</div>
             </div>
             <div class="kpi-tile">
-              <div class="kpi-label"><span>Pool Solvency</span><span class="pill emerald">100%</span></div>
+              <div class="kpi-label"><span>Pool Solvency</span><span class="pill emerald" id="ov-kpi-solv-pill">Full reserve</span></div>
               <div class="kpi-val emerald" id="ov-kpi-solvency">$146 / $250</div>
               <div class="bar-thin" style="margin-top:4px;"><span id="ov-kpi-solv-bar" style="width:58%;"></span></div>
               <div class="kpi-sub" id="ov-kpi-solvency-sub">locked &lt;= totalAssets</div>
@@ -5254,7 +5258,7 @@ footer {
                   <path d="M 20 112 A 90 90 0 0 1 200 112" fill="none" stroke="#059669" stroke-width="3" stroke-dasharray="3 5" opacity="0.55"/>
                   <path id="pool-gauge-arc" d="M 20 112 A 90 90 0 0 1 200 112" fill="none" stroke="#2563EB" stroke-width="14" stroke-dasharray="283" stroke-dashoffset="283"/>
                   <text id="pool-gauge-pct" x="110" y="88" text-anchor="middle" fill="#0A0E17" font-family="ui-monospace, monospace" font-size="24" font-weight="760">0.0%</text>
-                  <text x="110" y="106" text-anchor="middle" fill="#64748B" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600">RESERVE UTILIZATION</text>
+                  <text x="110" y="106" text-anchor="middle" fill="#64748B" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600" id="pool-gauge-sub" data-default="RESERVE UTILIZATION">RESERVE UTILIZATION</text>
                 </svg>
                 <span class="gauge-caption" id="pool-gauge-caption">USDT0 reserve utilization</span>
               </div>

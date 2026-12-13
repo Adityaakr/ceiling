@@ -311,6 +311,29 @@ export function utilizationPct(locked: bigint, assets: bigint): number {
   return assets > 0n ? Number((locked * 1000n) / assets) / 10 : 0;
 }
 
+export interface ReserveState {
+  /** locked / totalAssets in percent with one decimal; may exceed 100. */
+  pct: number;
+  /** The real ratio as text, e.g. "106.8%"; "n/a" when locked cover sits on an empty pool. */
+  pctText: string;
+  /** locked() > totalAssets(): the pool no longer backs every active cap. */
+  underReserved: boolean;
+  /** Short status: "Full reserve" or "Under-reserved". */
+  status: string;
+  /** Status with the real ratio, e.g. "Under-reserved · 106.8% locked". */
+  label: string;
+}
+
+/** Reserve status of the pool from its own reads: under-reserved the moment locked exceeds totalAssets. */
+export function reserveState(locked: bigint, assets: bigint): ReserveState {
+  const underReserved = locked > assets;
+  const pct = utilizationPct(locked, assets);
+  const pctText = assets === 0n && locked > 0n ? "n/a" : `${pct.toFixed(1)}%`;
+  const status = underReserved ? "Under-reserved" : "Full reserve";
+  const label = underReserved ? `Under-reserved · ${pctText} locked` : `Full reserve · ${pctText} utilized`;
+  return {pct, pctText, underReserved, status, label};
+}
+
 export function rulesInWords(params: Policy): string[] {
   const limits = policyParams(params);
   const hours = limits.hourStart === limits.hourEnd

@@ -10,7 +10,7 @@ import {
   chainMessage, circuitMatches, decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment,
   encodeCall, eventMap, formatBaseUnits, formatCents, injectConfig, insuredBadge, keccak256,
   maxCoverCents, oklinkAddress, oklinkTx, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
-  parseUsdt, pickProvider, policyFile, prepareConfig, quoteWithdrawal, riskFlags, rulesInWords,
+  parseUsdt, pickProvider, policyFile, prepareConfig, quoteWithdrawal, reserveState, riskFlags, rulesInWords,
   selectorMap, simulateThreeChips, verifyCommand, type Eip1193,
 } from "./src/logic.js";
 
@@ -221,6 +221,24 @@ test("cover above free capital is rejected and utilization reads the real ratio"
   assert.equal(utilizationPct(146_000_000n, 250_000_000n), 58.4);
   assert.equal(utilizationPct(0n, 0n), 0);
   assert.equal(utilizationPct(250_000_000n, 250_000_000n), 100);
+});
+
+test("reserve state flips to Under-reserved the moment locked exceeds totalAssets", () => {
+  const full = reserveState(250_000_000n, 250_000_000n);
+  assert.equal(full.underReserved, false);
+  assert.equal(full.status, "Full reserve");
+  assert.equal(full.label, "Full reserve · 100.0% utilized");
+  const over = reserveState(250_000_001n, 250_000_000n);
+  assert.equal(over.underReserved, true);
+  assert.equal(over.status, "Under-reserved");
+  const real = reserveState(267_000_000n, 250_000_000n);
+  assert.equal(real.pct, 106.8);
+  assert.equal(real.pctText, "106.8%");
+  assert.equal(real.label, "Under-reserved · 106.8% locked");
+  const empty = reserveState(1n, 0n);
+  assert.equal(empty.underReserved, true);
+  assert.equal(empty.pctText, "n/a");
+  assert.equal(reserveState(0n, 0n).underReserved, false);
 });
 
 test("pool shares format out of 18-decimal units", () => {

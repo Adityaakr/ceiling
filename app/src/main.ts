@@ -5,7 +5,7 @@ import {
   decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment, encodeCall, formatBaseUnits,
   formatCents, hexToWords, insuredBadge, keccak256, maxCoverCents, oklinkAddress, oklinkTx, parseAddress,
   parseBytes32, parseId, parseLimits, parseUsdt, pickProvider, policyFile, quoteWithdrawal,
-  riskFlags, rulesInWords, shortAddress, simulateThreeChips, utilizationPct, verifyCommand,
+  reserveState, riskFlags, rulesInWords, shortAddress, simulateThreeChips, verifyCommand,
 } from "./logic.js";
 import { PROPERTY_IDS, proveInBrowser, type RecheckReport } from "./sat.js";
 
@@ -647,10 +647,16 @@ function renderOverview() {
   const reserves = workspaceMode === "live" ? livePoolStats : {locked: sandboxPool.locked, assets: sandboxPool.totalAssets};
   const locked = reserves?.locked ?? 0n;
   const assets = reserves?.assets ?? 0n;
-  const utilPct = utilizationPct(locked, assets);
+  const reserve = reserveState(locked, assets);
   $("ov-kpi-solvency").textContent = reserves ? `${formatBaseUnits(locked)} / ${formatBaseUnits(assets)}` : "Loading…";
-  $("ov-kpi-solv-bar").style.width = `${Math.min(100, utilPct)}%`;
-  $("ov-kpi-solvency-sub").textContent = `${utilPct.toFixed(1)}% utilized · locked <= totalAssets`;
+  $("ov-kpi-solvency").className = `kpi-val ${reserve.underReserved ? "crimson" : "emerald"}`;
+  $("ov-kpi-solv-bar").style.width = `${Math.min(100, reserve.pct)}%`;
+  $("ov-kpi-solv-bar").classList.toggle("under", reserve.underReserved);
+  $("ov-kpi-solv-pill").textContent = reserve.status;
+  $("ov-kpi-solv-pill").className = `pill ${reserve.underReserved ? "crimson" : "emerald"}`;
+  $("ov-kpi-solvency-sub").textContent = reserve.underReserved
+    ? `${reserve.label} · locked > totalAssets`
+    : `${reserve.pctText} utilized · locked <= totalAssets`;
 
   $("ov-kpi-holds").textContent = showDemo ? `${holds.length} Held` : "—";
   $("ov-kpi-holds-sub").textContent = holds.length
@@ -2969,12 +2975,7 @@ function renderSandboxPool() {
   $("block-number").textContent = `${blockText} (Sandbox)`;
   $("shares").textContent = formatShares(sandboxPool.ownedShares);
 
-  const utilPct = utilizationPct(locked, assets);
-  const widthPct = `${Math.min(100, utilPct)}%`;
-  $("pool-util-bar").style.width = widthPct;
-  $("pool-util-text").textContent = `Utilization: ${utilPct.toFixed(1)}% (${lockedText} locked of ${assetsText})`;
-  updateReserveGauge("pool-gauge-arc", "pool-gauge-pct", utilPct);
-  $("pool-gauge-caption").textContent = `${utilPct.toFixed(1)}% of USDT0 reserves locked (Sandbox)`;
+  renderPoolReserve(locked, assets, " (Sandbox)");
 
   const oneShareWorth = assetsForShares(1_000_000n * SHARE_VIRTUAL, assets, sandboxPool.totalShares);
   $("pool-share-price").textContent = `Share price: $${(Number(oneShareWorth) / 1_000_000).toFixed(4)}`;
@@ -3016,15 +3017,21 @@ async function refreshPool() {
     $("payouts").textContent = formatBaseUnits(payouts);
     $("block-number").textContent = blockText;
 
-    const utilPct = utilizationPct(locked, assets);
-    const widthPct = `${Math.min(100, utilPct)}%`;
-    $("pool-util-bar").style.width = widthPct;
-    $("hero-solv-bar").style.width = widthPct;
-    $("pool-gauge-caption").textContent = `${utilPct.toFixed(1)}% of USDT0 reserves locked`;
-    $("hero-reserve-util").textContent = `${utilPct.toFixed(1)}% utilized`;
-    $("pool-util-text").textContent = `Utilization: ${utilPct.toFixed(1)}% (${lockedText} locked of ${assetsText})`;
-    updateReserveGauge("pool-gauge-arc", "pool-gauge-pct", utilPct);
-    updateReserveGauge("landing-gauge-arc", "landing-gauge-pct", utilPct);
+    const reserve = renderPoolReserve(locked, assets, "");
+    const heroBar = $("hero-solv-bar");
+    heroBar.style.width = `${Math.min(100, reserve.pct)}%`;
+    heroBar.classList.toggle("under", reserve.underReserved);
+    $("hero-reserve-util").textContent = reserve.underReserved ? reserve.label : `${reserve.pctText} utilized`;
+    $("hero-locked").className = `v${reserve.underReserved ? " crimson" : ""}`;
+    $("landing-gauge-caption").textContent = reserve.underReserved
+      ? `Under-reserved: locked() exceeds totalAssets() by ${formatBaseUnits(locked - assets)}`
+      : "Invariant: locked() <= totalAssets()";
+    updateReserveGauge("landing-gauge-arc", "landing-gauge-pct", "landing-gauge-sub", reserve);
+    const archReserve = document.getElementById("arch-svg-pool-reserve");
+    if (archReserve) {
+      archReserve.textContent = reserve.underReserved ? "Under-reserved" : "100% USDT0";
+      archReserve.setAttribute("fill", reserve.underReserved ? "#DC2626" : "#059669");
+    }
 
     const oneShareWorth = assetsForShares(1_000_000n * SHARE_VIRTUAL, assets, totalShares);
     $("pool-share-price").textContent = `Share price: $${(Number(oneShareWorth) / 1_000_000).toFixed(4)}`;
@@ -3034,9 +3041,9 @@ async function refreshPool() {
     $("hero-free").textContent = freeText;
     $("hero-block").textContent = `#${blockText}`;
     $("hero-mode-label").textContent = config.fork ? "X Layer Fork Block" : "X Layer Mainnet Block";
-    $("hero-invariant").textContent = locked <= assets
-      ? `Reserve invariant verified: locked <= totalAssets (${utilPct.toFixed(1)}% of USDT0 reserves locked).`
-      : "Reserve check failed: locked exceeds totalAssets.";
+    $("hero-invariant").textContent = reserve.underReserved
+      ? `Under-reserved: locked ${lockedText} exceeds totalAssets ${assetsText} (${reserve.pctText} locked).`
+      : `Reserve invariant verified: locked <= totalAssets (${reserve.pctText} of USDT0 reserves locked).`;
 
     $("shares").textContent = formatShares(owned);
     poolSnapshot = {totalAssets: assets, totalShares, free, owned};
@@ -3054,17 +3061,43 @@ async function refreshPool() {
   }
 }
 
-function updateReserveGauge(arcId: string, pctId: string, utilPct: number) {
+/** Pool page reserve readout: gauge, bar, caption and title all switch to Under-reserved once locked > totalAssets. */
+function renderPoolReserve(locked: bigint, assets: bigint, suffix: string): ReturnType<typeof reserveState> {
+  const reserve = reserveState(locked, assets);
+  const lockedText = formatBaseUnits(locked);
+  const assetsText = formatBaseUnits(assets);
+  const bar = $("pool-util-bar");
+  bar.style.width = `${Math.min(100, reserve.pct)}%`;
+  bar.classList.toggle("under", reserve.underReserved);
+  $("pool-util-text").textContent = `${reserve.label} (${lockedText} locked of ${assetsText})`;
+  $("pool-title").textContent = reserve.underReserved ? "Under-reserved pool" : "Full-reserve solvency";
+  $("pool-gauge-caption").textContent = reserve.underReserved
+    ? `Under-reserved: locked exceeds totalAssets by ${formatBaseUnits(locked - assets)}${suffix}`
+    : `${reserve.pctText} of USDT0 reserves locked${suffix}`;
+  updateReserveGauge("pool-gauge-arc", "pool-gauge-pct", "pool-gauge-sub", reserve);
+  return reserve;
+}
+
+/** The arc saturates at the 100% cap; past it the arc turns red and the label keeps the real ratio. */
+function updateReserveGauge(arcId: string, pctId: string, subId: string, reserve: ReturnType<typeof reserveState>) {
   const arc = document.getElementById(arcId);
   const label = document.getElementById(pctId);
-  const clamped = Math.min(100, Math.max(0, utilPct));
+  const sub = document.getElementById(subId);
+  const clamped = Math.min(100, Math.max(0, reserve.pct));
   const arcLen = 283;
-  const offset = arcLen - (clamped / 100) * arcLen;
+  const offset = reserve.underReserved ? 0 : arcLen - (clamped / 100) * arcLen;
   if (arc) {
     arc.setAttribute("stroke-dashoffset", offset.toFixed(1));
-    arc.setAttribute("stroke", clamped >= 90 ? "#D97706" : "#2563EB");
+    arc.setAttribute("stroke", reserve.underReserved ? "#DC2626" : clamped >= 90 ? "#D97706" : "#2563EB");
   }
-  if (label) label.textContent = `${utilPct.toFixed(1)}%`;
+  if (label) {
+    label.textContent = reserve.pctText;
+    label.setAttribute("fill", reserve.underReserved ? "#DC2626" : "#0A0E17");
+  }
+  if (sub) {
+    sub.textContent = reserve.underReserved ? "UNDER-RESERVED" : sub.getAttribute("data-default") ?? sub.textContent;
+    sub.setAttribute("fill", reserve.underReserved ? "#DC2626" : "#64748B");
+  }
 }
 
 /* ==================== CHATGPT DOTS INTERACTIVE SHOWCASE (#section-dots) ==================== */
@@ -3411,9 +3444,11 @@ async function runSelfAudit(): Promise<SelfAuditReport> {
       const ok = locked <= assets && assets > 0n;
       const ms = Math.round(performance.now() - t0);
       const status = ok ? "pass" : "fail";
-      const detail = `CoverPool ${shortAddress(config.pool)}: locked ${formatBaseUnits(locked)} <= totalAssets ${formatBaseUnits(assets)} (free ${formatBaseUnits(free)}, claimsPaid ${formatBaseUnits(claimsPaid)}, premiums ${formatBaseUnits(premiums)}).`;
-      $("audit-kpi-solv").textContent = ok ? `${utilizationPct(locked, assets).toFixed(1)}% utilized` : "Check Failed";
-      $("audit-kpi-solv").className = `kpi-val ${ok ? "emerald" : ""}`;
+      const relation = locked <= assets ? "<=" : "> (under-reserved)";
+      const detail = `CoverPool ${shortAddress(config.pool)}: locked ${formatBaseUnits(locked)} ${relation} totalAssets ${formatBaseUnits(assets)} (free ${formatBaseUnits(free)}, claimsPaid ${formatBaseUnits(claimsPaid)}, premiums ${formatBaseUnits(premiums)}).`;
+      const reserve = reserveState(locked, assets);
+      $("audit-kpi-solv").textContent = ok ? `${reserve.pctText} utilized` : reserve.underReserved ? reserve.label : "Check Failed";
+      $("audit-kpi-solv").className = `kpi-val ${ok ? "emerald" : "crimson"}`;
       const links = [{label: "CoverPool on OKLink ↗", href: oklinkAddress(config.pool)}];
       renderAuditRow(3, status, detail, `${ms} ms`, links);
       checks.push({
