@@ -537,6 +537,7 @@ function setWorkspaceMode(mode: WorkspaceMode) {
   $<HTMLInputElement>("payments-form-vault").disabled = mode === "sandbox";
   $("load-payments").textContent = mode === "sandbox" ? "Load sample payments" : "Load payments";
   if (changed) {
+    resetInsureFlow();
     clearLedger();
     setVault("");
     $<HTMLFormElement>("file").reset();
@@ -1007,6 +1008,23 @@ function setWizardStep(step: 1 | 2 | 3) {
     pill.setAttribute("aria-selected", num === step ? "true" : "false");
   }
   if (step === 3) updateConfirmCard();
+}
+
+/** Mode switches start the insure wizard over so no Sandbox policy, quote or status carries into Live. */
+function resetInsureFlow() {
+  resetSandboxState();
+  sandboxStarted = false;
+  completedSteps.clear();
+  for (const output of document.querySelectorAll<HTMLOutputElement>("#app-shell form output")) setStatus(output, "");
+  $("confirm-vault").textContent = "—";
+  $("confirm-cert").textContent = "—";
+  $("confirm-policy").textContent = "—";
+  $("cover-confirm-pill").textContent = "Pending";
+  $("cover-confirm-pill").className = "pill";
+  $("cover-confirm-card").className = "confirm-card idle";
+  $("cover-confirm-title").textContent = "Ready to lock 7-day cover";
+  $("cover-confirm-copy").textContent = "Quote your limit and click Approve and buy to reserve 1:1 USDT0 capacity in CoverPool.";
+  setWizardStep(1);
 }
 
 function markStepDone(step: number) {
@@ -2333,9 +2351,14 @@ function updateSim(triggerPulse = false) {
   $("hero-nand-count").textContent = `${res.policyGates} NAND`;
   $("arch-tab-policy-gates").textContent = `${res.policyGates} NAND gates`;
   $("arch-tab-pricing-gates").textContent = `${res.pricingGates} NAND gates`;
-  $("arch-svg-policy-gates").textContent = `${res.policyGates} NAND gates`;
-  $("arch-svg-pricing-gates").textContent = `${res.pricingGates} NAND`;
-  $("arch-svg-claims-gates").textContent = `${res.claimsGates} NAND`;
+  for (const [svgId, text] of [
+    ["arch-svg-policy-gates", `${res.policyGates} NAND gates`],
+    ["arch-svg-pricing-gates", `${res.pricingGates} NAND`],
+    ["arch-svg-claims-gates", `${res.claimsGates} NAND`],
+  ]) {
+    const node = document.getElementById(svgId);
+    if (node) node.textContent = text;
+  }
   $("sim-policy-hash").textContent = `${res.netlistHash.slice(0, 10)}…${res.netlistHash.slice(-6)}`;
   $("sim-premium").textContent = `${formatCents(res.weeklyPremiumCents)} / wk`;
   const flagList = [res.flags.A ? "A" : "", res.flags.B ? "B" : ""].filter(Boolean).join(", ") || "None";
