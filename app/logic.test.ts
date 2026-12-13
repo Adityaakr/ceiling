@@ -283,7 +283,7 @@ test("node app/build.mjs writes DeWEB single-file HTML and Vercel static bundle"
   assert.doesNotMatch(page, /<script[^>]+src=/i);
   assert.doesNotMatch(page, /\beval\s*\(/);
   assert.doesNotMatch(page, /fonts\.googleapis|satoshi/i);
-  assert.equal(Buffer.byteLength(page) < 270 * 1024, true, `DeWEB bundle too large: ${Buffer.byteLength(page)} bytes`);
+  assert.equal(Buffer.byteLength(page) <= 12 * 24_000, true, `DeWEB bundle too large: ${Buffer.byteLength(page)} bytes`);
 
   const vercelIndex = await readFile(join(vercel, "index.html"), "utf8");
   assert.match(vercelIndex, /property="og:title"/);

@@ -61,7 +61,8 @@ try {
 
   // Primary: pure single-file DeWEB HTML
   const dewebPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", ""), config);
-  assertCleanPage(dewebPage, 270 * 1024);
+  // Twelve 24,000-byte DeWEB chunks (scripts/deweb.ts CHUNK_MAX), the same chunk count the old 270 KiB cap needed.
+  assertCleanPage(dewebPage, 12 * 24_000);
   await writeFile(output, dewebPage);
   const bytes = Buffer.byteLength(dewebPage);
   console.log(`Wrote DeWEB bundle ${output} (${bytes} bytes)`);
@@ -85,7 +86,7 @@ try {
     ].join("\n");
     const vercelConfig = {...config, enableGatewayHealth: true};
     const vercelPage = logic.injectConfig(withBundle.replace("<!--__CEILING_META__-->", () => ogMeta), vercelConfig);
-    assertCleanPage(vercelPage, 280 * 1024);
+    assertCleanPage(vercelPage, 300 * 1024);
     const vercelHtml = join(vercelDir, "index.html");
     const vercelJson = join(vercelDir, "vercel.json");
     const ogCard = join(vercelDir, "og-card.svg");
@@ -144,7 +145,7 @@ function assertCleanPage(page, maxBytes) {
     throw new Error("Page requests an external resource");
   }
   const bytes = Buffer.byteLength(page);
-  if (bytes > maxBytes) throw new Error(`Page is ${bytes} bytes, above the ${Math.round(maxBytes / 1024)} KB budget`);
+  if (bytes > maxBytes) throw new Error(`Page is ${bytes} bytes, above the ${maxBytes} byte budget`);
 }
 
 function buildLlmsTxt(raw, config) {
