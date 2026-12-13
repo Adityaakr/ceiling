@@ -2130,6 +2130,48 @@ function setArchTab(tab: "policy" | "pricing" | "claims") {
   $("arch-detail-formula").textContent = ARCH_INFO[tab].formula;
 }
 
+/** Below 680px the five architecture nodes stack top to bottom with vertical connectors; wider screens keep the row. */
+function layoutArchSvg(stacked: boolean) {
+  const svg = document.getElementById("arch-svg");
+  if (!svg) return;
+  const nodes = [...svg.querySelectorAll<SVGGElement>(":scope > g.arch-node")];
+  const lines = [...svg.querySelectorAll<SVGLineElement>(":scope > line")];
+  if (!svg.dataset.wideViewBox) svg.dataset.wideViewBox = svg.getAttribute("viewBox") ?? "";
+  for (const line of lines) {
+    if (!line.dataset.wide) line.dataset.wide = ["x1", "y1", "x2", "y2"].map(k => line.getAttribute(k)).join(",");
+  }
+  if (!stacked) {
+    svg.setAttribute("viewBox", svg.dataset.wideViewBox);
+    for (const node of nodes) node.removeAttribute("transform");
+    for (const line of lines) {
+      const [x1, y1, x2, y2] = line.dataset.wide!.split(",");
+      line.setAttribute("x1", x1); line.setAttribute("y1", y1); line.setAttribute("x2", x2); line.setAttribute("y2", y2);
+    }
+    return;
+  }
+  const width = 220;
+  const gap = 30;
+  let y = 8;
+  const bottoms: number[] = [];
+  const tops: number[] = [];
+  for (const node of nodes) {
+    const rect = node.querySelector("rect");
+    if (!rect) continue;
+    const w = Number(rect.getAttribute("width"));
+    const h = Number(rect.getAttribute("height"));
+    node.setAttribute("transform", `translate(${(width - w) / 2 - Number(rect.getAttribute("x"))} ${y - Number(rect.getAttribute("y"))})`);
+    tops.push(y);
+    bottoms.push(y + h);
+    y += h + gap;
+  }
+  lines.forEach((line, i) => {
+    if (i + 1 >= tops.length) return;
+    line.setAttribute("x1", String(width / 2)); line.setAttribute("x2", String(width / 2));
+    line.setAttribute("y1", String(bottoms[i] + 3)); line.setAttribute("y2", String(tops[i + 1] - 5));
+  });
+  svg.setAttribute("viewBox", `0 0 ${width} ${y - gap + 8}`);
+}
+
 function formatDisplayDollars(cents: number): string {
   const whole = Math.floor(Math.abs(cents) / 100);
   const frac = Math.abs(cents) % 100;
@@ -3686,6 +3728,9 @@ function boot() {
       if (key === "policy" || key === "pricing" || key === "claims") setArchTab(key);
     });
   }
+  const narrowArch = matchMedia("(max-width: 680px)");
+  layoutArchSvg(narrowArch.matches);
+  narrowArch.addEventListener("change", event => layoutArchSvg(event.matches));
   renderSimTemplates();
   applyPreset("drain-5000", true);
 
