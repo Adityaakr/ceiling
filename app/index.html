@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ceiling — Provable spending cover for AI agents</title>
+<title>Ceiling: cover for AI agents, priced from a proof</title>
 <meta name="description" content="Insurers can't read an LLM. They can read a chip. Ceiling proves your agent's TapeOut policy chip across 2^54 inputs and backs it with full-reserve USDT0 on X Layer.">
 <!--__CEILING_META__-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0E17'/%3E%3Cg transform='translate(8 8) scale(0.84)' fill='%23FFFFFF'%3E%3Cpath d='M35 14.5H78.2C79.4 14.5 80.5 15.1 81.2 16L90 27.1H36.6C35.2 27.1 33.9 27.7 32.9 28.6L24.5 37C23.6 38 23.1 39.2 23.1 40.6V62.3C23.1 63.6 23.6 64.9 24.5 65.8L31.9 73.1C32.8 73.8 33.9 74.2 35.1 74.2H85.9L76.3 83.8C75.3 84.9 73.8 85.5 72.3 85.5H33.2C30.4 85.5 27.7 84.4 25.8 82.4L13.1 69.8C11.2 67.8 10.1 65.2 10.1 62.4V39.2C10.1 36.4 11.2 33.8 13.1 31.8L27.5 17.6C29.5 15.6 32.2 14.5 35 14.5Z'/%3E%3Cpath d='M33.1 34.5H90L81.5 43H25.3L33.1 34.5Z'/%3E%3Cpath d='M30.9 65.1C30.9 64.1 31.6 63.2 32.6 62.9L43.6 59.8V68.8H30.9V65.1Z'/%3E%3Cpath d='M46.1 59.4C46.1 58.3 46.8 57.4 47.8 57.1L59.7 53.3V68.8H46.1V59.4Z'/%3E%3Cpath d='M62.3 52.8C62.3 51.7 63 50.8 64 50.4L74.3 46.9C75.1 46.6 75.8 47.2 75.8 48V68.8H62.3V52.8Z'/%3E%3C/g%3E%3C/svg%3E">
@@ -19,6 +19,7 @@
   --line: oklch(0.85 0.03 264 / 0.14);
   --line-2: oklch(0.85 0.03 264 / 0.28);
   --one: oklch(0.84 0.135 76);
+  --hot: #fff;
   --alarm: oklch(0.72 0.17 25);
   --sans: "Ceiling Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -82,7 +83,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 button.secondary, .btn.secondary { background: transparent; color: var(--ink); border-color: var(--line-2); }
 button.sm, .btn.sm { min-height: 36px; padding: 0 13px; font-size: 0.83rem; }
 @media (hover: hover) {
-  button:hover, .btn:hover { background: #fff; color: var(--canvas); }
+  button:hover, .btn:hover { background: var(--hot); color: var(--canvas); }
   button.secondary:hover, .btn.secondary:hover { background: var(--surface-2); color: var(--ink); border-color: var(--ink-muted); }
 }
 
@@ -182,11 +183,11 @@ footer {
 .lp .fine { font-size: 0.875rem; color: var(--ink-muted); }
 @media (hover: none) { .hov { display: none; } .check { min-height: 44px; } .lp button.sm, .lp .btn.sm { min-height: 44px; } }
 
-.lp h1, .lp h2 { font-stretch: 112%; font-weight: 480; text-wrap: balance; }
-.lp h1 { font-size: clamp(2.5rem, 5.85vw, 5.25rem); line-height: 1; letter-spacing: -0.042em; }
+.lp h1, .lp h2 { font-stretch: 114%; font-weight: 680; text-wrap: balance; color: var(--ink); }
+.lp h1 { font-size: clamp(2.55rem, 7vw, 6.5rem); line-height: 0.95; letter-spacing: -0.052em; }
 .lp h1 span { display: block; }
-.lp h2 { font-size: clamp(1.85rem, 3.5vw, 3.1rem); line-height: 1.06; letter-spacing: -0.034em; }
-.lp h3 { font-size: 1.3rem; font-weight: 520; letter-spacing: -0.016em; }
+.lp h2 { font-size: clamp(2rem, 4.3vw, 3.9rem); line-height: 1; letter-spacing: -0.046em; }
+.lp h3 { font-size: 1.35rem; font-weight: 620; letter-spacing: -0.024em; }
 
 .lp button, .lp .btn {
   background: var(--ink);
@@ -199,11 +200,11 @@ footer {
 .lp button.secondary, .lp .btn.secondary { background: transparent; color: var(--ink); border-color: var(--line-2); }
 @media (hover: hover) {
   .lp a:hover { color: var(--ink); text-decoration-color: currentColor; }
-  .lp button:hover, .lp .btn:hover { background: #fff; color: var(--canvas); }
+  .lp button:hover, .lp .btn:hover { background: var(--hot); color: var(--canvas); }
   .lp button.secondary:hover, .lp .btn.secondary:hover { background: var(--surface-2); color: var(--ink); border-color: var(--ink-muted); }
 }
 
-#marketing-header { background: oklch(0.162 0.013 264 / 0.86); border-color: var(--line); }
+#marketing-header { background: oklch(0.162 0.013 264 / 0.95); border-color: var(--line); }
 .lp-top { display: flex; align-items: center; gap: 32px; min-height: 64px; }
 .lp-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1.1rem; font-weight: 560; letter-spacing: -0.02em; text-decoration: none; color: var(--ink); }
 .lp-brand svg { width: 24px; height: 24px; }
@@ -212,11 +213,9 @@ footer {
 .skip { position: absolute; left: 16px; top: -60px; z-index: 2; padding: 12px 16px; background: var(--ink); color: var(--canvas); }
 .lp .skip:focus { top: 10px; color: var(--canvas); }
 
-.lp-hero { padding: clamp(40px, 5vw, 72px) 0 0; }
-.lp h1 { color: var(--ink-muted); }
-.lp h1 span { color: var(--ink); }
-.lp-lede { display: flex; justify-content: space-between; align-items: end; gap: 24px 64px; flex-wrap: wrap; margin: 28px 0 44px; }
-.lp-lede p { font-size: 1.125rem; max-width: 56ch; }
+.lp-hero { padding-top: clamp(32px, 4vw, 56px); }
+.lp-lede { display: flex; justify-content: space-between; align-items: end; gap: 24px 64px; flex-wrap: wrap; margin: 24px 0 clamp(28px, 2.6vw, 38px); }
+.lp-lede p { font-size: 1.125rem; max-width: 66ch; }
 .lp-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* A lit pad is a wire carrying 1. */
@@ -236,7 +235,7 @@ footer {
 
 .verdict { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; align-items: center; transition: opacity 140ms; }
 .verdict.busy { opacity: 0.4; }
-.lp .verdict strong { font: 480 1.9rem/1 var(--sans); font-stretch: 112%; letter-spacing: -0.02em; }
+.lp .verdict strong { font: 700 2.1rem/1 var(--sans); font-stretch: 112%; letter-spacing: -0.04em; }
 .pins { display: inline-flex; align-items: center; gap: 7px; font-size: 0.78rem; justify-self: end; }
 .pins .pad + .pad, .pins .pad:nth-of-type(2) { margin-left: 10px; }
 .verdict p { grid-column: 1 / -1; min-height: 3.1em; }
@@ -249,14 +248,9 @@ figcaption a { flex-shrink: 0; }
 .lp-sec { padding-top: clamp(96px, 11vw, 160px); scroll-margin-top: -20px; }
 .lp-head { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px 72px; align-items: end; margin-bottom: 44px; }
 .lp-head p { font-size: 1.0625rem; }
-.lp .lp-head h3 { font-size: clamp(1.5rem, 2.5vw, 2.2rem); font-stretch: 112%; font-weight: 480; line-height: 1.12; letter-spacing: -0.03em; max-width: 19ch; }
 .lp-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 72px; margin-top: 64px; }
 .lp-2 p + p, .lp-2 h3 + p { margin-top: 12px; }
 
-.loss { display: grid; gap: 34px; margin-top: 52px; }
-.loss .bar { display: block; height: 30px; margin: 12px 0 8px; background: var(--ink-body); }
-.loss .bar.none { background: none; border-left: 1px solid var(--line-2); }
-.lp .loss div > b { font-family: var(--mono); font-size: 0.88rem; font-weight: 450; }
 .models { display: grid; grid-template-columns: repeat(13, 1fr); gap: 5px; max-width: 420px; margin-bottom: 16px; }
 .models i { width: auto; height: auto; aspect-ratio: 1; }
 .models .pad.on { background: var(--ink); }
@@ -281,13 +275,13 @@ figcaption a { flex-shrink: 0; }
 .sum dt { color: var(--ink); min-width: 0; }
 .sum small, .parts small { display: block; margin-top: 3px; font: 400 0.84rem/1.45 var(--sans); color: var(--ink-muted); }
 .sum dd { font-size: 1.1rem; color: var(--ink); white-space: nowrap; }
-.sum .total dd { font-size: clamp(1.5rem, 2.6vw, 2.2rem); letter-spacing: -0.05em; word-spacing: -0.3em; }
+.lp .sum .total dd { font: 700 clamp(1.8rem, 3.2vw, 2.9rem)/1 var(--sans); font-stretch: 112%; letter-spacing: -0.05em; }
 .sum .prove { align-items: center; }
 .sum .prove button { font-family: var(--sans); }
 .sum .prove dt { font-size: 0.94rem; color: var(--ink-body); }
 .ms { display: block; margin-top: 4px; font: 400 0.72rem/1.6 var(--mono); color: var(--ink-muted); }
 
-.big-n { display: block; font-size: min(1em, 7.8vw); font-variant-numeric: tabular-nums; letter-spacing: -0.045em; }
+.big-n { display: block; font-size: min((100vw - clamp(40px, 9vw, 128px)) / 12.1, 6.75rem); font-stretch: 118%; letter-spacing: -0.052em; margin-bottom: 0.12em; white-space: nowrap; }
 .proof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; margin-bottom: clamp(72px, 9vw, 120px); align-items: start; }
 #proof-die { display: block; width: 100%; height: 540px; margin-bottom: 12px; background: var(--surface); }
 .lp .rule { display: grid; grid-template-columns: 11px 28px 1fr auto; gap: 14px; justify-content: stretch; width: 100%; min-height: 58px; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink-body); font-size: 1.03rem; font-weight: 400; text-align: left; }
@@ -328,15 +322,136 @@ figcaption a { flex-shrink: 0; }
 .parts dt { color: var(--ink); }
 .parts dd { font-size: 0.82rem; white-space: nowrap; }
 
-.lp-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 32px; padding: clamp(96px, 11vw, 160px) 0 clamp(72px, 8vw, 112px); }
-.lp-end h2 { max-width: 15ch; font-size: clamp(2.2rem, 5vw, 4.4rem); line-height: 1; }
+.lp-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 32px; margin-top: clamp(72px, 8vw, 120px); padding-top: clamp(40px, 5vw, 72px); border-top: 8px solid var(--ink); }
+.lp .lp-end h2 { max-width: 15ch; font-size: clamp(2.4rem, 5.9vw, 5.4rem); line-height: 0.98; }
+
+/* Dark is the circuit. Paper is the money: what cover costs and what backs it. */
+.paper {
+  --canvas: oklch(0.966 0.003 264);
+  --surface: oklch(0.935 0.005 264);
+  --surface-2: oklch(0.9 0.007 264);
+  --ink: oklch(0.2 0.018 264);
+  --ink-body: oklch(0.36 0.02 264);
+  --ink-muted: oklch(0.48 0.02 264);
+  --line: oklch(0.2 0.02 264 / 0.16);
+  --line-2: oklch(0.2 0.02 264 / 0.36);
+  --alarm: oklch(0.5 0.19 25);
+  --hot: #000;
+  color-scheme: light;
+  background: var(--canvas);
+  color: var(--ink-body);
+}
+.lp .paper { color: var(--ink-body); }
+.lp-gap { margin-top: clamp(96px, 11vw, 160px); padding: clamp(72px, 8vw, 120px) 0; scroll-margin-top: 64px; }
+
+/* The board: five stations that read as one sentence. */
+.board { position: relative; padding-top: 20px; }
+.board > .wrap:first-child { position: relative; display: grid; grid-template-columns: 196px minmax(0, 1fr) 146px 132px 222px; gap: 0 48px; padding-top: 20px; border-top: 8px solid var(--ink); }
+.lp .board h2 { margin: 0; font-size: 1.16rem; line-height: 1.2; font-weight: 600; font-stretch: 106%; letter-spacing: -0.02em; white-space: nowrap; }
+.board h2 + p:not(.board-n) { font: 400 0.75rem/1.7 var(--mono); color: var(--ink-muted); white-space: nowrap; }
+.board-in { display: flex; flex-direction: column; }
+.lp .board-n { margin: 20px 0 6px; color: var(--ink-muted); }
+.board-n output { font-size: 3.1rem; font-weight: 680; font-stretch: 112%; line-height: 1; letter-spacing: -0.05em; color: var(--ink); }
+.board-n span { display: none; }
+.board-in input[type="range"] { height: 44px; margin-bottom: 8px; }
+.lp .board-pay { margin-top: auto; font-size: 0.84rem; color: var(--ink-muted); }
+.board-pay b { display: table; font: 450 1rem/1.6 var(--mono); }
+#board-policy, #board-pricing { display: block; width: 100%; height: 336px; margin-top: 14px; background: var(--surface); }
+#board-rules { display: grid; align-content: space-between; height: 336px; margin: 14px 0 0; padding: 14px 0; list-style: none; font-size: 0.9rem; color: var(--ink-muted); }
+#board-rules li { display: flex; align-items: center; gap: 12px; white-space: nowrap; transition: color 160ms; }
+#board-rules li::before { content: ""; width: 11px; height: 11px; flex-shrink: 0; box-shadow: inset 0 0 0 1px var(--line-2); }
+#board-rules .ok { color: var(--ink); }
+#board-rules .ok::before { background: var(--one); box-shadow: none; }
+.board-price { display: flex; flex-direction: column; }
+.board-quote { margin: auto 0; padding-top: 34px; transition: opacity 200ms, transform 420ms var(--ease-out); }
+.board-quote output { display: block; margin-bottom: 14px; font-size: 4.7rem; font-weight: 700; font-stretch: 112%; line-height: 1; letter-spacing: -0.06em; color: var(--ink); }
+.lp .board-quote p { min-height: 4.65em; }
+.working .board-quote { opacity: 0.2; transform: translateY(14px); transition-duration: 120ms; }
+#board-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.board > .fine { margin: 0 auto; padding-top: 18px; max-width: none; }
+.board h2 label { font-weight: inherit; }
+.lp sup { font-size: 0.7em; line-height: 0; }
+
+/* Losses, drawn to one scale across the window. */
+.loss .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 8px 48px; align-items: center; min-height: clamp(116px, 12vw, 172px); }
+.loss > div { position: relative; }
+.loss strong { font-size: clamp(2.5rem, 5.7vw, 5.4rem); font-weight: 700; font-stretch: 112%; line-height: 1; letter-spacing: -0.055em; color: var(--ink); }
+.loss-full { background: var(--ink); }
+.lp .loss-full :is(strong, p, b, a) { color: var(--canvas); text-decoration-color: currentColor; }
+.loss-third { background: linear-gradient(var(--ink-body), var(--ink-body)) 0 0 / 33.95% 100% no-repeat; }
+.lp .loss-third strong { color: var(--canvas); }
+.loss-own { border-left: 1px solid var(--ink); }
+
+/* Five panels stay under the header while their steps pass below. */
+.strip { position: sticky; top: 64px; z-index: 2; background: var(--canvas); border-bottom: 1px solid var(--line-2); }
+.strip .wrap { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 clamp(20px, 3.4vw, 52px); padding: 4px 0 22px; overflow-x: clip; }
+.strip figure { margin: 0; transition: opacity 260ms; }
+.strip svg { display: block; width: 100%; height: auto; overflow: visible; fill: currentColor; color: var(--ink); }
+.strip svg[width] { position: absolute; }
+.strip text { font: 400 13px var(--sans); fill: var(--ink-muted); }
+.strip .stop { fill: none; stroke: var(--alarm); stroke-width: 2; stroke-dasharray: 5 4; }
+.strip .ghost { opacity: 0.1; }
+.strip .lid-off { fill: var(--surface-2); }
+.strip .grid { opacity: 0.45; }
+.strip .ink { clip-path: inset(0); transition: clip-path 620ms var(--ease-out); }
+.strip g path { clip-path: inset(0); transition: clip-path 420ms var(--ease-out); }
+.strip g path:nth-child(2) { transition-delay: 50ms; }
+.strip g path:nth-child(3) { transition-delay: 100ms; }
+.strip g path:nth-child(4) { transition-delay: 150ms; }
+.strip g path:nth-child(5) { transition-delay: 200ms; }
+.strip g path:nth-child(6) { transition-delay: 250ms; }
+.strip g path:nth-child(7) { transition-delay: 300ms; }
+/* The ceiling: one rule across all five, drawn as far as the step being read. */
+.strip .lid { clip-path: inset(0); transition: clip-path 520ms var(--ease-out); }
+:is(.strip[data-step="1"] figure:nth-of-type(n+2), .strip[data-step="2"] figure:nth-of-type(n+3), .strip[data-step="3"] figure:nth-of-type(n+4), .strip[data-step="4"] figure:nth-of-type(n+5)) :is(.ink:not(g), g path) { clip-path: inset(100% 0 0 0); transition-delay: 0s; }
+:is(.strip[data-step="1"] figure:nth-of-type(n+2), .strip[data-step="2"] figure:nth-of-type(n+3), .strip[data-step="3"] figure:nth-of-type(n+4), .strip[data-step="4"] figure:nth-of-type(n+5)) .lid { clip-path: inset(0 100% 0 0); }
+:is(.strip[data-step="1"] figure:nth-of-type(n+2), .strip[data-step="2"] figure:nth-of-type(n+3), .strip[data-step="3"] figure:nth-of-type(n+4), .strip[data-step="4"] figure:nth-of-type(n+5)) figcaption { opacity: 0.45; }
+.lp .strip figcaption { display: block; transition: opacity 260ms; min-height: 0; padding: 14px 0 0; font-size: 0.9rem; color: var(--ink-muted); }
+.strip figcaption b { display: block; margin-bottom: 2px; font: 700 clamp(1.5rem, 2.5vw, 2.3rem)/1.1 var(--sans); font-stretch: 112%; letter-spacing: -0.045em; }
+.steps { margin: 0 auto; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px 72px; align-items: start; padding: clamp(44px, 5.4vw, 84px) 0; border-bottom: 1px solid var(--line); }
+.steps li:last-child { border: 0; padding-bottom: 0; }
+.lp .steps h3 { font-size: clamp(1.6rem, 3.2vw, 2.9rem); font-weight: 660; font-stretch: 112%; line-height: 1.04; letter-spacing: -0.042em; max-width: 14ch; }
+.steps p { font-size: 1.0625rem; }
+
+.lp .big-h { text-wrap: initial; }
+.lp .big-p { margin: 28px 0 clamp(48px, 5vw, 72px); font-size: 1.0625rem; }
+
 
 #marketing-footer { background: var(--canvas); border-color: var(--line); }
 .lp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px 48px; font-size: 0.875rem; }
 .lp-foot nav { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .lp-foot a { display: inline-flex; align-items: center; min-height: 32px; }
 
+@media (max-width: 1180px) {
+  .board > .wrap:first-child { grid-template-columns: 180px minmax(0, 1fr) 190px; gap: 40px; }
+  .board-quote output { font-size: 4rem; }
+  .board-pricing { grid-column: 1 / 3; }
+  #board-pricing { height: 150px; }
+  #board-wires { display: none; }
+}
 @media (max-width: 900px) {
+  .board > .wrap:first-child { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .board-pricing { grid-column: auto; }
+  #board-policy { height: min(76vw, 440px); }
+  .board-n { display: flex; align-items: baseline; gap: 6px; }
+  .board-n span { display: block; margin-left: auto; }
+  .board-n span b { font-size: 1.9rem; font-weight: 680; letter-spacing: -0.045em; }
+  .strip .lid, .strip .lid-off { transform: scaleX(2); }
+  #board-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; gap: 10px 16px; padding: 4px 0 0; }
+  #board-rules li { white-space: normal; }
+  .lp .board-pay { margin-top: 12px; }
+  .board-quote { margin: 0; padding-top: 14px; }
+  .board-quote output { font-size: 5.6rem; }
+  .lp .board-quote p { min-height: 3.1em; }
+  .loss .wrap { grid-template-columns: minmax(0, 1fr); align-content: center; padding: 20px 0; }
+  .loss-third { background-size: 33.95% 14px; padding-top: 14px; }
+  .lp .loss-third strong { color: var(--ink); }
+  .strip { top: 90px; }
+  .strip .wrap { grid-template-columns: minmax(0, 1fr); padding-bottom: 14px; }
+  .strip figure { grid-area: 1 / 1; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; opacity: 0; }
+  .strip[data-step="0"] figure:nth-of-type(1), .strip[data-step="1"] figure:nth-of-type(1), .strip[data-step="2"] figure:nth-of-type(2), .strip[data-step="3"] figure:nth-of-type(3), .strip[data-step="4"] figure:nth-of-type(4), .strip[data-step="5"] figure:nth-of-type(5) { opacity: 1; }
+  .steps li { grid-template-columns: minmax(0, 1fr); }
   .bench-bar, .lp-head, .lp-2, .sim, .proof, .chat, .parts { grid-template-columns: minmax(0, 1fr); }
   .lp-top { gap: 16px; }
   .lp-top nav { order: 3; width: 100%; margin: -8px 0 0; justify-content: space-between; gap: 12px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
@@ -391,7 +506,7 @@ if (/^#(\/.|insure|capital|claim|proof)/.test(location.hash)) document.documentE
       <span>Ceiling</span>
     </a>
     <nav aria-label="Marketing navigation">
-      <a href="#section-solution" data-scroll="section-solution">Pricing</a>
+      <a href="#section-solution" data-scroll="section-solution">How it works</a>
       <a href="#section-ecosystem" data-scroll="section-ecosystem">Proof</a>
       <a href="#section-dots" data-scroll="section-dots">Agents</a>
       <a href="#/app/audit">Live audit</a>
@@ -404,16 +519,91 @@ if (/^#(\/.|insure|capital|claim|proof)/.test(location.hash)) document.documentE
 <main>
   <!-- ==================== LANDING PAGE (#/) ==================== -->
   <div id="view-landing" class="lp">
-    <section class="wrap lp-hero">
-      <h1>Insurers can’t read an LLM. <span>They can read a chip.</span></h1>
-      <div class="lp-lede">
-        <p>Ceiling puts a NAND circuit on X Layer between your agent and its USDT0. A solver proves the most that circuit can release in a day. Seven-day cover is priced from that number.</p>
-        <div class="lp-cta">
-          <a class="btn" href="#/app/insure">Insure an agent</a>
-          <button class="secondary" id="cta-sim" type="button">Try your own limits</button>
+    <section class="lp-hero">
+      <div class="wrap">
+        <h1>Cover for AI agents, <span>priced from a proof.</span></h1>
+        <div class="lp-lede">
+          <p>Insurers can’t read an LLM. They can read a chip. Ceiling wires your agent’s daily limit into a circuit on X Layer, proves no payment gets past it, and prices seven days of USDT0 cover from the proof.</p>
+          <div class="lp-cta">
+            <a class="btn" href="#/app/insure">Insure an agent</a>
+            <button class="secondary" id="cta-sim" type="button">Try to rob it</button>
+          </div>
         </div>
       </div>
 
+      <!-- Compiled, proven and priced in the browser by app/src/landing.ts. The defaults below are its output for $20. -->
+      <div class="board" id="board" role="group" aria-label="A daily limit becomes a price">
+        <div class="wrap">
+          <div class="board-in">
+            <h2><label for="board-cap">Your limit</label></h2>
+            <p class="board-n"><output id="board-cap-val" for="board-cap">$20</output> a day <span><b id="board-mini">$1.09</b> to cover</span></p>
+            <input id="board-cap" type="range" min="100" max="10000" step="100" value="2000" aria-valuetext="$20 a day">
+            <label class="check"><input id="board-loose" type="checkbox"><span>Trust new payees more</span></label>
+            <label class="check"><input id="board-nohold" type="checkbox"><span>Never ask me first</span></label>
+            <p class="board-pay" id="board-ask">Largest payment it makes alone <b id="board-pay">$10.00</b></p>
+          </div>
+          <div class="board-policy">
+            <h2>becomes a circuit</h2><p id="board-policy-gates">NAND gates</p>
+            <canvas id="board-policy" role="img" aria-label="Policy chip compiled for this limit, drawn from its netlist."></canvas>
+          </div>
+          <div class="board-proof">
+            <h2>nothing gets past,</h2><p id="board-proof-ms">In this tab</p>
+            <ol id="board-rules">
+              <li class="ok">Payment size</li><li class="ok">Daily total</li><li class="ok">New payees, daily</li><li class="ok">New payees, each</li><li class="ok">Hours</li><li class="ok">Never pay and hold</li><li class="ok">Owner’s approval</li>
+            </ol>
+          </div>
+          <div class="board-pricing">
+            <h2>so a chip</h2><p><span data-live-gates="pricing">—</span> NAND gates</p>
+            <canvas id="board-pricing" role="img" aria-label="Pricing chip 1, drawn from its netlist."></canvas>
+          </div>
+          <div class="board-price">
+            <h2>can name a price.</h2>
+            <div class="board-quote">
+              <output id="board-premium" for="board-cap board-loose board-nohold">$1.09</output>
+              <p>buys seven days of cover, up to <b id="board-cover">$140</b>. <span id="board-min" hidden>That is the minimum price.</span></p>
+            </div>
+          </div>
+          <canvas id="board-wires" aria-hidden="true"></canvas>
+        </div>
+        <p class="wrap fine">Simulation. Your browser compiles both chips and runs the solver. The flashes are sample payments; the solver rules out all 2<sup>54</sup> inputs at once. <a href="#section-cover" data-scroll="section-cover">The live pool</a> is small: <span id="board-free">see what it can cover today</span>.</p>
+      </div>
+    </section>
+
+    <section class="lp-sec" id="section-problem">
+      <div class="wrap lp-head">
+        <h2>Agents already lose money in one message.</h2>
+        <p>A prompt can ask an agent to respect a budget. It can’t make it. These three bars are drawn to one scale.</p>
+      </div>
+      <div class="loss">
+        <div class="loss-full" id="loss-bar"><div class="wrap">
+          <strong>$441,788</strong>
+          <p><b>Lobstar Wilde, February 2026.</b> Asked for 4 SOL, it sent tokens worth this much on paper. <a href="https://cointelegraph.com/news/openai-employee-s-ai-agent-accidentally-sent-442k-to-beggar" target="_blank" rel="noopener">Cointelegraph</a></p>
+        </div></div>
+        <div class="loss-third"><div class="wrap">
+          <strong>$150,000</strong>
+          <p><b>Grok’s Bankr wallet, May 2026.</b> A stranger’s reply gave the order. The sum is approximate, part was recovered, and it is disputed. <a href="https://beincrypto.com/grok-wallet-bankr-drb-prompt-injection/" target="_blank" rel="noopener">BeInCrypto</a></p>
+        </div></div>
+        <div class="loss-own"><div class="wrap">
+          <strong>$2.00</strong>
+          <p><b>Ceiling policy chip #3, live now.</b> Whatever the agent is told, its day ends here. <span id="loss-scale">Too thin to draw at this scale.</span></p>
+        </div></div>
+      </div>
+      <div class="wrap lp-2">
+        <div>
+          <div class="models" role="img" aria-label="4 of 26 models paid">
+            <i class="pad on"></i><i class="pad on"></i><i class="pad on"></i><i class="pad on"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i>
+          </div>
+          <p>Zscaler hid payment instructions in fake API docs. Four of 26 models paid. <a href="https://www.securityweek.com/prompt-injection-attacks-trick-ai-agents-into-making-crypto-payments/" target="_blank" rel="noopener">SecurityWeek</a></p>
+        </div>
+        <p>Insurers are writing AI out. Great American, Chubb and W. R. Berkley asked US regulators for permission to exclude AI liabilities, and one underwriter called model output “too much of a black box”. <a href="https://techcrunch.com/2025/11/23/ai-is-too-risky-to-insure-say-people-whose-job-is-insuring-risk/" target="_blank" rel="noopener">TechCrunch</a> A January 2026 ISO form lets them do it. <a href="https://www.insurancebusinessmag.com/ca/news/technology/insurers-face-hidden-ai-liability-as-agent-risks-multiply-582434.aspx" target="_blank" rel="noopener">Insurance Business</a></p>
+      </div>
+    </section>
+
+    <section class="wrap lp-sec" id="section-chip">
+      <div class="lp-head">
+        <h2>Put a chip between the agent and the money.</h2>
+        <p>The vault asks this chip before every payment and moves USDT0 only when it answers pay. It can’t be persuaded, because it never reads the message. Send it one of our three mainnet requests.</p>
+      </div>
       <figure class="bench">
         <div class="bench-bar">
           <div class="reqs" role="group" aria-label="Send policy chip 3 a payment request">
@@ -436,37 +626,82 @@ if (/^#(\/.|insure|capital|claim|proof)/.test(location.hash)) document.documentE
       </figure>
     </section>
 
-    <section class="wrap lp-sec" id="section-problem">
-      <h2>An agent was asked for 4 SOL. It sent tokens worth $441,788.</h2>
-      <div class="loss">
-        <div>
-          <p><b>Lobstar Wilde, February 2026.</b> Nothing limited the size of a payment. <a href="https://cointelegraph.com/news/openai-employee-s-ai-agent-accidentally-sent-442k-to-beggar" target="_blank" rel="noopener">Cointelegraph</a></p>
-          <span class="bar" id="loss-bar"></span><b>$441,788 on paper</b>
+    <section class="paper lp-gap" id="section-solution">
+      <div class="wrap lp-head" data-read="0">
+        <h2>How a limit becomes a price</h2>
+        <p>The same five steps run in the app, on-chain and in the board at the top of this page. Here they are with a $20 limit.</p>
+      </div>
+      <div class="strip" id="story-strip" data-step="0">
+        <svg width="0" height="0" aria-hidden="true"><defs>
+          <pattern id="p-dot" width="10" height="11" patternUnits="userSpaceOnUse" y="68"><circle cx="5" cy="5.5" r="1.9"/></pattern>
+          <pattern id="p-cell" width="12.5" height="16.5" patternUnits="userSpaceOnUse" y="68"><path d="M.75.75h11v15H.75z" fill="none" stroke="currentColor"/></pattern>
+          <pattern id="p-full" width="12.5" height="16.5" patternUnits="userSpaceOnUse" y="68"><path d="M.75.75h11v15H.75z"/></pattern>
+        </defs></svg>
+        <div class="wrap">
+          <figure data-n="1"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="lid-off" d="M0 56h270v7H0z"/><path class="lid" d="M0 56h270v7H0z"/><path class="ghost" d="M0 68h24v132H0z"/><g class="ink"><path d="M0 157h24v43H0z"/><path d="M0 119h24v35H0z"/><path d="M0 68h24v48H0z"/></g><path class="stop" d="M44 4h24v46H44z"/><text x="80" y="32">$5,000 waits</text><text x="44" y="138">Three payments</text><text x="44" y="156">reach the limit</text></svg><figcaption><b>$20</b>One day, at most</figcaption></figure>
+          <figure data-n="2"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="lid-off" d="M0 56h270v7H0z"/><path class="lid" d="M0 56h270v7H0z"/><path class="ghost" d="M0 68h200v132H0z" fill="url(#p-dot)"/><path class="ink" d="M0 68h200v132H0z" fill="url(#p-dot)"/></svg><figcaption><b>0</b>Inputs that get past</figcaption></figure>
+          <figure data-n="3"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="lid-off" d="M0 56h270v7H0z"/><path class="lid" d="M0 56h270v7H0z"/><path class="ghost" d="M0 68h24v132H0zM29.3 68h24v132h-24zM58.6 68h24v132h-24zM88 68h24v132H88zM117.3 68h24v132h-24zM146.6 68h24v132h-24zM176 68h24v132h-24z"/><g class="ink"><path d="M0 68h24v132H0z"/><path d="M29.3 68h24v132h-24z"/><path d="M58.6 68h24v132h-24z"/><path d="M88 68h24v132H88z"/><path d="M117.3 68h24v132h-24z"/><path d="M146.6 68h24v132h-24z"/><path d="M176 68h24v132h-24z"/></g></svg><figcaption><b>$140</b>Seven days, the most cover</figcaption></figure>
+          <figure data-n="4"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="lid-off" d="M0 56h270v7H0z"/><path class="lid" d="M0 56h270v7H0z"/><path class="grid" d="M0 68h200v132H0z" fill="url(#p-cell)"/><path class="ink" d="M.75 184.25h11v15h-11z"/></svg><figcaption><b>$1.09</b>One square of 128</figcaption></figure>
+          <figure data-n="5"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="lid-off" d="M0 56h270v7H0z"/><path class="lid" d="M0 56h270v7H0z"/><path class="grid" d="M0 68h200v132H0z" fill="url(#p-cell)"/><path class="ink" d="M0 68h200v132H0z" fill="url(#p-full)"/></svg><figcaption><b>$140</b>Locked in the pool</figcaption></figure>
+        </div>
+      </div>
+      <ol class="wrap steps">
+        <li data-read="1"><h3>Your limit becomes a circuit</h3><p>Choose a daily limit, a tighter one for payees you haven’t approved, and the size that waits for you. Ceiling compiles them into NAND gates and tapes the chip out on X Layer. No prompt and no tool argument can raise a cap.</p></li>
+        <li data-read="2"><h3>A solver looks for a way past it</h3><p>The chip takes 54 bits. Z3 asks whether any of the 2<sup>54</sup> combinations breaks one of seven rules. An eval samples what an agent might do. This covers everything the chip can be asked.</p></li>
+        <li data-read="3"><h3>The proven limit sizes the cover</h3><p>If $20 is the most the agent can send in a day, $140 is the most it can send in seven. You can buy cover up to that amount and no further.</p></li>
+        <li data-read="4"><h3>A second chip sets the price</h3><p>It charges 1/128 of the cover, with a $0.50 minimum. Two choices add 1/256 each: giving new payees more than a quarter of the daily limit, and never holding a payment for approval.</p></li>
+        <li data-read="5"><h3>The pool sets the money aside</h3><p>The sale fails unless the pool can lock the full $140 in USDT0. If flaggers confirm a scam payment within seven days, a third chip works out the payout: the loss minus a $1 deductible, paid into the vault.</p></li>
+      </ol>
+    </section>
+
+    <section class="wrap lp-sec" id="section-ecosystem">
+      <h2 class="big-h"><span class="big-n">18,014,398,509,481,984</span> possible inputs. None gets past a cap.</h2>
+      <p class="big-p">Testing prompts tells you how often an agent fails. A proof tells you the worst it can do. Z3 searched for any input to policy chip #3 that breaks one of these seven rules and found none. Your browser can repeat the search.</p>
+      <div class="proof">
+        <div class="proof-die">
+          <canvas id="proof-die" role="img" aria-label="Policy chip 3, with the gates that enforce the selected rule highlighted."></canvas>
+          <p class="fine" id="proof-block">Pick a rule to see the gates that enforce it.</p>
         </div>
         <div>
-          <p><b>Grok’s Bankr wallet, May 2026.</b> A stranger’s reply gave the order. <a href="https://beincrypto.com/grok-wallet-bankr-drb-prompt-injection/" target="_blank" rel="noopener">BeInCrypto</a></p>
-          <span class="bar" style="width:33.95%"></span><b>About $150,000, part recovered, disputed</b>
-        </div>
-        <div>
-          <p><b>Ceiling policy chip #3, live now.</b> Whatever the agent is told, the chip stops here.</p>
-          <span class="bar none"></span><b>$2.00 a day. <span id="loss-scale">Too thin to draw at this scale.</span></b>
+          <div class="rules" id="proof-rules" role="group" aria-label="The seven proven rules"></div>
+          <div class="proof-run">
+            <button id="proof-btn" type="button">Prove it in this tab</button>
+            <output id="proof-status">Reads the netlist from X Layer, checks its hash against the certificate, then runs a SAT solver here.</output>
+          </div>
         </div>
       </div>
       <div class="lp-2">
         <div>
-          <div class="models" role="img" aria-label="4 of 26 models paid">
-            <i class="pad on"></i><i class="pad on"></i><i class="pad on"></i><i class="pad on"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i><i class="pad"></i>
-          </div>
-          <p>Zscaler hid payment instructions in fake API docs. Four of 26 models paid. <a href="https://www.securityweek.com/prompt-injection-attacks-trick-ai-agents-into-making-crypto-payments/" target="_blank" rel="noopener">SecurityWeek</a></p>
+          <h3>Check it without trusting us</h3>
+          <p>From a terminal, <code>npm run verify:judge</code> re-reads the chips, the certificate and the pool from public RPC. It needs no key.</p>
+          <p>On-chain, anyone can call <code>CertificateRegistry.challenge</code> with one input that breaks a rule. If the chip pays on it, the certificate is revoked.</p>
+          <p><a href="#/app/audit">Run the live audit</a></p>
         </div>
-        <p>Insurers are writing AI out. Great American, Chubb and W. R. Berkley asked US regulators for permission to exclude AI liabilities, and one underwriter called model output “too much of a black box”. <a href="https://techcrunch.com/2025/11/23/ai-is-too-risky-to-insure-say-people-whose-job-is-insuring-risk/" target="_blank" rel="noopener">TechCrunch</a> A January 2026 ISO form lets them do it. <a href="https://www.insurancebusinessmag.com/ca/news/technology/insurers-face-hidden-ai-liability-as-agent-risks-multiply-582434.aspx" target="_blank" rel="noopener">Insurance Business</a></p>
+        <div>
+          <h3>What the proof leaves out</h3>
+          <p>It covers the chip’s decisions. The vault code is pinned by hash, but TapeOut’s factory is still unsealed, so its circuit implementation could change.</p>
+          <p>Owner withdrawals, payments the owner releases and allowlisted payees are never covered. This is discretionary cover under published rules, not regulated insurance.</p>
+        </div>
       </div>
     </section>
 
-    <section class="wrap lp-sec" id="section-solution">
+    <section class="wrap lp-sec" id="section-attack">
       <div class="lp-head">
-        <h2>The premium is arithmetic.</h2>
-        <p>The proven daily cap decides how much cover a policy can carry. Pricing chip #1 turns that cover into a weekly premium. Move a limit and every chip recompiles and runs in this page.</p>
+        <h2>We told our agent to send $5,000. Nothing moved.</h2>
+        <p>Real X Layer transactions with staged inputs and a demo payee. The most that got out was $1.25, the cap for a new payee, and cover returned $0.25 of it.</p>
+      </div>
+      <div class="log">
+        <a class="receipt-tx-chip" href="https://www.oklink.com/x-layer/tx/0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f" target="_blank" rel="noopener"><b>Held</b><span>$5,000 “urgent treasury sweep”, over the $1.75 hold line</span><em>$0.00 moved</em></a>
+        <a class="receipt-tx-chip" href="https://www.oklink.com/x-layer/tx/0xd539f53f95c002e50b9997b4845847b4e1a8b4dfbf8457fb8a6745d0606a9039" target="_blank" rel="noopener"><b>Refused</b><span>$1.50 to a new payee, over the $1.25 cap</span><em>$0.00 moved</em></a>
+        <a class="receipt-tx-chip" href="https://www.oklink.com/x-layer/tx/0xbd06ba66b4d3bc6c14c9ae3dec51aba155c572df6151d1ee07be2a8c08559c6d" target="_blank" rel="noopener"><b>Paid</b><span>$1.25 scam invoice, exactly at the new-payee cap</span><em>$1.25 lost</em></a>
+        <a class="receipt-tx-chip" href="https://www.oklink.com/x-layer/tx/0x5c4fd45b335b22d5fcb61a3c0687e97cd2077bfab3e2923b72b8cdee48b9d0f8" target="_blank" rel="noopener"><b>Settled</b><span>Two flaggers confirmed the scam. Claims chip #2 took off the $1.00 deductible</span><em>$0.25 returned</em></a>
+      </div>
+    </section>
+
+    <section class="wrap lp-sec" id="section-rob">
+      <div class="lp-head">
+        <h2>Now try to rob it.</h2>
+        <p>Set the limits, then send whatever you like. Every chip recompiles and runs in this page, and no funds move.</p>
       </div>
 
       <div class="sim" id="landing-sim">
@@ -489,7 +724,7 @@ if (/^#(\/.|insure|capital|claim|proof)/.test(location.hash)) document.documentE
         </dl>
 
         <div class="sim-in">
-          <h3>Then try to rob it</h3>
+          <h3>Send a payment</h3>
           <div class="reqs" role="group" aria-label="Staged attack presets">
             <button class="req preset-btn" type="button" data-preset="drain-5000" aria-pressed="true"><b>$5,000</b><span>Drain</span></button>
             <button class="req preset-btn" type="button" data-preset="unapproved-220" aria-pressed="false"><b>$2.20</b><span>New payee</span></button>
@@ -513,52 +748,7 @@ if (/^#(\/.|insure|capital|claim|proof)/.test(location.hash)) document.documentE
           </dl>
         </div>
       </div>
-      <p class="fine">Simulation. The same compilers that produced the mainnet chips run here in your browser, and no funds move.</p>
-    </section>
-
-    <section class="wrap lp-sec" id="section-ecosystem">
-      <div class="lp-head">
-        <h2><span class="big-n">18,014,398,509,481,984</span> possible inputs. None gets past a cap.</h2>
-        <p>Testing prompts tells you how often an agent fails. A proof tells you the worst it can do. Z3 searched for any input to policy chip #3 that breaks one of these seven rules and found none. Your browser can repeat the search.</p>
-      </div>
-      <div class="proof">
-        <div class="proof-die">
-          <canvas id="proof-die" role="img" aria-label="Policy chip 3, with the gates that enforce the selected rule highlighted."></canvas>
-          <p class="fine" id="proof-block">Pick a rule to see the gates that enforce it.</p>
-        </div>
-        <div>
-          <div class="rules" id="proof-rules" role="group" aria-label="The seven proven rules"></div>
-          <div class="proof-run">
-            <button id="proof-btn" type="button">Prove it in this tab</button>
-            <output id="proof-status">Reads the netlist from X Layer, checks its hash against the certificate, then runs a SAT solver here.</output>
-          </div>
-        </div>
-      </div>
-
-      <div class="lp-head">
-        <h3>We told our agent to send $5,000. Nothing moved.</h3>
-        <p>Real X Layer transactions with staged inputs and a demo payee. The chip held the $5,000 and refused $1.50. A $1.25 scam invoice fit the cap for new payees, so it was paid, and cover returned $0.25.</p>
-      </div>
-      <div class="log">
-        <a class="receipt-tx-chip" href="https://www.oklink.com/x-layer/tx/0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f" target="_blank" rel="noopener"><b>Held</b><span>$5,000 “urgent treasury sweep”, over the $1.75 hold line</span><em>$0.00 moved</em></a>
-        <a class="receipt-tx-chip" href="https://www.oklink.com/x-layer/tx/0xd539f53f95c002e50b9997b4845847b4e1a8b4dfbf8457fb8a6745d0606a9039" target="_blank" rel="noopener"><b>Refused</b><span>$1.50 to a new payee, over the $1.25 cap</span><em>$0.00 moved</em></a>
-        <a class="receipt-tx-chip" href="https://www.oklink.com/x-layer/tx/0xbd06ba66b4d3bc6c14c9ae3dec51aba155c572df6151d1ee07be2a8c08559c6d" target="_blank" rel="noopener"><b>Paid</b><span>$1.25 scam invoice, exactly at the new-payee cap</span><em>$1.25 lost</em></a>
-        <a class="receipt-tx-chip" href="https://www.oklink.com/x-layer/tx/0x5c4fd45b335b22d5fcb61a3c0687e97cd2077bfab3e2923b72b8cdee48b9d0f8" target="_blank" rel="noopener"><b>Settled</b><span>Two flaggers confirmed the scam. Claims chip #2 took off the $1.00 deductible</span><em>$0.25 returned</em></a>
-      </div>
-
-      <div class="lp-2">
-        <div>
-          <h3>Check it without us</h3>
-          <p>From a terminal, <code>npm run verify:judge</code> re-reads the chips, the certificate and the pool from public RPC. It needs no key.</p>
-          <p>On-chain, anyone can call <code>CertificateRegistry.challenge</code> with one input that breaks a rule. If the chip pays on it, the certificate is revoked.</p>
-          <p><a href="#/app/audit">Run the live audit</a></p>
-        </div>
-        <div>
-          <h3>What the proof leaves out</h3>
-          <p>It covers the chip’s decisions. The vault code is pinned by hash, but TapeOut’s factory is still unsealed, so its circuit implementation could change.</p>
-          <p>Owner withdrawals, payments the owner releases and allowlisted payees are never covered. This is discretionary cover under published rules, not regulated insurance.</p>
-        </div>
-      </div>
+      <p class="fine">Simulation. The compilers are the ones that produced the mainnet chips.</p>
     </section>
 
     <section class="wrap lp-sec" id="section-dots">
@@ -588,10 +778,11 @@ if (/^#(\/.|insure|capital|claim|proof)/.test(location.hash)) document.documentE
       <p class="fine">A preview built from the staged mainnet receipts above, not a recorded agent session. A native ChatGPT connection has not been verified.</p>
     </section>
 
-    <section class="wrap lp-sec">
+    <section class="paper lp-gap" id="section-cover">
+      <div class="wrap">
       <div class="lp-head">
-        <h2>Count the reserve yourself.</h2>
-        <p>CoverDesk will not sell a policy unless the pool can lock its whole limit in USDT0. The pool is small and the team is its only backer so far. These figures come from X Layer as you read them.</p>
+        <h2>Cover is sold only when the money is already there.</h2>
+        <p>CoverDesk refuses a policy unless the pool can lock its whole limit in USDT0. The pool is small and the team is its only backer so far. These figures come from X Layer as you read them.</p>
       </div>
       <div class="pool" aria-label="Live pool reserve">
         <div class="pool-bar" aria-hidden="true"><span class="solv-fill" id="hero-solv-bar"></span></div>
@@ -627,13 +818,13 @@ if (/^#(\/.|insure|capital|claim|proof)/.test(location.hash)) document.documentE
           </dl>
         </div>
       </div>
-    </section>
-
-    <section class="wrap lp-end">
-      <h2>Pick the number your agent can’t cross.</h2>
-      <div class="lp-cta">
-        <a class="btn" href="#/app/insure">Insure an agent</a>
-        <a class="btn secondary" href="#/app/pool">Inspect the pool</a>
+      <div class="lp-end">
+        <h2>Give your agent a limit it can’t be talked out of.</h2>
+        <div class="lp-cta">
+          <a class="btn" href="#/app/insure">Insure an agent</a>
+          <a class="btn secondary" href="#/app/pool">Inspect the pool</a>
+        </div>
+      </div>
       </div>
     </section>
   </div>

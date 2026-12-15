@@ -8,6 +8,7 @@ import {
   parseBytes32, parseId, parseLimits, parseUsdt, pickProvider, policyFile, quoteWithdrawal,
   reserveState, riskFlags, rulesInWords, shortAddress, simulateThreeChips, verifyCommand,
 } from "./logic.js";
+import { initBoard, initStory } from "./landing.js";
 import { PROPERTY_IDS, proveInBrowser, type RecheckReport } from "./sat.js";
 
 interface AuditCheckResult {
@@ -3020,6 +3021,7 @@ async function refreshPool() {
     $("hero-assets").textContent = assetsText;
     $("hero-locked").textContent = lockedText;
     $("hero-free").textContent = freeText;
+    $("board-free").textContent = `it has ${freeText} free for new cover today`;
     $("hero-block").textContent = `#${blockText}`;
     $("hero-mode-label").textContent = config.fork ? "X Layer fork block" : "X Layer mainnet block";
     $("hero-invariant").textContent = reserve.underReserved
@@ -3531,7 +3533,7 @@ function boot() {
   });
 
   // Marketing header smooth scroll links
-  for (const anchor of document.querySelectorAll<HTMLAnchorElement>("#marketing-header a[data-scroll]")) {
+  for (const anchor of document.querySelectorAll<HTMLAnchorElement>("a[data-scroll]")) {
     anchor.addEventListener("click", event => {
       const targetId = anchor.dataset.scroll;
       if (!targetId) return;
@@ -3599,6 +3601,8 @@ function boot() {
   renderLiveGateCounts();
   renderSimTemplates();
   applyPreset("drain-5000");
+  initBoard();
+  initStory();
   bootDies();
   measureLossScale();
   addEventListener("resize", measureLossScale);

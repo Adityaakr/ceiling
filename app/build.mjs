@@ -35,7 +35,7 @@ if (!configFile || !output) {
 
 // Self-hosted in the static bundles only; the DeWEB page is a single file and falls back to system faces.
 const FONTS = [
-  ["Ceiling Sans", "ceiling-sans", ["400 600"], "font-stretch:100% 112%;"],
+  ["Ceiling Sans", "ceiling-sans", ["400 720"], "font-stretch:100% 118%;"],
   ["Martian Mono", "martian-mono", ["400 600"]],
 ];
 
@@ -98,7 +98,7 @@ async function writeStaticBundle({host, dir, site, raw, config, withBundle, logi
       `@font-face{font-family:"${family}";src:url(/fonts/${file}.woff2) format("woff2");font-weight:${weight};${extra}font-display:swap}`)).join("")}</style>`,
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="Ceiling">',
-    '<meta property="og:title" content="Ceiling — Provable spending cover for AI agents">',
+    '<meta property="og:title" content="Ceiling: cover for AI agents, priced from a proof">',
     '<meta property="og:description" content="Insurers can\'t read an LLM. They can read a chip. Ceiling proves your agent\'s TapeOut policy chip across 2^54 inputs and backs it with full-reserve USDT0 on X Layer.">',
     `<meta property="og:url" content="${site}/">`,
     `<meta property="og:image" content="${site}/og-card.png">`,
@@ -106,7 +106,7 @@ async function writeStaticBundle({host, dir, site, raw, config, withBundle, logi
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
     '<meta name="twitter:card" content="summary_large_image">',
-    '<meta name="twitter:title" content="Ceiling — Provable spending cover for AI agents">',
+    '<meta name="twitter:title" content="Ceiling: cover for AI agents, priced from a proof">',
     '<meta name="twitter:description" content="Formally verified TapeOut policy chips backed by full-reserve USDT0 cover on X Layer. Works inside ChatGPT Dots, Claude/Codex MCP, and OKX Onchain OS.">',
     `<meta name="twitter:image" content="${site}/og-card.png">`,
   ].join("\n");
