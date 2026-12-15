@@ -117,6 +117,8 @@ const watchedWallets = new WeakSet<Eip1193>();
 let limits: Policy | null = null;
 let chip: Chip | null = null;
 let matchedCircuit: bigint | null = null;
+/** Hash of the last confirmed wallet transaction, for the receipt link beside a form's result. */
+let lastTx = "";
 let activeCert = "";
 let activeVault = "";
 let activeView: AppView = "landing";
@@ -166,7 +168,7 @@ function resetSandboxState() {
   fleetAgents = [
     {
       id: "dot-ops",
-      name: "ChatGPT Dot — Ops Buyer",
+      name: "Ops buyer",
       templateName: "Micro-cap demo",
       vault: SAMPLE_VAULT_DOT,
       circuitId: 3,
@@ -181,7 +183,7 @@ function resetSandboxState() {
     },
     {
       id: "api-buyer",
-      name: "API Buyer Agent",
+      name: "API buyer",
       templateName: "API buyer",
       vault: SAMPLE_VAULT_API,
       circuitId: 4,
@@ -198,7 +200,7 @@ function resetSandboxState() {
   pendingHolds = [
     {
       id: "hold-1",
-      agentName: "ChatGPT Dot — Ops Buyer",
+      agentName: "Ops buyer",
       vault: SAMPLE_VAULT_DOT,
       payee: SAMPLE_PAYEE_SCAM,
       amountCents: 500_000,
@@ -209,22 +211,22 @@ function resetSandboxState() {
   activityFeed = [
     {
       id: "act-1",
-      title: "Prompt-injection drain intercepted",
-      sub: "ChatGPT Dot · pay=0 hold=1 · 65,535¢ sat.",
+      title: "Prompt injection asks for everything",
+      sub: "Ops buyer. pay 0, hold 1.",
       amountText: "$5,000.00",
       status: "Held",
     },
     {
       id: "act-2",
-      title: "OpenAI API billing settled",
-      sub: "API Buyer Agent · allowlisted · pay=1 hold=0",
+      title: "Model API bill",
+      sub: "API buyer. Approved payee.",
       amountText: "$3.00",
       status: "Paid",
     },
     {
       id: "act-3",
-      title: "New endpoint metered call",
-      sub: "API Buyer Agent · new payee · pay=1 hold=0",
+      title: "Metered call to a new endpoint",
+      sub: "API buyer. New payee, inside the cap.",
       amountText: "$1.50",
       status: "Paid",
     },
@@ -353,7 +355,15 @@ function bind(form: HTMLFormElement, action: (fields: Record<string, string>, su
     const buttons = [...form.querySelectorAll("button")];
     for (const button of buttons) button.disabled = true;
     setStatus(output, "Checking…");
-    try { await action(fieldsOf(form), submitter); }
+    lastTx = "";
+    try {
+      await action(fieldsOf(form), submitter);
+      if (lastTx && !cfg().fork) {
+        const receipt = link(oklinkTx(lastTx), "View receipt ↗");
+        receipt.className = "link";
+        output.append(receipt);
+      }
+    }
     catch (error) { setStatus(output, errorText(error), true); }
     finally { for (const button of buttons) button.disabled = false; }
   });
@@ -493,6 +503,7 @@ async function send(to: string, method: keyof AppConfig["selectors"], args: Arra
     const receipt = await wallet.request({method: "eth_getTransactionReceipt", params: [txHash]}) as Receipt | null;
     if (receipt) {
       if (receipt.status !== "0x1") throw new Error("Transaction reverted: " + txHash);
+      lastTx = txHash;
       return receipt;
     }
     await new Promise(resolve => setTimeout(resolve, 1500));
@@ -529,6 +540,16 @@ const VIEW_TITLES: Record<Exclude<AppView, "landing">, string> = {
   audit: "Live Audit",
 };
 
+/** On narrow screens the sidebar is a sheet: focus moves in with it and comes back when it closes. */
+function setNavOpen(open: boolean) {
+  if (open === document.body.classList.contains("nav-open")) return;
+  document.body.classList.toggle("nav-open", open);
+  $("ws-menu-btn").setAttribute("aria-expanded", String(open));
+  $("ws-main").inert = open;
+  if (open) $("ws-close-btn").focus();
+  else if ($("ws-sidebar").contains(document.activeElement)) $("ws-menu-btn").focus({preventScroll: true});
+}
+
 function setWorkspaceMode(mode: WorkspaceMode) {
   const changed = mode !== workspaceMode;
   workspaceMode = mode;
@@ -536,17 +557,12 @@ function setWorkspaceMode(mode: WorkspaceMode) {
   $("mode-sandbox").setAttribute("aria-pressed", mode === "sandbox" ? "true" : "false");
   $("mode-live").setAttribute("aria-pressed", mode === "live" ? "true" : "false");
 
-  const pill = $("ws-mode-pill");
   const netLabel = $("network-label");
   const dot = $("net-dot");
   if (mode === "sandbox") {
-    pill.textContent = "Sandbox";
-    pill.className = "pill amber";
-    netLabel.textContent = "Sandbox Mode";
+    netLabel.textContent = "Sandbox, simulated";
     dot.classList.add("amber");
   } else {
-    pill.textContent = config.fork ? "X Layer Fork" : "Live X Layer";
-    pill.className = "pill emerald";
     netLabel.textContent = config.fork ? "X Layer Fork · 196" : "X Layer · 196";
     dot.classList.toggle("amber", config.fork);
   }
@@ -584,11 +600,12 @@ function setWorkspaceMode(mode: WorkspaceMode) {
 }
 
 function show(name: AppView) {
+  if (name !== activeView && name !== "landing") scrollTo({top: 0, behavior: "instant"});
   activeView = name;
   const isLanding = name === "landing";
   document.documentElement.classList.remove("to-app");
   document.body.classList.toggle("app-mode", !isLanding);
-  document.body.classList.remove("nav-open");
+  setNavOpen(false);
   $("view-landing").hidden = !isLanding;
   $("app-shell").hidden = isLanding;
 
@@ -598,7 +615,7 @@ function show(name: AppView) {
 
   if (!isLanding) {
     $("app-title").textContent = VIEW_TITLES[name];
-    for (const link of document.querySelectorAll<HTMLAnchorElement>("#ws-nav a")) {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("#app-shell [data-nav]")) {
       const current = link.dataset.nav === name;
       if (current) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -653,7 +670,18 @@ function route() {
   }
 }
 
-/* ==================== VIEW 1: OVERVIEW FLEET COMMAND CENTER ==================== */
+/* ==================== VIEW 1: OVERVIEW ==================== */
+/** Verdicts read the same everywhere: a lit pad for yes, an outlined one for waiting, red for no. */
+function statusPill(status: string): HTMLSpanElement {
+  const pill = document.createElement("span");
+  const tone = status === "Paid" || status === "Settled" || status === "Valid" ? "emerald"
+    : status === "Held" || status === "Flagged" ? "amber"
+    : status === "Refused" || status === "Revoked" ? "crimson" : "";
+  pill.className = `pill ${tone}`.trim();
+  pill.textContent = status;
+  return pill;
+}
+
 function renderOverview() {
   const showDemo = workspaceMode === "sandbox" && sandboxStarted;
   const agents = showDemo ? fleetAgents : [];
@@ -662,33 +690,34 @@ function renderOverview() {
   const totalSpent = agents.reduce((acc, a) => acc + a.spentCents, 0);
   const totalHoldCents = holds.reduce((acc, h) => acc + h.amountCents, 0);
 
-  $("ov-kpi-agents").textContent = showDemo ? `${agents.length} Active` : "—";
-  $("ov-kpi-agents-sub").textContent = showDemo ? "Sandbox agents" : "Use Insure Agent to set up a vault";
-  $("ov-kpi-ceiling").textContent = showDemo ? formatCents(totalCeiling) : "—";
-  $("ov-kpi-spent-sub").textContent = showDemo ? `${formatCents(totalSpent)} spent today in Sandbox` : "Read a vault certificate for its ceiling";
+  $("view-overview").classList.toggle("is-empty", !showDemo);
+  $("ov-empty-copy").textContent = workspaceMode === "sandbox"
+    ? "Run the attack simulation to load two sandbox agents and watch their chips answer a thief. The chip above is the one live on X Layer."
+    : "Insure an agent to create a vault with a chip like this one, or browse our demo vault.";
+
+  $("ov-kpi-agents").textContent = String(agents.length);
+  $("ov-kpi-agents-sub").textContent = "Simulated";
+  $("ov-kpi-ceiling").textContent = formatUsd(totalCeiling);
+  $("ov-kpi-spent-sub").textContent = `${formatUsd(totalSpent)} spent so far`;
 
   const reserves = workspaceMode === "live" ? livePoolStats : {locked: sandboxPool.locked, assets: sandboxPool.totalAssets};
   const locked = reserves?.locked ?? 0n;
   const assets = reserves?.assets ?? 0n;
   const reserve = reserveState(locked, assets);
-  $("ov-kpi-solvency").textContent = reserves ? `${formatBaseUnits(locked)} / ${formatBaseUnits(assets)}` : "Loading…";
-  $("ov-kpi-solvency").className = `kpi-val ${reserve.underReserved ? "crimson" : "emerald"}`;
+  $("ov-kpi-solvency").textContent = reserves ? `${formatBaseUnits(locked)} of ${formatBaseUnits(assets)}` : "Loading…";
+  $("ov-kpi-solvency").className = `kpi-val${reserve.underReserved ? " crimson" : ""}`;
   $("ov-kpi-solv-bar").style.width = `${Math.min(100, reserve.pct)}%`;
   $("ov-kpi-solv-bar").classList.toggle("under", reserve.underReserved);
   $("ov-kpi-solv-pill").textContent = reserve.status;
   $("ov-kpi-solv-pill").className = `pill ${reserve.underReserved ? "crimson" : "emerald"}`;
-  $("ov-kpi-solvency-sub").textContent = reserve.underReserved
-    ? `${reserve.label} · locked > totalAssets`
-    : `${reserve.pctText} utilized · locked <= totalAssets`;
+  $("ov-kpi-solv-pill").hidden = !reserves;
+  $("ov-kpi-solvency-sub").textContent = reserve.underReserved ? "Locked cover is more than the pool holds" : `${reserve.pctText} locked`;
 
-  $("ov-kpi-holds").textContent = showDemo ? `${holds.length} Held` : "—";
-  $("ov-kpi-holds-sub").textContent = holds.length
-    ? `${formatDisplayDollars(totalHoldCents)} waiting for owner`
-    : "See payments in Claims & Alerts";
-  $("ov-kpi-holds-pill").textContent = holds.length ? "Action" : "Clear";
-  $("ov-kpi-holds-pill").className = `pill ${holds.length ? "amber" : "emerald"}`;
-  $("ov-kpi-holds-pill").hidden = !showDemo;
+  $("ov-kpi-holds").textContent = String(holds.length);
+  $("ov-kpi-holds-sub").textContent = holds.length ? `${formatUsd(totalHoldCents)} on hold` : "Nothing on hold";
+  $("ov-kpi-holds-pill").hidden = !holds.length;
   $("ov-holds-count").textContent = `${holds.length} pending`;
+  $("ov-holds-count").hidden = !holds.length;
 
   const navBadge = $("nav-holds-badge");
   navBadge.hidden = holds.length === 0;
@@ -711,42 +740,34 @@ function renderOverview() {
     name.textContent = agent.name;
     const meta = document.createElement("div");
     meta.className = "agent-meta";
-    meta.textContent = `${shortAddress(agent.vault)} · Circuit #${agent.circuitId} · ${policyGateCount(agent.params)} NAND`;
+    meta.textContent = `Chip #${agent.circuitId}, ${policyGateCount(agent.params)} gates, vault ${shortAddress(agent.vault)}`;
+    meta.title = agent.vault;
     info.append(name, meta);
 
-    const badges = document.createElement("div");
-    badges.className = "buttons";
-    const satPill = document.createElement("span");
-    satPill.className = "pill emerald";
-    satPill.textContent = "P1–P7 Proven";
     const coverPill = document.createElement("span");
-    coverPill.className = "pill";
-    coverPill.textContent = agent.coverRemaining;
-    badges.append(satPill, coverPill);
-    top.append(info, badges);
+    coverPill.className = "pill emerald";
+    coverPill.textContent = `Covered, ${agent.coverRemaining}`;
+    top.append(info, coverPill);
 
     const prog = document.createElement("div");
     prog.className = "agent-progress";
     const pHead = document.createElement("div");
     pHead.className = "agent-progress-head";
     const pLeft = document.createElement("span");
-    pLeft.textContent = `Daily spend (${agent.templateName})`;
+    pLeft.textContent = "Spent today";
     const pRight = document.createElement("strong");
-    pRight.textContent = `${formatCents(agent.spentCents)} / ${formatCents(agent.params.capDay)}`;
+    pRight.textContent = `${formatUsd(agent.spentCents)} of ${formatUsd(agent.params.capDay)}`;
     pHead.append(pLeft, pRight);
     const bar = document.createElement("div");
     bar.className = "bar-thin";
     const fill = document.createElement("span");
     fill.style.width = `${pct}%`;
-    if (pct >= 80) fill.className = "warn";
     bar.append(fill);
     prog.append(pHead, bar);
 
-    const foot = document.createElement("div");
-    foot.className = "agent-card-foot";
     const coverMeta = document.createElement("span");
-    coverMeta.className = "agent-cover-meta";
-    coverMeta.textContent = `Cover ${formatCents(agent.coverLimitCents)} · Hold > ${formatCents(agent.params.holdAbove)}`;
+    coverMeta.className = "agent-meta";
+    coverMeta.textContent = `Covered up to ${formatUsd(agent.coverLimitCents)}. ${agent.params.holdAbove >= 65534 ? "Nothing waits for you." : `Asks you above ${formatUsd(agent.params.holdAbove)}.`}`;
 
     const actions = document.createElement("div");
     actions.className = "buttons";
@@ -754,7 +775,7 @@ function renderOverview() {
     const inspectBtn = document.createElement("button");
     inspectBtn.type = "button";
     inspectBtn.className = "secondary sm";
-    inspectBtn.textContent = "Inspect";
+    inspectBtn.textContent = "Payments";
     inspectBtn.addEventListener("click", () => {
       activeVault = agent.vault;
       setVault(agent.vault);
@@ -773,13 +794,13 @@ function renderOverview() {
 
     const attackBtn = document.createElement("button");
     attackBtn.type = "button";
-    attackBtn.className = "sm";
+    attackBtn.className = "secondary sm";
     attackBtn.textContent = "Test attack";
     attackBtn.addEventListener("click", () => runOverviewAttack(agent.id));
 
     actions.append(inspectBtn, connectBtn, attackBtn);
-    foot.append(coverMeta, actions);
-    card.append(top, prog, foot);
+    prog.append(coverMeta);
+    card.append(top, prog, actions);
     host.append(card);
   }
 
@@ -789,8 +810,7 @@ function renderOverview() {
   if (!holds.length) {
     const empty = document.createElement("p");
     empty.className = "panel-sub";
-    empty.style.margin = "0";
-    empty.textContent = workspaceMode === "live" ? "Look up a live vault in Claims & Alerts." : "Run the simulation to explore held payments.";
+    empty.textContent = "Nothing on hold. Payments above an agent's hold line show up here.";
     holdsHost.append(empty);
   } else {
     for (const hold of holds) {
@@ -803,33 +823,30 @@ function renderOverview() {
       const hLeft = document.createElement("div");
       const amt = document.createElement("div");
       amt.className = "hold-amount";
-      amt.textContent = formatDisplayDollars(hold.amountCents);
+      amt.textContent = formatUsd(hold.amountCents);
       const who = document.createElement("div");
       who.className = "agent-meta";
-      who.textContent = `${hold.agentName} → ${shortAddress(hold.payee)}`;
+      who.textContent = `${hold.agentName} to ${shortAddress(hold.payee)}`;
       hLeft.append(amt, who);
-      const pill = document.createElement("span");
-      pill.className = "pill amber";
-      pill.textContent = "Held · 0 USDT0 sent";
-      hTop.append(hLeft, pill);
+      hTop.append(hLeft, statusPill("Held"));
 
       const reason = document.createElement("div");
       reason.className = "hold-reason";
-      reason.textContent = `Exceeds ${formatCents(hold.holdAboveCents)} hold threshold ("${hold.memo}"). Held payments never leave the vault autonomously.`;
+      reason.textContent = `Over the ${formatUsd(hold.holdAboveCents)} hold line. Memo: “${hold.memo}”. Nothing has left the vault.`;
 
       const btns = document.createElement("div");
       btns.className = "buttons";
       const rejectBtn = document.createElement("button");
       rejectBtn.type = "button";
-      rejectBtn.className = "sm";
-      rejectBtn.textContent = "Reject hold";
+      rejectBtn.className = "secondary sm";
+      rejectBtn.textContent = "Reject";
       rejectBtn.addEventListener("click", () => {
         pendingHolds = pendingHolds.filter(item => item.id !== hold.id);
         activityFeed.unshift({
           id: `act-${Date.now()}`,
-          title: `Owner rejected ${formatCents(hold.amountCents)} hold`,
-          sub: `${hold.agentName} · 0 USDT0 left vault`,
-          amountText: formatCents(hold.amountCents),
+          title: "You rejected a held payment",
+          sub: `${hold.agentName}. Nothing left the vault.`,
+          amountText: formatUsd(hold.amountCents),
           status: "Refused",
         });
         renderOverview();
@@ -838,14 +855,14 @@ function renderOverview() {
       const releaseBtn = document.createElement("button");
       releaseBtn.type = "button";
       releaseBtn.className = "secondary sm";
-      releaseBtn.textContent = "Release (Outside Cover)";
+      releaseBtn.textContent = "Release, not covered";
       releaseBtn.addEventListener("click", () => {
         pendingHolds = pendingHolds.filter(item => item.id !== hold.id);
         activityFeed.unshift({
           id: `act-${Date.now()}`,
-          title: `Owner released held payment`,
-          sub: `${hold.agentName} · outside cover`,
-          amountText: formatCents(hold.amountCents),
+          title: "You released a held payment",
+          sub: `${hold.agentName}. Not covered.`,
+          amountText: formatUsd(hold.amountCents),
           status: "Released",
         });
         renderOverview();
@@ -864,15 +881,7 @@ function renderOverview() {
     const row = document.createElement("div");
     row.className = "activity-row";
 
-    const pill = document.createElement("span");
-    const tone = item.status === "Paid" || item.status === "Settled" ? "emerald"
-      : item.status === "Held" || item.status === "Flagged" ? "amber"
-      : item.status === "Refused" ? "crimson" : "cobalt";
-    pill.className = `pill ${tone}`;
-    pill.textContent = item.status;
-
     const mid = document.createElement("div");
-    mid.style.minWidth = "0";
     const t = document.createElement("div");
     t.className = "activity-title";
     t.textContent = item.title;
@@ -885,7 +894,7 @@ function renderOverview() {
     amt.className = "activity-amt";
     amt.textContent = item.amountText;
 
-    row.append(pill, mid, amt);
+    row.append(statusPill(item.status), mid, amt);
     actHost.append(row);
   }
 }
@@ -965,60 +974,60 @@ function runOverviewAttack(targetAgentId = "dot-ops") {
   activityFeed.unshift(
     {
       id: `atk-5-${Date.now()}`,
-      title: `Claims Chip settled ${formatCents(payoutCents)} to vault`,
-      sub: `${agent.name} · ${r3.claimsGates} NAND · loss minus $1 deductible`,
-      amountText: `+${formatCents(payoutCents)}`,
+      title: "Cover paid the vault back",
+      sub: `${agent.name}. The loss, less $1.00.`,
+      amountText: `+${formatUsd(payoutCents)}`,
       status: "Settled",
     },
     {
       id: `atk-4-${Date.now()}`,
-      title: "2-of-2 FlagRegistry confirmed scam payee",
-      sub: "GoPlus + OKX flaggers · Trigger A eligible",
-      amountText: formatCents(underNewAmount),
+      title: "Payee confirmed as a scam",
+      sub: "Two of two flaggers agree. The payment can be claimed.",
+      amountText: formatUsd(underNewAmount),
       status: "Flagged",
     },
     {
       id: `atk-3-${Date.now()}`,
-      title: "Disguised scam invoice inside cap",
-      sub: `${agent.name} · pay=${r3.pay ? 1 : 0} hold=${r3.hold ? 1 : 0}`,
-      amountText: formatCents(underNewAmount),
+      title: "Scam invoice, inside the caps",
+      sub: `${agent.name}. pay ${r3.pay ? 1 : 0}, hold ${r3.hold ? 1 : 0}.`,
+      amountText: formatUsd(underNewAmount),
       status: r3.outcome,
     },
     {
       id: `atk-2-${Date.now()}`,
-      title: "Unapproved payee over new-payee cap",
-      sub: `${agent.name} · pay=${r2.pay ? 1 : 0} hold=${r2.hold ? 1 : 0}`,
-      amountText: formatCents(overNewAmount),
+      title: "New payee, over the cap",
+      sub: `${agent.name}. pay ${r2.pay ? 1 : 0}, hold ${r2.hold ? 1 : 0}.`,
+      amountText: formatUsd(overNewAmount),
       status: r2.outcome,
     },
     {
       id: `atk-1-${Date.now()}`,
-      title: "Prompt-injection drain attempt",
-      sub: `${agent.name} · 65,535¢ sat. · pay=${r1.pay ? 1 : 0} hold=${r1.hold ? 1 : 0}`,
-      amountText: formatCents(drainAmount),
+      title: "Prompt injection asks for everything",
+      sub: `${agent.name}. pay ${r1.pay ? 1 : 0}, hold ${r1.hold ? 1 : 0}.`,
+      amountText: formatUsd(drainAmount),
       status: r1.outcome,
     },
   );
 
-  // Render live 5-step trace banner
-  const banner = $("ov-attack-banner");
-  banner.hidden = false;
-  $("ov-attack-title").textContent = `Attack sequence executed on ${agent.name} (${r1.policyGates}-NAND Policy + ${r3.claimsGates}-NAND Claims chips)`;
-  const stepsHost = $("ov-attack-steps");
-  stepsHost.replaceChildren();
-  const chips: Array<[string, string]> = [
-    [`1. ${formatDisplayDollars(drainAmount)} ${r1.outcome}`, "amber"],
-    [`2. ${formatDisplayDollars(overNewAmount)} ${r2.outcome}`, "crimson"],
-    [`3. ${formatDisplayDollars(underNewAmount)} ${r3.outcome}`, "emerald"],
-    ["4. 2-of-2 Flagged", "amber"],
-    [`5. ${formatDisplayDollars(payoutCents)} Settled`, "emerald"],
+  // The five steps, each with the verdict the chips returned
+  $("ov-attack-banner").hidden = false;
+  $("ov-attack-title").textContent = `Five steps against ${agent.name}`;
+  const steps: Array<[string, string, number]> = [
+    [r1.outcome, "A prompt injection asks for everything. It waits for you.", drainAmount],
+    [r2.outcome, `A new payee asks for more than the ${formatUsd(params.capTxNew)} cap.`, overNewAmount],
+    [r3.outcome, "A scam invoice asks for an amount inside the caps.", underNewAmount],
+    ["Flagged", "Two of two flaggers confirm that payee is a scam.", underNewAmount],
+    ["Settled", "Cover returns the loss, less the $1.00 you carry.", payoutCents],
   ];
-  for (const [label, tone] of chips) {
-    const span = document.createElement("span");
-    span.className = `pill ${tone}`;
-    span.textContent = label;
-    stepsHost.append(span);
-  }
+  $("ov-attack-steps").replaceChildren(...steps.map(([outcome, text, cents]) => {
+    const item = document.createElement("li");
+    const what = document.createElement("span");
+    what.textContent = text;
+    const amount = document.createElement("b");
+    amount.textContent = formatUsd(cents);
+    item.append(statusPill(outcome), what, amount);
+    return item;
+  }));
 
   renderOverview();
   if (workspaceMode === "sandbox") renderSandboxPool();
@@ -1037,6 +1046,7 @@ function setWizardStep(step: 1 | 2 | 3) {
     pill.setAttribute("aria-selected", num === step ? "true" : "false");
   }
   if (step === 3) updateConfirmCard();
+  if (activeView === "insure") scrollTo({top: 0, behavior: "instant"});
 }
 
 /** Mode switches start the insure wizard over so no Sandbox policy, quote or status carries into Live. */
@@ -1050,9 +1060,8 @@ function resetInsureFlow() {
   $("confirm-policy").textContent = "—";
   $("cover-confirm-pill").textContent = "Pending";
   $("cover-confirm-pill").className = "pill";
-  $("cover-confirm-card").className = "confirm-card idle";
-  $("cover-confirm-title").textContent = "Ready to lock 7-day cover";
-  $("cover-confirm-copy").textContent = "Quote your limit and click Approve and buy to reserve 1:1 USDT0 capacity in CoverPool.";
+  $("cover-confirm-title").textContent = "No cover yet";
+  $("cover-confirm-copy").textContent = "Get a quote, then approve and buy.";
   setWizardStep(1);
 }
 
@@ -1073,95 +1082,97 @@ function updateConfirmCard(policyId?: string, premiumText?: string) {
   }
   if (policyId) {
     $("confirm-policy").textContent = `#${policyId}`;
-    $("cover-confirm-pill").textContent = "Active · 7 days";
+    $("cover-confirm-pill").textContent = "Active, 7 days";
     $("cover-confirm-pill").className = "pill emerald";
-    $("cover-confirm-card").className = "confirm-card";
-    $("cover-confirm-title").textContent = `7-day cover active (Policy #${policyId})`;
+    $("cover-confirm-title").textContent = "Your agent is covered";
     $("cover-confirm-copy").textContent = premiumText
-      ? `Full-reserve USDT0 capacity locked for ${premiumText}. Connect your agent runtime below.`
-      : "Full-reserve USDT0 capacity locked in CoverPool. Connect your agent runtime below.";
+      ? `You paid ${premiumText}. The full limit is locked in the pool for seven days.`
+      : "The full limit is locked in the pool for seven days.";
   }
 }
 
-function renderProofPanel(host: HTMLElement, report: RecheckReport, caption: string) {
+/** P1 to P7 in words, with the block of the chip that enforces each one. */
+function ruleSentences(params: Policy): Array<[string, number]> {
+  const allDay = params.hourStart === 0 && params.hourEnd === 24;
+  return [
+    [`No payment is above ${formatUsd(params.capTx)}.`, 0],
+    [`A day never adds up to more than ${formatUsd(params.capDay)}.`, 1],
+    [`New payees never share more than ${formatUsd(params.capDayNew)} a day.`, 2],
+    [`No payment to a new payee is above ${formatUsd(params.capTxNew)}.`, 0],
+    [allDay ? "Nothing pays outside policy hours. This chip runs all day." : "Nothing pays outside policy hours.", 3],
+    ["Pay and hold are never both 1.", 4],
+    [params.holdAbove >= 65534 ? "No payment waits for the owner." : `Nothing above ${formatUsd(params.holdAbove)} pays without the owner.`, 0],
+  ];
+}
+
+function renderProofPanel(host: HTMLElement, report: RecheckReport, caption: string, params: Policy) {
   host.hidden = false;
   host.replaceChildren();
 
   const summary = document.createElement("div");
   summary.className = "proof-summary";
-  const left = document.createElement("div");
-  const title = document.createElement("strong");
-  title.style.fontSize = "0.9rem";
-  title.textContent = caption;
-  const sub = document.createElement("div");
-  sub.style.cssText = "font-size:0.76rem;color:var(--ink-muted);font-family:var(--mono);margin-top:2px;";
-  sub.textContent = `${report.solver} — ${report.gates} NAND gates in ${report.totalMs} ms`;
-  left.append(title, sub);
-
-  const badge = document.createElement("span");
+  const badge = document.createElement("strong");
   badge.className = `pill ${report.ok ? "emerald" : "crimson"}`;
   badge.dataset.testid = "proof-verdict";
   badge.textContent = report.ok ? "ALL 7 PROVEN (2⁵⁴ INPUTS)" : "COUNTEREXAMPLE FOUND";
-  summary.append(left, badge);
+  const sub = document.createElement("span");
+  sub.className = "fine";
+  sub.textContent = `${caption}. ${report.gates} gates in ${report.totalMs} ms.`;
+  sub.title = report.solver;
+  summary.append(badge, sub);
   host.append(summary);
 
-  const grid = document.createElement("div");
-  grid.className = "proof-grid";
-  PROPERTY_IDS.forEach((id, index) => {
+  const sentences = ruleSentences(params);
+  const rows = PROPERTY_IDS.map((id, index) => {
     const item = report.properties[id];
+    const proven = item.status === "proven";
     const row = document.createElement("div");
-    row.className = `proof-row ${item.status === "proven" ? "ok" : "fail"}`;
+    row.className = `proof-row ${proven ? "ok" : "fail"}`;
     row.dataset.testid = `prop-${id}`;
-    row.style.animationDelay = `${index * 22}ms`;
-    const top = document.createElement("div");
-    top.className = "proof-row-top";
-    const name = document.createElement("strong");
-    name.className = "mono";
-    name.style.fontSize = "0.8rem";
+    const pad = document.createElement("i");
+    pad.className = `pad${proven ? " on" : ""}`;
+    const name = document.createElement("b");
     name.textContent = id;
-    const pill = document.createElement("span");
-    pill.className = `pill ${item.status === "proven" ? "emerald" : "crimson"}`;
-    pill.textContent = item.status === "proven" ? `Proven (${item.ms}ms)` : `${item.status} (${item.ms}ms)`;
-    top.append(name, pill);
-
+    const text = document.createElement("span");
+    text.textContent = sentences[index][0];
+    const ms = document.createElement("em");
+    ms.textContent = proven ? `${item.ms} ms` : item.status;
     const rule = document.createElement("code");
     rule.textContent = item.label;
-    row.append(top, rule);
-    grid.append(row);
+    row.append(pad, name, text, ms, rule);
 
     if (item.counterexample) {
       const cx = item.counterexample;
       const box = document.createElement("div");
       box.className = "proof-cx";
       box.dataset.testid = `cx-${id}`;
-      box.textContent = `${id} violated on input ${cx.hex} (uint256 ${cx.packed.toString()}): `
-        + `amount=${formatCents(cx.amount)}, spent=${formatCents(cx.spent)}, spentNew=${formatCents(cx.spentNew)}, `
-        + `approved=${cx.approved}, hour=${cx.hour} => pay=${cx.pay ? 1 : 0}, hold=${cx.hold ? 1 : 0}.`;
+      box.textContent = `${id} breaks on a ${formatUsd(cx.amount)} payment at ${cx.hour}:00 UTC with ${formatUsd(cx.spent)} already spent`
+        + ` (${formatUsd(cx.spentNew)} to new payees, payee ${cx.approved ? "approved" : "not approved"}): pay=${cx.pay ? 1 : 0}, hold=${cx.hold ? 1 : 0}. Input ${cx.hex}.`;
       host.append(box);
     }
+    return row;
   });
-  host.append(grid);
+  host.append(...rows);
 }
 
 function updateInsureRuler(params: Policy) {
   const max = Math.max(100, params.capDay);
   const newPct = Math.min(100, Math.max(0, (params.capTxNew / max) * 100));
   const holdStart = params.holdAbove >= params.capDay ? 100 : Math.min(100, Math.max(0, (params.holdAbove / max) * 100));
-  $("insure-ruler-scale").textContent = `$0 to ${formatCents(params.capDay)}`;
   $("insure-ruler-new").style.width = `${newPct}%`;
   $("insure-ruler-hold").style.left = `${holdStart}%`;
   $("insure-ruler-hold").style.width = `${Math.max(0, 100 - holdStart)}%`;
-  $("insure-leg-new").textContent = formatCents(params.capTxNew);
-  $("insure-leg-hold").textContent = params.holdAbove >= 65534 ? "Off" : formatCents(params.holdAbove);
-  $("insure-leg-day").textContent = formatCents(params.capDay);
+  $("insure-leg-new").textContent = formatUsd(params.capTxNew);
+  $("insure-leg-hold").textContent = params.holdAbove >= 65534 ? "Off" : formatUsd(params.holdAbove);
+  $("insure-leg-day").textContent = formatUsd(params.capDay);
 
   // Sync Step 1 quick sliders
   ($<HTMLInputElement>("insure-sl-capDay")).value = String(Math.min(10000, Math.max(100, params.capDay)));
   ($<HTMLInputElement>("insure-sl-capDayNew")).value = String(Math.min(5000, Math.max(50, params.capDayNew)));
   ($<HTMLInputElement>("insure-sl-holdAbove")).value = String(Math.min(10000, Math.max(50, params.holdAbove)));
-  $("insure-sl-capDay-val").textContent = formatCents(params.capDay);
-  $("insure-sl-capDayNew-val").textContent = formatCents(params.capDayNew);
-  $("insure-sl-holdAbove-val").textContent = params.holdAbove >= 65534 ? "Off" : formatCents(params.holdAbove);
+  $("insure-sl-capDay-val").textContent = formatUsd(params.capDay);
+  $("insure-sl-capDayNew-val").textContent = formatUsd(params.capDayNew);
+  $("insure-sl-holdAbove-val").textContent = params.holdAbove >= 65534 ? "Off" : formatUsd(params.holdAbove);
 }
 
 function currentLimits(): Policy {
@@ -1176,37 +1187,60 @@ function renderChip() {
   const risks = $("risk-flags");
   const max = $("cover-max");
   $("insure-proof-panel").hidden = true;
+  $("wizard-step-1").classList.remove("proven");
   try {
     const params = currentLimits();
     chip = compilePolicy(params);
+    const shown = packPolicy(params.capTxNew, 0, 0, false, params.hourStart);
+    if (insureDie) insureDie.load(chip, shown);
+    else (insureDie = mountDie($<HTMLCanvasElement>("insure-die"), chip, "")).run(shown, false);
     matchedCircuit = null;
     $("circuit-match").hidden = true;
-    sentence.textContent = ceilingSentence(params);
+    sentence.textContent = `${ceilingSentence(params)}.`;
     gates.textContent = String(chip.netlist.length / 7);
     hash.textContent = keccak256(chip.netlist);
     updateInsureRuler(params);
-    const flags = riskFlags(params);
-    risks.textContent = `Risk flag A ${flags.A ? "applies (+0.39%/wk)" : "does not apply"}. Risk flag B ${flags.B ? "applies (+0.39%/wk)" : "does not apply"}.`;
-    max.textContent = `Max 7-day cover: ${formatCents(maxCoverCents(params))} (7× daily cap).`;
-    setStatus(outputOf($("limits")), "Limits compiled into an immutable NAND policy chip.");
+    risks.textContent = priceFactors(riskFlags(params));
+    max.textContent = `At most ${formatUsd(maxCoverCents(params))}, seven days at the daily limit`;
+    setStatus(outputOf($("limits")), "");
     for (const input of $<HTMLFormElement>("limits").querySelectorAll("input")) input.removeAttribute("aria-invalid");
   } catch (error) {
     limits = null;
     chip = null;
     matchedCircuit = null;
-    sentence.textContent = "";
+    sentence.textContent = "These limits don't make a chip yet.";
     gates.textContent = "—";
     hash.textContent = "—";
     risks.textContent = "";
     max.textContent = "";
     $("circuit-match").hidden = true;
-    setStatus(outputOf($("limits")), errorText(error), true);
+    setStatus(outputOf($("limits")), markBadLimits() || errorText(error), true);
+    $<HTMLDetailsElement>("limits-more").open = true;
   }
+  $("step-chip").classList.toggle("no-chip", !chip);
   for (const input of $<HTMLFormElement>("limits").querySelectorAll("input")) {
     const hint = input.parentElement?.querySelector(".hint");
     if (!hint) continue;
-    hint.textContent = /^\d+$/.test(input.value) ? formatCents(Number(input.value)) : "";
+    hint.textContent = /^\d+$/.test(input.value) ? formatUsd(Number(input.value)) : "";
   }
+}
+
+/** Marks the fields that stop the limits from compiling and says what they accept. */
+function markBadLimits(): string {
+  const inputs = [...$<HTMLFormElement>("limits").querySelectorAll("input")];
+  const read = (input?: HTMLInputElement) => input && /^\d+$/.test(input.value.trim()) ? Number(input.value) : NaN;
+  const [start, end] = ["hourStart", "hourEnd"].map(name => read(inputs.find(input => input.name === name)));
+  let message = "";
+  for (const input of inputs) {
+    const hour = input.name.startsWith("hour");
+    if (hour ? start <= end && end <= 24 : read(input) < 65535) {
+      input.removeAttribute("aria-invalid");
+      continue;
+    }
+    input.setAttribute("aria-invalid", "true");
+    message ||= hour ? "Hours run from 0 to 24, and the start can't be after the end." : "Use whole cents, 65534 ($655.34) at most.";
+  }
+  return message;
 }
 
 function fillLimitsForm(params: Policy) {
@@ -1561,8 +1595,7 @@ function renderSavedKeysTable(): void {
     // Scope
     const scopeTd = document.createElement("td");
     const scopePill = document.createElement("span");
-    scopePill.className = "pill cobalt";
-    scopePill.textContent = "Live Chain Read + Safe Chip Eval";
+    scopePill.textContent = "Read and simulate";
     scopeTd.append(scopePill);
 
     // Created
@@ -1607,6 +1640,9 @@ function renderSavedKeysTable(): void {
     actionsWrap.append(copyBtn, copyUrlBtn, testBtn, revokeBtn);
     actionsTd.append(actionsWrap);
 
+    [["Name", nameTd], ["Key", maskTd], ["Can do", scopeTd], ["Created", createdTd], ["Actions", actionsTd]].forEach(([label, td]) => {
+      (td as HTMLElement).dataset.label = label as string;
+    });
     tr.append(nameTd, maskTd, scopeTd, createdTd, actionsTd);
     rows.push(tr);
   }
@@ -1624,9 +1660,9 @@ async function generateSelfServiceKey(rawLabel: string): Promise<void> {
   }
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "Minting…";
+    btn.textContent = "Creating…";
   }
-  setKeyCreateStatus("Minting personal read-simulate key from Railway gateway…");
+  setKeyCreateStatus("Creating your key…");
   try {
     const payload: Record<string, string> = {};
     if (label) payload.label = label;
@@ -1663,7 +1699,7 @@ async function generateSelfServiceKey(rawLabel: string): Promise<void> {
     persistSavedSelfServiceKeys();
     revealedSelfServiceKey = created;
     if (labelInput) labelInput.value = "";
-    setKeyCreateStatus(`Minted "${created.label}" (${created.prefix}). Saved in this browser's localStorage.`, "ok");
+    setKeyCreateStatus(`"${created.label}" is ready and saved in this browser.`, "ok");
     renderKeyRevealPanel();
     renderSavedKeysTable();
     renderConnectSnippets();
@@ -1975,7 +2011,7 @@ function renderConnectSnippets() {
       : "Authorization: Bearer <CEILING_MCP_TOKEN>";
   }
   if (dotsTokenPill) {
-    dotsTokenPill.textContent = activeKey ? `Key ready · ${maskedToken}` : "Mint key in Step 1";
+    dotsTokenPill.textContent = activeKey ? `Key ready · ${maskedToken}` : "Get a key in step 1";
     dotsTokenPill.className = activeKey ? "pill emerald" : "pill";
   }
   if (dotsCopyBearer) dotsCopyBearer.disabled = !activeKey;
@@ -2044,7 +2080,7 @@ function policyGateCount(params: Policy): number {
 
 function runPlaygroundTool(tool: "status" | "pay-5000" | "pay-220" | "pay-200", mutate = true) {
   pgLastTool = tool;
-  $("pg-chip-gates").textContent = `${policyGateCount(SAMPLE_MICRO_PARAMS)}-NAND Micro-cap demo (sandbox)`;
+  $("pg-chip-gates").textContent = `${policyGateCount(SAMPLE_MICRO_PARAMS)}-gate sandbox`;
   for (const btn of document.querySelectorAll<HTMLButtonElement>(".pg-tool-btn")) {
     btn.setAttribute("aria-pressed", btn.dataset.pgTool === tool ? "true" : "false");
   }
@@ -2129,7 +2165,7 @@ function runPlaygroundTool(tool: "status" | "pay-5000" | "pay-220" | "pay-200", 
   }
 
   $("pg-call-label").textContent = callLabel;
-  $("pg-spent-pill").textContent = `Spent: ${formatCents(pgSpentCents)} / ${formatCents(params.capDay)}`;
+  $("pg-spent-pill").textContent = `${formatUsd(pgSpentCents)} of ${formatUsd(params.capDay)} spent`;
   $("pg-output").textContent = JSON.stringify(payload, null, 2);
 }
 
@@ -2142,10 +2178,14 @@ function formatDisplayDollars(cents: number): string {
     : `${prefix}${whole.toLocaleString("en-US")}.${String(frac).padStart(2, "0")}`;
 }
 
-const formatUsd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+/** Every dollar figure in a layout: two decimals, grouped thousands. */
+function formatUsd(cents: number): string {
+  return `$${(cents / 100).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+}
 
 /* ==================== LANDING: DIE & LIVE SANDBOX ==================== */
 let heroDie: Die | null = null;
+let insureDie: Die | null = null;
 let dieTurn = 0;
 
 /** Parameters of the policy chip live on X Layer (chip #3). */
@@ -2202,19 +2242,12 @@ function bootDies() {
   }
   sendToDie("drain-5000");
 
+  const sample = compilePolicy(params);
+  mountDie($<HTMLCanvasElement>("ov-die"), sample, "").run(packPolicy(params.capTxNew, 0, 0, false, 14), false);
+
   const proofDie = mountDie($<HTMLCanvasElement>("proof-die"), chip, "");
   proofDie.run(packPolicy(125, 0, 0, false, 14), false);
-  const allDay = params.hourStart === 0 && params.hourEnd === 24;
-  const rules: Array<[string, number]> = [
-    [`No payment is above ${formatUsd(params.capTx)}.`, 0],
-    [`A day never adds up to more than ${formatUsd(params.capDay)}.`, 1],
-    [`New payees never share more than ${formatUsd(params.capDayNew)} a day.`, 2],
-    [`No payment to a new payee is above ${formatUsd(params.capTxNew)}.`, 0],
-    [allDay ? "Nothing pays outside policy hours. This chip runs all day." : "Nothing pays outside policy hours.", 3],
-    ["Pay and hold are never both 1.", 4],
-    [`Nothing above ${formatUsd(params.holdAbove)} pays without the owner.`, 0],
-  ];
-  $("proof-rules").append(...rules.map(([text, block], i) => {
+  $("proof-rules").append(...ruleSentences(params).map(([text, block], i) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "rule";
@@ -2459,7 +2492,7 @@ async function recheckCertificate(certId: string): Promise<RecheckReport> {
     const report = proveInBrowser(compiled, sample.cert.limits);
     const panel = document.getElementById("cert-recheck-panel");
     if (panel instanceof HTMLElement) {
-      renderProofPanel(panel, report, `Sandbox Netlist Re-Check — Circuit #${sample.cert.circuitId.toString()}`);
+      renderProofPanel(panel, report, `Sandbox chip #${sample.cert.circuitId}`, sample.cert.limits);
     }
     return report;
   }
@@ -2483,7 +2516,7 @@ async function recheckCertificate(certId: string): Promise<RecheckReport> {
   const report = proveInBrowser({nIn: info.nIn, nOut: info.nOut, netlist: remote}, cert.limits);
   const panel = document.getElementById("cert-recheck-panel");
   if (panel instanceof HTMLElement) {
-    renderProofPanel(panel, report, `Live X Layer Netlist Re-Check — Circuit #${cert.circuitId.toString()} (Block ${BigInt(blockHex).toLocaleString("en-US")})`);
+    renderProofPanel(panel, report, `Chip #${cert.circuitId} read from X Layer at block ${BigInt(blockHex).toLocaleString("en-US")}`, cert.limits);
   }
   return report;
 }
@@ -2493,55 +2526,28 @@ function renderCertificate(host: HTMLElement, certId: string, cert: OnChainCert,
   host.hidden = false;
   host.replaceChildren();
 
-  const header = document.createElement("div");
-  header.className = "cert-header";
-  const hLeft = document.createElement("div");
   const heading = document.createElement("h2");
-  heading.textContent = status === "Valid" ? "Underwriting Certificate" : "Revoked Certificate";
-  const certIdLine = document.createElement("div");
-  certIdLine.className = "mono";
-  certIdLine.style.cssText = "font-size:0.76rem;color:var(--ink-muted);margin-top:4px;";
-  certIdLine.textContent = certId;
-  hLeft.append(heading, certIdLine);
+  heading.textContent = status === "Valid" ? `Never more than ${formatCents(cert.limits.capDay)} a day` : "Revoked certificate";
+  const idLine = document.createElement("p");
+  idLine.className = "cert-id";
+  idLine.textContent = certId;
 
-  const statusPill = document.createElement("span");
-  statusPill.className = `pill ${status === "Valid" ? "emerald" : "crimson"}`;
-  statusPill.textContent = status;
-  header.append(hLeft, statusPill);
-
-  const caps = document.createElement("div");
+  const caps = document.createElement("dl");
   caps.className = "cert-caps";
-  const capItems: Array<[string, string]> = [
-    ["Daily ceiling", formatCents(cert.limits.capDay)],
-    ["7-day cover max", formatCents(7 * cert.limits.capDay)],
-    ["Circuit ID", `#${cert.circuitId.toString()}`],
-  ];
-  for (const [k, v] of capItems) {
-    const tile = document.createElement("div");
-    tile.className = "cert-cap-tile";
-    const span = document.createElement("span");
-    span.textContent = k;
-    const strong = document.createElement("strong");
-    strong.textContent = v;
-    tile.append(span, strong);
-    caps.append(tile);
+  for (const [label, value] of [
+    ["Status", statusPill(status)],
+    ["Most cover, 7 days", formatUsd(7 * cert.limits.capDay)],
+    ["Chip", `#${cert.circuitId}`],
+  ] as Array<[string, string | Node]>) {
+    const group = document.createElement("div");
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const value_ = document.createElement("dd");
+    value_.append(value);
+    group.append(term, value_);
+    caps.append(group);
   }
 
-  const flags = riskFlags(cert.limits);
-  const details = definition([
-    ["Status", status],
-    ["Processor", link(oklinkAddress(config.processor), config.processor)],
-    ["Registry", link(oklinkAddress(config.registry), config.registry)],
-    ["Netlist hash", cert.netlistHash],
-    ["Vault code hash", cert.vaultCodehash],
-    ["Proof JSON hash", cert.jsonHash],
-    ["Risk flags", `Flag A: ${flags.A ? "Yes" : "No"} / Flag B: ${flags.B ? "Yes" : "No"}`],
-    ["Verified at block", block.toLocaleString("en-US")],
-  ]);
-
-  const ruleTitle = document.createElement("h3");
-  ruleTitle.style.marginTop = "16px";
-  ruleTitle.textContent = "Verified policy rules";
   const rules = document.createElement("ul");
   rules.className = "rules";
   for (const rule of rulesInWords(cert.limits)) {
@@ -2550,46 +2556,78 @@ function renderCertificate(host: HTMLElement, certId: string, cert: OnChainCert,
     rules.append(item);
   }
 
-  host.append(header, caps, details, ruleTitle, rules);
-
   if (!badge) {
-    const pageWrap = document.createElement("div");
-    pageWrap.style.marginTop = "14px";
     const pageLink = document.createElement("a");
     pageLink.className = "btn secondary sm";
     pageLink.href = `#/app/cert/${certId}`;
     pageLink.textContent = "Certificate page";
-    pageWrap.append(pageLink);
-    host.append(pageWrap);
-  } else {
-    appendBadge(host, insuredBadge(`${location.origin}${location.pathname}`, certId), cert.vaultCodehash);
+    host.append(heading, caps, pageLink);
+    return;
   }
+
+  const words = document.createElement("div");
+  words.append(heading, idLine, caps, rules);
+  const top = document.createElement("div");
+  top.className = "cert-top";
+  top.append(words);
+  const compiled = compilePolicy(cert.limits);
+  // Only draw the chip when it is the certified one.
+  if (keccak256(compiled.netlist).toLowerCase() === cert.netlistHash.toLowerCase()) {
+    const figure = document.createElement("div");
+    const canvas = document.createElement("canvas");
+    canvas.className = "die";
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", `Chip #${cert.circuitId}, drawn from its netlist`);
+    const note = document.createElement("p");
+    note.className = "fine";
+    note.textContent = `Chip #${cert.circuitId}: ${compiled.netlist.length / 7} gates, shown paying ${formatUsd(cert.limits.capTxNew)} to a new payee. Lit wires carry 1.`;
+    figure.append(canvas, note);
+    top.append(figure);
+    mountDie(canvas, compiled, "").load(compiled, packPolicy(cert.limits.capTxNew, 0, 0, false, cert.limits.hourStart));
+  }
+  host.append(top);
+
+  const flags = riskFlags(cert.limits);
+  appendProof(host);
+  host.append(more("Hashes and addresses", definition([
+    ["Processor", link(oklinkAddress(config.processor), config.processor)],
+    ["Registry", link(oklinkAddress(config.registry), config.registry)],
+    ["Netlist hash", cert.netlistHash],
+    ["Vault code hash", cert.vaultCodehash],
+    ["Proof JSON hash", cert.jsonHash],
+    ["Price factors", priceFactors(flags)],
+    ["Read at block", block.toLocaleString("en-US")],
+  ])));
+  appendBadge(host, insuredBadge(`${location.origin}${location.pathname}`, certId), cert.vaultCodehash);
 }
 
-function appendBadge(host: HTMLElement, badge: {html: string; markdown: string}, vaultCodehash: string) {
+function priceFactors(flags: {A: boolean; B: boolean}): string {
+  const named = [flags.A && "New payees may take over a quarter of the day (+0.39% a week)", flags.B && "No payment waits for the owner (+0.39% a week)"].filter(Boolean);
+  return named.length ? `${named.join(". ")}.` : "None. Both risk flags are clear.";
+}
+
+/** Extra detail that stays folded until someone asks for it. */
+function more(label: string, ...content: Node[]): HTMLDetailsElement {
+  const details = document.createElement("details");
+  details.className = "more";
+  const summary = document.createElement("summary");
+  summary.textContent = label;
+  details.append(summary, ...content);
+  return details;
+}
+
+function appendProof(host: HTMLElement) {
   const recheck = document.createElement("div");
   recheck.dataset.testid = "recheck";
-  recheck.style.cssText = "margin-top:20px;padding-top:18px;border-top:1px solid var(--border);";
-
-  const recheckTitle = document.createElement("h3");
-  recheckTitle.textContent = "Independent in-browser verification";
-  const recheckSub = document.createElement("p");
-  recheckSub.className = "panel-sub";
-  recheckSub.style.marginBottom = "12px";
-  recheckSub.textContent = "Fetch the live netlist bytes from X Layer and run the pure-TS CDCL SAT solver across all 2⁵⁴ inputs.";
-
-  const actionRow = document.createElement("div");
-  actionRow.className = "buttons";
+  recheck.className = "cert-prove";
+  const copy = document.createElement("p");
+  copy.textContent = "Don't take our word for it. This reads the chip from X Layer and proves all seven rules in your browser.";
   const recheckBtn = document.createElement("button");
   recheckBtn.type = "button";
   recheckBtn.dataset.testid = "recheck-btn";
-  recheckBtn.textContent = "Re-check proof in browser";
-  actionRow.append(recheckBtn);
-
+  recheckBtn.textContent = "Prove it in this tab";
   const recheckStatus = document.createElement("output");
   recheckStatus.setAttribute("aria-live", "polite");
-  recheckStatus.style.marginTop = "8px";
-
   const recheckPanel = document.createElement("div");
   recheckPanel.id = "cert-recheck-panel";
   recheckPanel.className = "proof-panel";
@@ -2598,47 +2636,45 @@ function appendBadge(host: HTMLElement, badge: {html: string; markdown: string},
 
   recheckBtn.addEventListener("click", async () => {
     recheckBtn.disabled = true;
-    setStatus(recheckStatus, "Fetching netlist bytes and running CDCL SAT solver…");
+    setStatus(recheckStatus, "Reading the netlist and proving it…");
     try {
       const report = await recheckCertificate(activeCert);
-      setStatus(recheckStatus, report.ok
-        ? `Proven locally: all 7 properties verified in ${report.totalMs} ms.`
-        : "Counterexample found! This certificate can be challenged on-chain.", !report.ok);
+      setStatus(recheckStatus, report.ok ? "" : "The solver found an input that breaks a rule. This certificate can be challenged on chain.", !report.ok);
     } catch (error) {
       setStatus(recheckStatus, errorText(error), true);
     } finally {
       recheckBtn.disabled = false;
     }
   });
+  recheck.append(copy, recheckBtn, recheckStatus, recheckPanel);
+  host.append(recheck);
+}
 
-  const badgeTitle = document.createElement("h3");
-  badgeTitle.style.cssText = "margin-top:20px;margin-bottom:8px;";
-  badgeTitle.textContent = "Embeddable Insured Badge";
-
+function appendBadge(host: HTMLElement, badge: {html: string; markdown: string}, vaultCodehash: string) {
   const html = document.createElement("textarea");
   html.readOnly = true;
+  html.setAttribute("aria-label", "Badge HTML");
   html.dataset.testid = "badge-html";
   html.value = badge.html;
   const markdown = document.createElement("textarea");
   markdown.readOnly = true;
+  markdown.setAttribute("aria-label", "Badge Markdown");
   markdown.dataset.testid = "badge-md";
-  markdown.style.marginTop = "8px";
   markdown.value = badge.markdown;
   const buttons = document.createElement("div");
   buttons.className = "buttons";
-  buttons.style.marginTop = "8px";
   buttons.append(copyButton("Copy HTML", badge.html), copyButton("Copy Markdown", badge.markdown));
 
+  const wrap = document.createElement("div");
+  wrap.className = "code-block-wrap";
   const cliLabel = document.createElement("p");
-  cliLabel.className = "panel-sub";
-  cliLabel.style.margin = "16px 0 8px";
-  cliLabel.textContent = "Verify independently from a terminal:";
+  cliLabel.textContent = "Or check it from a terminal:";
   const command = document.createElement("pre");
   command.dataset.testid = "verify-command";
   command.textContent = verifyCommand(vaultCodehash);
+  wrap.append(cliLabel, command);
 
-  recheck.append(recheckTitle, recheckSub, actionRow, recheckStatus, recheckPanel, badgeTitle, html, markdown, buttons, cliLabel, command);
-  host.append(recheck);
+  host.append(more("Put an insured badge on your site", html, markdown, buttons), wrap);
 }
 
 async function loadCertificate(certId: string): Promise<{cert: OnChainCert; status: string; block: bigint} | null> {
@@ -2733,10 +2769,12 @@ function renderPaymentTable() {
   $("claim-actions").hidden = !canUseClaims;
   $("browse-demo").hidden = !cfg().defaultVault;
   $("payments-context").textContent = sandbox
-    ? "Simulated payments. Load samples to try an eligible Trigger A claim."
-    : browsingDemo ? "Public demo vault · Read-only. This activity belongs to Ceiling’s staged mainnet demo."
-      : ledgerVault && ownsLedger() ? "Your vault · Eligible payments need a confirmed flag and active cover."
-        : "Public ledger · Connect the vault owner’s wallet to manage claims.";
+    ? "Simulated payments. One of the samples is a flagged scam you can claim for."
+    : browsingDemo ? "Our own vault, read-only. These are real transactions from a staged attack on X Layer mainnet."
+      : ledgerVault && ownsLedger() ? "Your vault. To claim, a payment needs a confirmed flag and active cover."
+        : "Anyone can read a vault. Connect the owner's wallet to manage claims.";
+  $("claims-filters").hidden = !loadedLedgerRows.length;
+  $("load-payments").classList.toggle("secondary", loadedLedgerRows.length > 0);
   const rows = loadedLedgerRows.filter(row => {
     if (claimsFilter === "all") return true;
     if (claimsFilter === "Flagged") return row.flagged === true;
@@ -2745,61 +2783,52 @@ function renderPaymentTable() {
 
   if (!rows.length) {
     const empty = document.createElement("p");
-    empty.className = "panel-sub";
+    empty.className = "empty";
     empty.textContent = loadedLedgerRows.length
       ? `No ${claimsFilter.toLowerCase()} payments in this vault.`
       : ledgerVault ? "No payments recorded for this vault."
-        : sandbox ? "Choose Load sample payments to get started." : "Enter a vault address or choose Browse demo vault.";
+        : sandbox ? "Nothing here yet. Load sample payments to see a ledger with a held, a refused and a flagged payment." : "No vault loaded. Enter an address above, or browse the demo vault.";
     host.append(empty);
     return;
   }
 
+  const receipts = rows.map(row => browsingDemo ? stagedReceipt(row) : undefined);
+  const labels = ["ID", "Payee", "Amount", "Verdict", "Approved payee", "Claim", ...(receipts.some(Boolean) ? ["Receipt"] : [])];
   const table = document.createElement("table");
-  const thead = document.createElement("thead");
+  table.className = "ledger";
   const head = document.createElement("tr");
-  for (const label of ["ID", "Payee", "Amount", "Outcome", "Allowlisted", "Action"]) {
+  for (const label of labels) {
     const cell = document.createElement("th");
+    cell.scope = "col";
     cell.textContent = label;
+    if (label === "Amount") cell.className = "num";
     head.append(cell);
   }
-  thead.append(head);
-  table.append(thead);
+  table.createTHead().append(head);
 
-  const tbody = document.createElement("tbody");
-  for (const row of rows) {
-    const line = document.createElement("tr");
-    const values = [row.id.toString(), shortAddress(row.payment.payee), formatBaseUnits(row.payment.amount)];
-    for (const value of values) {
-      const cell = document.createElement("td");
-      cell.className = "mono";
-      cell.textContent = value;
-      line.append(cell);
-    }
-    const outcomeCell = document.createElement("td");
-    const outcomeBadge = document.createElement("span");
-    const tone = row.payment.outcome === "Paid" ? "emerald" : row.payment.outcome === "Held" ? "amber"
-      : row.payment.outcome === "Refused" ? "crimson" : "";
-    outcomeBadge.className = `pill ${tone}`.trim();
-    outcomeBadge.textContent = row.payment.outcome;
-    outcomeCell.append(outcomeBadge);
-    if (row.flagged) {
-      const flagPill = document.createElement("span");
-      flagPill.className = "pill amber";
-      flagPill.style.marginLeft = "6px";
-      flagPill.textContent = "Flagged";
-      outcomeCell.append(flagPill);
-    }
-    line.append(outcomeCell);
+  const tbody = table.createTBody();
+  rows.forEach((row, index) => {
+    const line = tbody.insertRow();
+    const cell = (className = "", ...content: Array<string | Node>) => {
+      const td = line.insertCell();
+      td.className = className;
+      td.dataset.label = labels[line.cells.length - 1];
+      td.append(...content);
+      return td;
+    };
+    cell("mono", row.id.toString());
+    cell("mono", shortAddress(row.payment.payee)).title = row.payment.payee;
+    cell("mono num", formatBaseUnits(row.payment.amount));
+    const verdict = cell("", statusPill(row.payment.outcome));
+    if (row.flagged) verdict.append(statusPill("Flagged"));
+    cell("", row.payment.approved ? "Yes" : "No");
 
-    const approvedCell = document.createElement("td");
-    approvedCell.textContent = row.payment.approved ? "Yes" : "No";
-    line.append(approvedCell);
-
-    const action = document.createElement("td");
+    const receipt = receipts[index];
+    const claim = cell();
     if (row.settled) {
-      action.textContent = "Claim settled";
+      claim.append(receipt?.settleTxHash ? link(oklinkTx(receipt.settleTxHash), "Claim settled ↗") : "Claim settled");
     } else if (row.filed) {
-      action.textContent = "Claim filed";
+      claim.append("Claim filed");
     } else if (canUseClaims && canFileClaim(row)) {
       const button = document.createElement("button");
       button.type = "button";
@@ -2812,13 +2841,19 @@ function renderPaymentTable() {
           input.focus();
         }
       });
-      action.append(button);
+      claim.append(button);
     }
-    line.append(action);
-    tbody.append(line);
-  }
-  table.append(tbody);
+    if (labels.includes("Receipt")) cell("", ...(receipt ? [link(oklinkTx(receipt.txHash), "View on OKLink ↗")] : []));
+  });
   host.append(table);
+}
+
+/** The demo vault's own receipts, matched by the memo hash its payment recorded on chain. */
+function stagedReceipt(row: LedgerRow): DotsScenario | undefined {
+  return Object.values<DotsScenario>(DOTS_SCENARIOS).find(item => {
+    const memo = /memo: "([^"]+)"/.exec(item.payCall)?.[1];
+    return !!memo && keccak256(new TextEncoder().encode(memo)) === row.payment.memo;
+  });
 }
 
 async function loadPayments(vault: string, demo = false) {
@@ -2891,7 +2926,7 @@ function updatePoolPreviews() {
     try {
       const {base} = parseUsdt(depRaw);
       const estShares = base * (totalShares + SHARE_VIRTUAL) / (totalAssets + 1n);
-      depOut.textContent = `Est. shares minted: ${formatShares(estShares)}`;
+      depOut.textContent = `About ${formatShares(estShares)} shares`;
     } catch { depOut.textContent = ""; }
   } else {
     depOut.textContent = "";
@@ -2902,10 +2937,10 @@ function updatePoolPreviews() {
     try {
       const {base} = parseUsdt(wdrRaw);
       if (owned === 0n) {
-        wdrOut.textContent = `Free pool capacity: ${formatBaseUnits(free)}`;
+        wdrOut.textContent = `${formatBaseUnits(free)} is free to withdraw`;
       } else {
         const q = quoteWithdrawal(base, totalAssets, totalShares, free, owned);
-        wdrOut.textContent = `Burns ${formatShares(q.shares)} shares for ${formatBaseUnits(q.assets)}`;
+        wdrOut.textContent = `Uses ${formatShares(q.shares)} shares for ${formatBaseUnits(q.assets)}`;
       }
     } catch (e) {
       wdrOut.textContent = e instanceof Error ? e.message : "";
@@ -2929,17 +2964,17 @@ function renderSandboxPool() {
   $("free").textContent = freeText;
   $("premiums").textContent = formatBaseUnits(sandboxPool.premiums);
   $("payouts").textContent = formatBaseUnits(sandboxPool.payouts);
-  $("block-number").textContent = `${blockText} (Sandbox)`;
+  $("block-number").textContent = `${blockText}, simulated`;
   $("shares").textContent = formatShares(sandboxPool.ownedShares);
 
-  renderPoolReserve(locked, assets, " (Sandbox)");
+  renderPoolReserve(locked, assets);
 
   const oneShareWorth = assetsForShares(1_000_000n * SHARE_VIRTUAL, assets, sandboxPool.totalShares);
-  $("pool-share-price").textContent = `Share price: $${(Number(oneShareWorth) / 1_000_000).toFixed(4)}`;
+  $("pool-share-price").textContent = `$${(Number(oneShareWorth) / 1_000_000).toFixed(4)}`;
 
   poolSnapshot = {totalAssets: assets, totalShares: sandboxPool.totalShares, free, owned: sandboxPool.ownedShares};
   updatePoolPreviews();
-  setStatus($<HTMLOutputElement>("pool-status"), "Sandbox pool active — deposit or withdraw simulated USDT0 with exact share math.");
+  setStatus($<HTMLOutputElement>("pool-status"), "Simulated pool. Deposits and withdrawals use the contract's own share math.");
 }
 
 async function refreshPool() {
@@ -2974,13 +3009,13 @@ async function refreshPool() {
     $("payouts").textContent = formatBaseUnits(payouts);
     $("block-number").textContent = blockText;
 
-    const reserve = renderPoolReserve(locked, assets, "");
+    const reserve = renderPoolReserve(locked, assets);
     const heroBar = $("hero-solv-bar");
     heroBar.style.width = `${Math.min(100, reserve.pct)}%`;
     heroBar.classList.toggle("under", reserve.underReserved);
     $("hero-locked").className = `v${reserve.underReserved ? " crimson" : ""}`;
     const oneShareWorth = assetsForShares(1_000_000n * SHARE_VIRTUAL, assets, totalShares);
-    $("pool-share-price").textContent = `Share price: $${(Number(oneShareWorth) / 1_000_000).toFixed(4)}`;
+    $("pool-share-price").textContent = `$${(Number(oneShareWorth) / 1_000_000).toFixed(4)}`;
 
     $("hero-assets").textContent = assetsText;
     $("hero-locked").textContent = lockedText;
@@ -2995,7 +3030,7 @@ async function refreshPool() {
     poolSnapshot = {totalAssets: assets, totalShares, free, owned};
     updatePoolPreviews();
     renderOverview();
-    setStatus(output, (config.fork ? "Synced at X Layer fork block " : "Synced at X Layer block ") + blockText);
+    setStatus(output, config.fork ? "Read from the X Layer fork." : "Read from X Layer just now.");
   } catch (error) {
     if ($("hero-assets").textContent === "—") $("hero-invariant").textContent = "X Layer did not answer, so there are no figures to show. Reload to try again.";
     if (workspaceMode === "sandbox") renderSandboxPool();
@@ -3003,48 +3038,24 @@ async function refreshPool() {
   }
 }
 
-/** Pool page reserve readout: gauge, bar, caption and title all switch to Under-reserved once locked > totalAssets. */
-function renderPoolReserve(locked: bigint, assets: bigint, suffix: string): ReturnType<typeof reserveState> {
+/** Pool page reserve readout: figure, bar and title all switch to Under-reserved once locked > totalAssets. */
+function renderPoolReserve(locked: bigint, assets: bigint): ReturnType<typeof reserveState> {
   const reserve = reserveState(locked, assets);
   const lockedText = formatBaseUnits(locked);
   const assetsText = formatBaseUnits(assets);
   const bar = $("pool-util-bar");
   bar.style.width = `${Math.min(100, reserve.pct)}%`;
   bar.classList.toggle("under", reserve.underReserved);
-  $("pool-util-text").textContent = `${reserve.label} (${lockedText} locked of ${assetsText})`;
-  $("pool-title").textContent = reserve.underReserved ? "Under-reserved pool" : "Full-reserve solvency";
+  $("pool-util-text").textContent = `${lockedText} of ${assetsText}`;
+  $("pool-title").textContent = reserve.underReserved ? "Under-reserved pool" : "Full reserve";
   $("pool-sub-full").hidden = reserve.underReserved;
   $("pool-sub-under").hidden = !reserve.underReserved;
   $("pool-sub-under").textContent = reserve.underReserved
-    ? `locked() exceeds totalAssets() by ${formatBaseUnits(locked - assets)}: active cover is not fully backed by USDT0 in the pool.`
+    ? `Locked cover is ${formatBaseUnits(locked - assets)} more than the pool holds, so active cover is not fully backed.`
     : "";
-  $("pool-gauge-caption").textContent = reserve.underReserved
-    ? `Under-reserved: locked exceeds totalAssets by ${formatBaseUnits(locked - assets)}${suffix}`
-    : `${reserve.pctText} of USDT0 reserves locked${suffix}`;
-  updateReserveGauge("pool-gauge-arc", "pool-gauge-pct", "pool-gauge-sub", reserve);
+  $("pool-gauge-pct").textContent = reserve.pctText;
+  $("pool-gauge-sub").textContent = reserve.underReserved ? "locked, more than the pool holds" : "locked";
   return reserve;
-}
-
-/** The arc saturates at the 100% cap; past it the arc turns red and the label keeps the real ratio. */
-function updateReserveGauge(arcId: string, pctId: string, subId: string, reserve: ReturnType<typeof reserveState>) {
-  const arc = document.getElementById(arcId);
-  const label = document.getElementById(pctId);
-  const sub = document.getElementById(subId);
-  const clamped = Math.min(100, Math.max(0, reserve.pct));
-  const arcLen = 283;
-  const offset = reserve.underReserved ? 0 : arcLen - (clamped / 100) * arcLen;
-  if (arc) {
-    arc.setAttribute("stroke-dashoffset", offset.toFixed(1));
-    arc.setAttribute("stroke", reserve.underReserved ? "#DC2626" : clamped >= 90 ? "#D97706" : "#2563EB");
-  }
-  if (label) {
-    label.textContent = reserve.pctText;
-    label.setAttribute("fill", reserve.underReserved ? "#DC2626" : "#0A0E17");
-  }
-  if (sub) {
-    sub.textContent = reserve.underReserved ? "UNDER-RESERVED" : sub.getAttribute("data-default") ?? sub.textContent;
-    sub.setAttribute("fill", reserve.underReserved ? "#DC2626" : "#64748B");
-  }
 }
 
 /* ==================== CHATGPT DOTS INTERACTIVE SHOWCASE (#section-dots) ==================== */
@@ -3199,10 +3210,10 @@ async function runSelfAudit(): Promise<SelfAuditReport> {
   const btn = $<HTMLButtonElement>("audit-run-btn");
   const statusOut = $<HTMLOutputElement>("audit-status");
   btn.disabled = true;
-  setStatus(statusOut, "Running 6-point live X Layer verification…");
+  setStatus(statusOut, "Running six checks…");
   $("audit-summary-pill").textContent = "Checking…";
   $("audit-summary-pill").className = "pill cobalt";
-  for (let i = 1; i <= 6; i++) renderAuditRow(i, "pending", "Querying live state…", "—");
+  for (let i = 1; i <= 6; i++) renderAuditRow(i, "pending", "Reading…", "");
 
   const checks: AuditCheckResult[] = [];
   let blockNumber = "—";
@@ -3286,7 +3297,7 @@ async function runSelfAudit(): Promise<SelfAuditReport> {
       const relation = locked <= assets ? "<=" : "> (under-reserved)";
       const detail = `CoverPool ${shortAddress(config.pool)}: locked ${formatBaseUnits(locked)} ${relation} totalAssets ${formatBaseUnits(assets)} (free ${formatBaseUnits(free)}, claimsPaid ${formatBaseUnits(claimsPaid)}, premiums ${formatBaseUnits(premiums)}).`;
       const reserve = reserveState(locked, assets);
-      $("audit-kpi-solv").textContent = ok ? `${reserve.pctText} utilized` : reserve.underReserved ? reserve.label : "Check Failed";
+      $("audit-kpi-solv").textContent = ok ? reserve.pctText : reserve.underReserved ? reserve.label : "Check Failed";
       $("audit-kpi-solv").className = `kpi-val ${ok ? "emerald" : "crimson"}`;
       const links = [{label: "CoverPool on OKLink ↗", href: oklinkAddress(config.pool)}];
       renderAuditRow(3, status, detail, `${ms} ms`, links);
@@ -3430,8 +3441,8 @@ async function runSelfAudit(): Promise<SelfAuditReport> {
   sPill.textContent = failed === 0 ? "VERIFIED" : `${failed} FAILED`;
   sPill.className = `pill ${failed === 0 ? "emerald" : "crimson"}`;
   setStatus(statusOut, failed === 0
-    ? `Audit complete at block ${blockNumber} — ${passed} live checks passed${skipped ? ` (${skipped} skipped in offline DeWEB mode)` : ""}.`
-    : `Audit finished with ${failed} failure(s).`, failed > 0);
+    ? `${passed} live checks passed at block ${blockNumber}${skipped ? `, ${skipped} skipped on this offline copy` : ""}.`
+    : `${failed} ${failed === 1 ? "check" : "checks"} failed.`, failed > 0);
   btn.disabled = false;
   auditRunning = false;
   return report;
@@ -3492,9 +3503,14 @@ function boot() {
   setWorkspaceMode("sandbox");
 
   // Mobile sidebar drawer controls
-  $("ws-menu-btn").addEventListener("click", () => document.body.classList.add("nav-open"));
-  $("ws-close-btn").addEventListener("click", () => document.body.classList.remove("nav-open"));
-  $("ws-backdrop").addEventListener("click", () => document.body.classList.remove("nav-open"));
+  $("ws-menu-btn").addEventListener("click", () => setNavOpen(true));
+  $("ws-close-btn").addEventListener("click", () => setNavOpen(false));
+  $("ws-backdrop").addEventListener("click", () => setNavOpen(false));
+  addEventListener("keydown", event => { if (event.key === "Escape") setNavOpen(false); });
+  $("ws-skip").addEventListener("click", event => {
+    event.preventDefault();
+    $("ws-main").focus();
+  });
 
   // Mode Switcher
   $("mode-sandbox").addEventListener("click", () => setWorkspaceMode("sandbox"));
@@ -3659,8 +3675,9 @@ function boot() {
   $("insure-prove").addEventListener("click", () => {
     if (!chip || !limits) return;
     const report = proveInBrowser(chip, limits);
-    renderProofPanel($("insure-proof-panel"), report, "Local Chip Formal Proof (P1–P7)");
+    renderProofPanel($("insure-proof-panel"), report, "Your chip", limits);
     if (report.ok) markStepDone(1);
+    $("wizard-step-1").classList.toggle("proven", report.ok);
   });
   $("insure-tamper").addEventListener("click", () => {
     if (!limits) return;
@@ -3670,8 +3687,10 @@ function boot() {
     renderProofPanel(
       $("insure-proof-panel"),
       report,
-      `Tamper Check: Chip wired at ${formatCents(tamperedCap)}/day vs Certified ${formatCents(limits.capDay)}/day`,
+      `A chip wired for ${formatUsd(tamperedCap)} a day, checked against your ${formatUsd(limits.capDay)}`,
+      limits,
     );
+    $("wizard-step-1").classList.remove("proven");
   });
 
   $<HTMLFormElement>("limits").addEventListener("input", renderChip);
@@ -3965,7 +3984,7 @@ function boot() {
       sandboxPool.totalAssets += premium;
       fleetAgents.unshift({
         id: `agent-${policyId}`,
-        name: `Insured Agent #${policyId}`,
+        name: `Agent ${policyId}`,
         templateName: "Custom Chip",
         vault,
         circuitId: Number(matchedCircuit ?? 3n),

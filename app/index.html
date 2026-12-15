@@ -9,49 +9,21 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0E17'/%3E%3Cg transform='translate(8 8) scale(0.84)' fill='%23FFFFFF'%3E%3Cpath d='M35 14.5H78.2C79.4 14.5 80.5 15.1 81.2 16L90 27.1H36.6C35.2 27.1 33.9 27.7 32.9 28.6L24.5 37C23.6 38 23.1 39.2 23.1 40.6V62.3C23.1 63.6 23.6 64.9 24.5 65.8L31.9 73.1C32.8 73.8 33.9 74.2 35.1 74.2H85.9L76.3 83.8C75.3 84.9 73.8 85.5 72.3 85.5H33.2C30.4 85.5 27.7 84.4 25.8 82.4L13.1 69.8C11.2 67.8 10.1 65.2 10.1 62.4V39.2C10.1 36.4 11.2 33.8 13.1 31.8L27.5 17.6C29.5 15.6 32.2 14.5 35 14.5Z'/%3E%3Cpath d='M33.1 34.5H90L81.5 43H25.3L33.1 34.5Z'/%3E%3Cpath d='M30.9 65.1C30.9 64.1 31.6 63.2 32.6 62.9L43.6 59.8V68.8H30.9V65.1Z'/%3E%3Cpath d='M46.1 59.4C46.1 58.3 46.8 57.4 47.8 57.1L59.7 53.3V68.8H46.1V59.4Z'/%3E%3Cpath d='M62.3 52.8C62.3 51.7 63 50.8 64 50.4L74.3 46.9C75.1 46.6 75.8 47.2 75.8 48V68.8H62.3V52.8Z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root {
-  color-scheme: light;
-  --canvas: #FFFFFF;
-  --surface: #F7F9FC;
-  --surface-2: #EEF2F7;
-  --surface-ink: #0B1220;
-  --surface-ink-2: #111A2E;
-  --hairline: rgba(10, 14, 23, 0.09);
-  --hairline-strong: rgba(10, 14, 23, 0.16);
-  --border: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --ink: #0A0E17;
-  --ink-body: #475569;
-  --ink-muted: #64748B;
-
-  --cobalt: #1D4ED8;
-  --cobalt-bright: #2563EB;
-  --cobalt-soft: rgba(37, 99, 235, 0.08);
-  --cobalt-border: rgba(37, 99, 235, 0.24);
-
-  --emerald: #059669;
-  --emerald-ink: #065F46;
-  --emerald-soft: rgba(5, 150, 105, 0.09);
-  --emerald-border: rgba(5, 150, 105, 0.26);
-
-  --amber: #D97706;
-  --amber-ink: #92400E;
-  --amber-soft: rgba(217, 119, 6, 0.09);
-  --amber-border: rgba(217, 119, 6, 0.28);
-
-  --crimson: #DC2626;
-  --crimson-ink: #991B1B;
-  --crimson-soft: rgba(220, 38, 38, 0.08);
-  --crimson-border: rgba(220, 38, 38, 0.26);
-
-  --shadow-sm: 0px 2px 3px -1px rgba(10, 14, 23, 0.08), 0px 1px 0px 0px rgba(25, 28, 33, 0.02), 0px 0px 0px 1px rgba(25, 28, 33, 0.07);
-  --shadow-md: 0px 0px 0px 1px rgba(10, 14, 23, 0.06), 0px 1px 1px -0.5px rgba(10, 14, 23, 0.06), 0px 3px 3px -1.5px rgba(10, 14, 23, 0.05), 0px 6px 6px -3px rgba(10, 14, 23, 0.05), 0px 12px 12px -6px rgba(10, 14, 23, 0.05), 0px 24px 24px -12px rgba(10, 14, 23, 0.05);
-  --shadow-lg: 0 2.8px 2.2px rgba(10, 14, 23, 0.025), 0 6.7px 5.3px rgba(10, 14, 23, 0.036), 0 12.5px 10px rgba(10, 14, 23, 0.045), 0 22.3px 17.9px rgba(10, 14, 23, 0.054), 0 41.8px 33.4px rgba(10, 14, 23, 0.064), 0 80px 64px rgba(10, 14, 23, 0.09);
-
-  --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color-scheme: dark;
+  --canvas: oklch(0.162 0.013 264);
+  --surface: oklch(0.192 0.015 264);
+  --surface-2: oklch(0.235 0.018 264);
+  --ink: oklch(0.955 0.006 264);
+  --ink-body: oklch(0.79 0.016 264);
+  --ink-muted: oklch(0.67 0.02 264);
+  --line: oklch(0.85 0.03 264 / 0.14);
+  --line-2: oklch(0.85 0.03 264 / 0.28);
+  --one: oklch(0.84 0.135 76);
+  --alarm: oklch(0.72 0.17 25);
+  --sans: "Ceiling Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
-
   font: 16px/1.55 var(--sans);
 }
 
@@ -68,10 +40,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-body.app-mode {
-  background: var(--surface);
-}
-
 button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
@@ -86,20 +54,9 @@ header {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
-
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--emerald);
-  flex-shrink: 0;
-}
-
-.dot.amber { background: var(--amber); }
 
 /* ==================== BUTTONS & INPUTS ==================== */
 button, .btn {
@@ -109,116 +66,55 @@ button, .btn {
   gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: var(--ink);
-  color: #FFFFFF;
+  color: var(--canvas);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 540;
   letter-spacing: -0.01em;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 140ms var(--ease-ui), background 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui), border-color 160ms var(--ease-ui), color 160ms var(--ease-ui);
+  transition: transform 140ms var(--ease-ui), background 160ms var(--ease-ui), border-color 160ms var(--ease-ui), color 160ms var(--ease-ui);
 }
-
-button:hover, .btn:hover { background: #1E293B; }
-button:active, .btn:active { transform: translateY(1px) scale(0.99); }
-button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-
-button.secondary, .btn.secondary {
-  background: var(--canvas);
-  color: var(--ink);
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-sm);
-}
-
-button.secondary:hover, .btn.secondary:hover {
-  background: var(--surface);
-  border-color: #94A3B8;
-}
-
-button.danger-outline {
-  background: var(--canvas);
-  color: var(--crimson-ink);
-  border-color: var(--crimson-border);
-  box-shadow: var(--shadow-sm);
-}
-
-button.danger-outline:hover {
-  background: var(--crimson-soft);
-  border-color: var(--crimson);
-}
-
-button.sm, .btn.sm {
-  min-height: 36px;
-  padding: 0 13px;
-  font-size: 0.83rem;
-  border-radius: 8px;
-}
-
-button:focus-visible, .btn:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--cobalt-bright);
-  outline-offset: 2px;
+button:active, .btn:active { transform: scale(0.97); }
+button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+button.secondary, .btn.secondary { background: transparent; color: var(--ink); border-color: var(--line-2); }
+button.sm, .btn.sm { min-height: 36px; padding: 0 13px; font-size: 0.83rem; }
+@media (hover: hover) {
+  button:hover, .btn:hover { background: #fff; color: var(--canvas); }
+  button.secondary:hover, .btn.secondary:hover { background: var(--surface-2); color: var(--ink); border-color: var(--ink-muted); }
 }
 
 input, textarea {
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  background: var(--canvas);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--surface);
   color: var(--ink);
   padding: 10px 12px;
-  font-size: 0.9rem;
-  font-weight: 450;
-  transition: border-color 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui);
+  font-size: 0.9375rem;
+  transition: border-color 160ms var(--ease-ui);
 }
+input::placeholder { color: var(--ink-muted); opacity: 0.75; }
+input:focus-visible, textarea:focus-visible { border-color: var(--ink); }
+textarea { min-height: 5em; font-family: var(--mono); font-size: 0.76rem; line-height: 1.6; }
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--line-2); }
+input[type="range"]::-moz-range-track { height: 2px; background: var(--line-2); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 22px; margin-top: -10px; background: var(--ink); border: 0; border-radius: 2px; }
+input[type="range"]::-moz-range-thumb { width: 12px; height: 22px; background: var(--ink); border: 0; border-radius: 2px; }
 
-input:focus, textarea:focus {
-  border-color: var(--cobalt-bright);
-  box-shadow: 0 0 0 3px var(--cobalt-soft);
-  outline: none;
-}
-
-textarea {
-  min-height: 4.2em;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  line-height: 1.45;
-  background: var(--surface);
-}
-
-input[type="range"] {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  accent-color: var(--cobalt-bright);
-  cursor: pointer;
-  height: 20px;
-}
-
-input[type="range"]:focus { box-shadow: none; }
-
-/* ==================== SEMANTIC PILLS ==================== */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--ink-body);
-}
-
-.pill.emerald { color: var(--emerald-ink); background: var(--emerald-soft); border-color: var(--emerald-border); }
-.pill.cobalt { color: var(--cobalt); background: var(--cobalt-soft); border-color: var(--cobalt-border); }
-.pill.amber { color: var(--amber-ink); background: var(--amber-soft); border-color: var(--amber-border); }
-.pill.crimson { color: var(--crimson-ink); background: var(--crimson-soft); border-color: var(--crimson-border); }
+/* ==================== STATUS ==================== */
+/* A status is a pad and a word. Lit means yes, outlined means waiting on someone, red means no. */
+.pill { display: inline-flex; align-items: baseline; gap: 8px; font-size: 0.84rem; font-weight: 400; color: var(--ink-muted); }
+.pill.emerald::before, .pill.amber::before, .pill.crimson::before { content: ""; width: 9px; height: 9px; flex-shrink: 0; background: var(--one); }
+.pill.emerald { color: var(--ink); }
+.pill.amber { color: var(--ink); }
+.pill.amber::before { background: none; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.pill.crimson { color: var(--alarm); }
+.pill.crimson::before { background: none; box-shadow: inset 0 0 0 1.5px var(--alarm); }
 
 /* ==================== TYPOGRAPHY ==================== */
 h1 {
@@ -256,43 +152,10 @@ h3 {
   100% { stroke-dashoffset: -28; opacity: 0.25; }
 }
 
-/* ==================== ACTUARIAL RESERVE GAUGE ==================== */
-
-.gauge-panel {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 14px 16px;
-  border-right: 1px solid var(--hairline);
-}
-
-.gauge-panel svg {
-  display: block;
-  width: 224px;
-  height: auto;
-}
-
-.gauge-caption {
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  color: var(--ink-muted);
-  text-align: center;
-}
-
-.pool-gauge-row {
-  display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
-  gap: 20px;
-  align-items: center;
-  margin-bottom: 18px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--border);
-}
-
 /* ==================== FOOTER ==================== */
 footer {
   background: var(--canvas);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   padding: 28px 0 36px;
   color: var(--ink-muted);
   font-size: 0.82rem;
@@ -300,21 +163,8 @@ footer {
 
 /* ==================== LANDING ==================== */
 /* Amber means one thing on this page: logic 1. Everything else is silicon grey. */
-body:not(.app-mode) { background: #0b0e14; color-scheme: dark; }
 
 .lp {
-  --canvas: oklch(0.162 0.013 264);
-  --surface: oklch(0.192 0.015 264);
-  --surface-2: oklch(0.235 0.018 264);
-  --ink: oklch(0.955 0.006 264);
-  --ink-body: oklch(0.79 0.016 264);
-  --ink-muted: oklch(0.67 0.02 264);
-  --line: oklch(0.85 0.03 264 / 0.14);
-  --line-2: oklch(0.85 0.03 264 / 0.28);
-  --one: oklch(0.84 0.135 76);
-  --alarm: oklch(0.72 0.17 25);
-  --sans: "Ceiling Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   background: var(--canvas);
   color: var(--ink-body);
   font: 400 1rem/1.55 var(--sans);
@@ -418,13 +268,8 @@ figcaption a { flex-shrink: 0; }
 .lp label { font-weight: 420; }
 .lp .slider-label { font-size: 0.94rem; color: var(--ink-body); }
 .lp .slider-label strong { font-size: 0.86rem; font-weight: 450; }
-.lp input[type="range"] { -webkit-appearance: none; appearance: none; height: 28px; margin: 0; }
-.lp input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--line-2); }
-.lp input[type="range"]::-moz-range-track { height: 2px; background: var(--line-2); }
-.lp input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 22px; margin-top: -10px; background: var(--ink); border: 0; border-radius: 2px; }
-.lp input[type="range"]::-moz-range-thumb { width: 12px; height: 22px; background: var(--ink); border: 0; border-radius: 2px; }
 .check { display: flex; align-items: center; gap: 12px; min-height: 32px; color: var(--ink); font-size: 0.94rem; cursor: pointer; }
-.check input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--ink); cursor: pointer; }
+.check input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--ink); cursor: pointer; }
 .sim-in .sm { justify-self: start; }
 .sim .sim-out { display: grid; gap: 32px; align-content: start; }
 .sim-out .verdict strong { font-size: 2.7rem; }
@@ -794,1778 +639,398 @@ if (/^#(\/.|insure|capital|claim|proof)/.test(location.hash)) document.documentE
   </div>
 
 <style>
-/* Workspace styles sit after the landing markup so the landing can paint before they arrive. */
-/* ==================== LIVE MAINNET SELF-AUDIT (#view-audit) ==================== */
-.audit-list {
-  display: grid;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--canvas);
-  overflow: hidden;
-}
+/* Workspace styles sit after the landing markup so the landing can paint before they arrive.
+   Same rules as the landing: hairlines, not cards; one filled button per screen; amber only for logic 1. */
 
-.audit-row {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  gap: 14px;
-  align-items: start;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
-}
-
-.audit-row:last-child { border-bottom: 0; }
-
-.audit-index {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-family: var(--mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--ink-body);
-  display: grid;
-  place-items: center;
-}
-
-.audit-body { display: grid; gap: 4px; min-width: 0; }
-.audit-body strong { font-size: 0.92rem; font-weight: 680; color: var(--ink); }
-.audit-detail { font-family: var(--mono); font-size: 0.77rem; color: var(--ink-body); overflow-wrap: anywhere; line-height: 1.48; }
-.audit-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 3px; }
-.audit-links a { font-family: var(--mono); font-size: 0.74rem; color: var(--cobalt); text-decoration: none; }
-.audit-links a:hover { text-decoration: underline; }
-
-.audit-right {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-}
-
-.audit-ms {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  color: var(--ink-muted);
-}
-
-.discovery-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.discovery-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 11px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  text-decoration: none;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--ink);
-  transition: border-color 150ms var(--ease-ui), color 150ms var(--ease-ui), background 150ms var(--ease-ui);
-}
-
-.discovery-link:hover {
-  border-color: var(--cobalt-border);
-  background: var(--canvas);
-  color: var(--cobalt);
-}
-
-.discovery-link span { font-size: 0.71rem; color: var(--ink-muted); font-weight: 500; }
-
-/* Visual Horizontal Spending Ruler */
-.ruler-box {
-  background: var(--canvas);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  display: grid;
-  gap: 8px;
-}
-
-.ruler-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.76rem;
-  color: var(--ink-muted);
-}
-
-.ruler-track {
-  position: relative;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: visible;
-}
-
-.ruler-seg {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 999px;
-  transition: left 200ms var(--ease-ui), width 200ms var(--ease-ui);
-}
-
-.ruler-seg.new-cap { left: 0; background: var(--emerald); opacity: 0.7; }
-.ruler-seg.hold-zone { background: var(--amber); opacity: 0.55; }
-.ruler-seg.day-cap { left: 0; background: var(--cobalt-bright); opacity: 0.22; }
-
-.ruler-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  font-size: 0.74rem;
-  font-family: var(--mono);
-  color: var(--ink-body);
-}
-
-.ruler-legend i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  margin-right: 5px;
-  vertical-align: middle;
-}
-
+/* ==================== SHARED WITH THE LANDING SANDBOX ==================== */
 .slider-field { display: grid; gap: 4px; }
-
-.slider-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 0.8rem;
-  color: var(--ink-body);
-}
-
-.slider-label strong {
-  font-family: var(--mono);
-  font-size: 0.82rem;
-  font-weight: 650;
-  color: var(--ink);
-}
-
-/* ==================== LANDING SOLVENCY STRIP & FINAL CTA ==================== */
-
-.solv-track {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.solv-fill {
-  height: 100%;
-  width: 0%;
-  background: var(--cobalt-bright);
-  border-radius: 999px;
-  transition: width 400ms var(--ease-out);
-}
-
-.solv-fill.under { background: var(--crimson); }
-.kpi-val.crimson { color: var(--crimson); }
-.bar-thin span.under { background: var(--crimson); }
-
-/* ==================== FULL-BLEED WORKSPACE SHELL ==================== */
-body.app-mode #marketing-header, body.app-mode #marketing-footer {
-  display: none !important;
-}
-
-.ws-shell {
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: 244px minmax(0, 1fr);
-  background: var(--surface);
-}
-
-.ws-backdrop {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(10, 14, 23, 0.36);
-  backdrop-filter: blur(2px);
-  z-index: 55;
-}
-
-.ws-sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  background: var(--canvas);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  padding: 18px 14px 16px;
-  gap: 18px;
-  z-index: 60;
-  overflow-y: auto;
-}
-
-.ws-brand-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 8px;
-}
-
-.ws-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-}
-
-.ws-brand svg { width: 28px; height: 28px; display: block; flex-shrink: 0; }
-.ws-brand-text { display: grid; line-height: 1.15; }
-.ws-brand-text strong { font-size: 0.98rem; font-weight: 760; letter-spacing: -0.03em; color: var(--ink); }
-.ws-brand-text span { font-size: 0.72rem; color: var(--ink-muted); font-weight: 500; }
-
-.ws-close-btn {
-  display: none;
-  min-height: 32px;
-  width: 32px;
-  padding: 0;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink-body);
-  border: 1px solid var(--border);
-}
-
-.ws-nav {
-  display: grid;
-  gap: 3px;
-  align-content: start;
-  flex: 1;
-}
-
-.ws-nav-section {
-  font-size: 0.69rem;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-muted);
-  padding: 8px 10px 4px;
-}
-
-.ws-nav a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 11px;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  text-decoration: none;
-  font-size: 0.87rem;
-  font-weight: 540;
-  color: var(--ink-body);
-  transition: background 140ms var(--ease-ui), color 140ms var(--ease-ui), border-color 140ms var(--ease-ui);
-}
-
-.ws-nav a svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.85;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.82;
-}
-
-.ws-nav a:hover {
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.ws-nav a[aria-current="page"],
-.ws-nav a[aria-current="page"]:hover {
-  background: var(--cobalt-soft);
-  border-color: rgba(37, 99, 235, 0.18);
-  color: var(--cobalt);
-  font-weight: 640;
-  transition: none;
-}
-
-.ws-nav a[aria-current="page"] svg { opacity: 1; }
-
-.ws-nav-badge {
-  margin-left: auto;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  font-weight: 650;
-  background: var(--amber-soft);
-  color: var(--amber-ink);
-  border: 1px solid var(--amber-border);
-}
-
-.ws-sidebar-foot {
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
-  display: grid;
-  gap: 8px;
-}
-
-.ws-net-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 0.78rem;
-  font-weight: 560;
-  color: var(--ink-body);
-}
-
-.ws-back-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  text-decoration: none;
-  font-size: 0.8rem;
-  font-weight: 520;
-  color: var(--ink-muted);
-  transition: color 140ms var(--ease-ui), background 140ms var(--ease-ui);
-}
-
-.ws-back-link:hover { color: var(--ink); background: var(--surface); }
-
-.ws-main {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.ws-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 35;
-  min-height: 60px;
-  padding: 10px 28px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.ws-topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.ws-menu-btn {
-  display: none;
-  min-height: 36px;
-  width: 36px;
-  padding: 0;
-  border-radius: 8px;
-  background: var(--canvas);
-  color: var(--ink);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-sm);
-  flex-shrink: 0;
-}
-
-.ws-topbar-title {
-  margin: 0;
-  font-size: 1.06rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ws-topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-/* Segmented Mode Switcher */
-.mode-switch {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  gap: 2px;
-}
-
-.mode-switch button {
-  min-height: 30px;
-  padding: 0 11px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ink-body);
-  font-size: 0.78rem;
-  font-weight: 600;
-  box-shadow: none;
-}
-
-.mode-switch button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.55); }
-
-.mode-switch button[aria-pressed="true"],
-.mode-switch button[aria-pressed="true"]:hover {
-  background: var(--canvas);
-  color: var(--ink);
-  border-color: var(--border);
-  box-shadow: var(--shadow-sm);
-  transition: none;
-}
-
-.ws-content {
-  width: min(1160px, 100%);
-  margin: 0 auto;
-  padding: 24px 28px 56px;
-  display: grid;
-  gap: 20px;
-  align-content: start;
-}
-
-.ws-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--canvas);
-  border: 1px solid var(--cobalt-border);
-  font-size: 0.82rem;
-  color: var(--ink-body);
-}
-
-.ws-banner strong { color: var(--cobalt); font-weight: 660; }
-
-#wallet-status {
-  display: block;
-  font-size: 0.82rem;
-  color: var(--ink-body);
-  padding: 8px 12px;
-  border-radius: 9px;
-  background: var(--canvas);
-  border: 1px solid var(--border);
-}
-
-#wallet-status:empty { display: none; }
-#wallet-status[data-error] {
-  color: var(--crimson-ink);
-  background: var(--crimson-soft);
-  border-color: var(--crimson-border);
-}
-
-.ws-view-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.ws-view-head h2 {
-  font-size: 1.32rem;
-  letter-spacing: -0.028em;
-}
-
-.ws-view-head p {
-  margin: 3px 0 0;
-  font-size: 0.88rem;
-  color: var(--ink-body);
-}
-
-/* Overview KPI Strip & Fleet Cards */
-.kpi-grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  background: var(--canvas);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.kpi-tile {
-  background: var(--canvas);
-  padding: 16px 18px;
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  border-right: 1px solid var(--border);
-}
-
-.kpi-tile:last-child { border-right: 0; }
-
-.kpi-tile .kpi-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.78rem;
-  font-weight: 560;
-  color: var(--ink-muted);
-}
-
-.kpi-tile .kpi-val {
-  font-family: var(--mono);
-  font-size: 1.38rem;
-  font-weight: 740;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.kpi-tile .kpi-val.emerald { color: var(--emerald); }
-.kpi-tile .kpi-val.amber { color: var(--amber-ink); }
-.kpi-tile .kpi-sub { font-size: 0.76rem; color: var(--ink-muted); }
-
-.ov-attack-strip {
-  background: var(--canvas);
-  border: 1px solid var(--cobalt-border);
-  border-radius: 12px;
-  padding: 13px 16px;
-  display: grid;
-  gap: 10px;
-}
-
-.ov-attack-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  align-items: center;
-}
-
-.ov-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 18px;
-  align-items: start;
-}
-
-.agent-grid {
-  display: grid;
-  gap: 14px;
-}
-
-.agent-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  padding: 16px 18px;
-  display: grid;
-  gap: 13px;
-  transition: border-color 160ms var(--ease-ui), background 160ms var(--ease-ui);
-}
-
-.agent-card:hover {
-  border-color: var(--border-strong);
-  background: var(--canvas);
-}
-
-.agent-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.agent-name {
-  font-size: 0.96rem;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.015em;
-}
-
-.agent-meta {
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  color: var(--ink-muted);
-  margin-top: 2px;
-}
-
-.agent-progress {
-  display: grid;
-  gap: 6px;
-}
-
-.agent-progress-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 0.78rem;
-  color: var(--ink-body);
-}
-
-.agent-progress-head strong {
-  font-family: var(--mono);
-  color: var(--ink);
-  font-weight: 650;
-}
-
-.bar-thin {
-  height: 7px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.bar-thin > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--cobalt-bright);
-  transition: width 320ms var(--ease-out);
-}
-
-.bar-thin > span.warn { background: var(--amber); }
-.bar-thin > span.emerald { background: var(--emerald); }
-
-.agent-card-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-
-.agent-cover-meta {
-  font-size: 0.76rem;
-  color: var(--ink-muted);
-  font-family: var(--mono);
-}
-
-/* Pending Holds & Activity Feed */
-.hold-card {
-  background: var(--amber-soft);
-  border: 1px solid var(--amber-border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: grid;
-  gap: 10px;
-}
-
-.hold-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.hold-amount {
-  font-family: var(--mono);
-  font-size: 1.15rem;
-  font-weight: 740;
-  color: var(--ink);
-}
-
-.hold-reason {
-  font-size: 0.8rem;
-  color: var(--amber-ink);
-  line-height: 1.4;
-}
-
-.activity-list {
-  display: grid;
-  gap: 0;
-}
-
-.activity-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 11px;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.activity-row:last-child { border-bottom: 0; padding-bottom: 0; }
-.activity-row:first-child { padding-top: 0; }
-
-.activity-title {
-  font-size: 0.84rem;
-  font-weight: 620;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.activity-sub {
-  font-family: var(--mono);
-  font-size: 0.73rem;
-  color: var(--ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.activity-amt {
-  text-align: right;
-  font-family: var(--mono);
-  font-size: 0.84rem;
-  font-weight: 660;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-/* Guided 1-Step-Per-Screen Wizard Stepper */
-.stepper {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.step-pill {
-  min-height: 0;
-  background: var(--canvas);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 15px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  text-align: left;
-  color: var(--ink);
-  font-weight: 500;
-  box-shadow: none;
-  transition: border-color 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui), background 160ms var(--ease-ui);
-}
-
-.step-pill:hover { background: var(--canvas); border-color: var(--border-strong); }
-
-.step-pill.active {
-  background: var(--canvas);
-  border-color: var(--cobalt-bright);
-  box-shadow: 0 0 0 2px var(--cobalt-soft), var(--shadow-sm);
-}
-
-.step-num {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--ink-body);
-  font-family: var(--mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.step-pill.active .step-num { background: var(--cobalt-bright); color: #FFFFFF; }
-.step-pill.done .step-num { background: var(--emerald); color: #FFFFFF; }
-
-.step-pill strong { display: block; font-size: 0.86rem; font-weight: 660; color: var(--ink); }
-.step-pill > div > span { display: block; font-size: 0.75rem; color: var(--ink-muted); }
-
-.wizard-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-  margin-top: 4px;
-}
-
-.confirm-card {
-  background: var(--emerald-soft);
-  border: 1px solid var(--emerald-border);
-  border-radius: 13px;
-  padding: 18px;
-  display: grid;
-  gap: 12px;
-}
-
-.confirm-card.idle {
-  background: var(--surface);
-  border-color: var(--border);
-}
-
-/* Connect Agent Hub & Tool Playground */
-.connect-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  gap: 18px;
-  align-items: start;
-}
-
-.seg-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  margin-bottom: 16px;
-}
-
-.seg-tab {
-  min-height: 34px;
-  padding: 4px 8px;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ink-body);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.seg-tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.65); }
-
-.seg-tab[aria-selected="true"] {
-  background: var(--canvas);
-  color: var(--cobalt);
-  border-color: var(--border);
-  box-shadow: var(--shadow-sm);
-}
-
-.endpoint-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 9px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  min-width: 0;
-}
-
-.endpoint-url {
-  flex: 1 1 14rem;
-  min-width: 0;
-  font-family: var(--mono);
-  font-size: 0.79rem;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-
-.endpoint-row button,
-.code-block-head button,
-.key-reveal-actions button,
-.dots-btn-grid button {
-  min-width: 0;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
-}
-
-.code-block-wrap {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.code-block-wrap > * {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.code-block-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 0.78rem;
-  font-weight: 620;
-  color: var(--ink-body);
-  min-width: 0;
-}
-
-.code-block-head > span:first-child {
-  flex: 1 1 10rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.code-block-head .buttons {
-  min-width: 0;
-}
-
-.code-block-wrap pre {
-  margin: 0;
-  max-height: 220px;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: 0.76rem;
-  line-height: 1.5;
-}
-
-/* OpenRouter-Style Self-Service API Keys Manager */
-.key-create-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.key-create-bar input {
-  flex: 1 1 240px;
-  min-width: 0;
-  min-height: 38px;
-}
-
-.key-create-bar button {
-  flex-shrink: 0;
-  min-height: 38px;
-}
-
-.key-status-line {
-  display: block;
-  min-height: 0;
-  font-size: 0.8rem;
-  color: var(--ink-muted);
-}
-
-.key-status-line:empty { display: none; }
-.key-status-line.error { color: var(--crimson); }
-.key-status-line.ok { color: var(--emerald); }
-
-.key-reveal-card {
-  background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%);
-  border: 1px solid var(--emerald-border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-
-.key-reveal-card .pill,
-.dots-mode-card .pill {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.key-reveal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.key-reveal-title-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.key-reveal-title-group strong {
-  font-size: 0.88rem;
-  color: var(--ink);
-}
-
-.key-reveal-code {
-  background: #0B1120;
-  color: #F8FAFC;
-  border-radius: 9px;
-  padding: 11px 13px;
-  font-family: var(--mono);
-  font-size: 0.77rem;
-  line-height: 1.5;
-  word-break: break-all;
-  user-select: all;
-  border: 1px solid #1E293B;
-}
-
-.key-reveal-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.key-empty-state {
-  padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px dashed var(--border);
-  background: var(--surface);
-  font-size: 0.82rem;
-  color: var(--ink-muted);
-}
-
-.key-table-wrap {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--canvas);
-  overflow-x: auto;
-}
-
-.key-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.82rem;
-}
-
-.key-table th {
-  text-align: left;
-  font-size: 0.69rem;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-  background: var(--surface);
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-.key-table td {
-  padding: 10px 10px;
-  border-bottom: 1px solid var(--hairline);
-  vertical-align: middle;
-  color: var(--ink-body);
-}
-
-.key-table tbody tr:last-child td { border-bottom: 0; }
-
-.key-name-cell strong {
-  display: block;
-  color: var(--ink);
-  font-size: 0.84rem;
-  font-weight: 620;
-}
-
-.key-row-receipt,
-#key-reveal-test-badge {
-  white-space: normal;
-  line-height: 1.3;
-  max-width: 100%;
-}
-
-.key-row-receipt {
-  margin-top: 4px;
-  display: inline-flex;
-}
-
-.key-mask-code {
-  font-family: var(--mono);
-  font-size: 0.76rem;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 3px 7px;
-  white-space: nowrap;
-}
-
-.key-actions-cell {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.key-actions-cell button {
-  min-height: 29px;
-  padding: 0 9px;
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.key-revoke-btn {
-  color: var(--crimson);
-  border-color: rgba(220, 38, 38, 0.24);
-}
-
-.key-revoke-btn:hover {
-  background: #FEF2F2;
-  border-color: rgba(220, 38, 38, 0.45);
-  color: #B91C1C;
-}
-
-/* 3-Step Guided Connect Hub */
-.connect-step-tag {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--mono);
-  font-size: 0.69rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--cobalt);
-  background: var(--cobalt-soft);
-  border: 1px solid var(--cobalt-border);
-  border-radius: 999px;
-  padding: 2px 9px;
-  margin-bottom: 6px;
-}
-
-.dots-mode-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 12px;
-}
-
-.dots-mode-card {
-  display: grid;
-  container-type: inline-size;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 10px;
-  padding: 15px;
-  border-radius: 11px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  min-width: 0;
-}
-
-.dots-mode-card.recommended {
-  background: linear-gradient(180deg, #F8FAFF 0%, #FFFFFF 100%);
-  border-color: var(--cobalt-border);
-}
-
-.dots-mode-card h3 {
-  margin: 0;
-  font-size: 0.92rem;
-  letter-spacing: -0.01em;
-}
-
-.dots-mode-steps {
-  margin: 0;
-  padding-left: 17px;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--ink-body);
-  display: grid;
-  gap: 4px;
-}
-
-.dots-btn-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-.dots-btn-grid button {
-  min-height: 48px;
-  padding: 5px 12px;
-  font-size: 0.8rem;
-  line-height: 1.35;
-}
-
-.dots-btn-grid button:nth-child(n + 3):not(:hover) {
-  background: var(--surface);
-  border-color: var(--border);
-  box-shadow: none;
-  color: var(--ink-body);
-}
-
-@container (min-width: 24rem) {
-  .dots-btn-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.live-check-list {
-  display: grid;
-  gap: 8px;
-}
-
-.live-check-row {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.live-check-row.pass {
-  border-color: var(--emerald-border);
-  background: #F4FDF8;
-}
-
-.live-check-row.fail {
-  border-color: var(--crimson-border);
-  background: #FEF2F2;
-}
-
-.live-check-num {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--ink-muted);
-}
-
-.live-check-body { min-width: 0; }
-.live-check-body strong { display: block; font-size: 0.83rem; color: var(--ink); }
-.live-check-detail {
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  color: var(--ink-muted);
-  margin-top: 2px;
-  word-break: break-word;
-}
-
-.playground-sticky {
-  position: sticky;
-  top: 76px;
-}
-
-.pg-btn-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.pg-tool-btn {
-  min-height: 0;
-  padding: 10px 12px;
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--border);
-  display: grid;
-  gap: 2px;
-  text-align: left;
-  justify-content: stretch;
-  font-weight: 500;
-}
-
-.pg-tool-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
-.pg-tool-btn[aria-pressed="true"] {
-  background: var(--canvas);
-  border-color: var(--cobalt-bright);
-  box-shadow: 0 0 0 2px var(--cobalt-soft);
-}
-
-.pg-tool-btn strong { font-family: var(--mono); font-size: 0.78rem; font-weight: 660; color: var(--ink); }
-.pg-tool-btn small { font-size: 0.73rem; color: var(--ink-muted); }
-
-.pg-console {
-  background: #0F172A;
-  color: #E2E8F0;
-  border-radius: 11px;
-  padding: 14px 16px;
-  font-family: var(--mono);
-  font-size: 0.76rem;
-  line-height: 1.52;
-  overflow: auto;
-  max-height: 360px;
-  margin: 0;
-  border: 1px solid #1E293B;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* Filter Pills (Claims) */
-.filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.filter-pill {
-  min-height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-body);
-  border: 1px solid var(--border);
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.filter-pill:hover { color: var(--ink); border-color: var(--border-strong); background: var(--surface-2); }
-.filter-pill[aria-pressed="true"] {
-  background: var(--ink);
-  color: #FFFFFF;
-  border-color: var(--ink);
-}
-
-/* App Cards & Grids */
-.stack { display: grid; gap: 18px; min-width: 0; }
+.slider-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.solv-fill { height: 100%; width: 0%; transition: width 400ms var(--ease-out); }
+
+/* ==================== SHELL ==================== */
+body.app-mode #marketing-header, body.app-mode #marketing-footer { display: none !important; }
+
+.ws-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; color: var(--ink-body); font: 400 0.9375rem/1.55 var(--sans); }
+:where(.ws-shell) p { margin: 0; max-width: 62ch; text-wrap: pretty; }
+:where(.ws-shell) :is(strong, b) { font-weight: 550; color: var(--ink); }
+.ws-shell h2 { font-size: clamp(1.6rem, 2.5vw, 2.1rem); font-stretch: 112%; font-weight: 480; line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; }
+.ws-shell h3 { font-size: 1.15rem; font-weight: 520; letter-spacing: -0.014em; }
+.ws-shell h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 8px; font-size: 0.9375rem; font-weight: 550; color: var(--ink); }
+:where(.ws-shell) :is(dl, dd) { margin: 0; }
+.ws-shell :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.ws-shell ::selection { background: var(--ink); color: var(--canvas); }
+.ws-shell a:not(.btn) { text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.ws-shell .mono { font-size: 0.86em; overflow-wrap: anywhere; }
+.fine { font-size: 0.84rem; color: var(--ink-muted); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ws-shell .skip:focus { top: 10px; z-index: 90; color: var(--canvas); }
+
+.ws-sidebar { position: sticky; top: 0; z-index: 60; display: flex; flex-direction: column; gap: 26px; height: 100vh; padding: 20px 14px 18px; overflow-y: auto; background: var(--canvas); border-right: 1px solid var(--line); }
+.ws-brand-wrap { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
+.ws-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-size: 1.05rem; font-weight: 560; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+.ws-brand svg { width: 22px; height: 22px; }
+.ws-nav { display: grid; align-content: start; gap: 1px; flex: 1; }
+.ws-nav-section { padding: 0 10px 6px; font-size: 0.8rem; color: var(--ink-muted); }
+.ws-nav a + .ws-nav-section { padding-top: 22px; }
+.ws-shell .ws-nav a { display: flex; align-items: center; gap: 11px; min-height: 38px; padding: 0 10px; border-radius: 6px; text-decoration: none; color: var(--ink-body); }
+.ws-nav a::before { content: ""; width: 7px; height: 7px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.ws-nav a[aria-current="page"] { background: var(--surface-2); color: var(--ink); }
+.ws-nav a[aria-current="page"]::before { background: var(--ink); box-shadow: none; }
+.ws-nav-badge { margin-left: auto; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 4px; font: 450 0.72rem/1.6 var(--mono); color: var(--ink); }
+.ws-sidebar-foot { display: grid; padding: 14px 10px 0; border-top: 1px solid var(--line); font-size: 0.84rem; color: var(--ink-muted); }
+.ws-sidebar-foot > * { display: flex; align-items: center; gap: 9px; min-height: 32px; }
+.dot { width: 7px; height: 7px; flex-shrink: 0; background: var(--ink); }
+.dot.amber { background: none; box-shadow: inset 0 0 0 1px var(--ink-muted); }
+.ws-close-btn, .ws-tabs, .ws-backdrop { display: none; }
+
+.ws-main { min-width: 0; outline: none; }
+.ws-topbar { position: sticky; top: 0; z-index: 35; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px; padding: 8px max(clamp(20px, 4vw, 56px), (100% - 1180px) / 2 + clamp(20px, 4vw, 56px)); background: oklch(0.162 0.013 264 / 0.9); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.ws-topbar-title { font-size: 0.9375rem; font-weight: 500; line-height: 1.3; letter-spacing: 0; color: var(--ink); white-space: nowrap; }
+.ws-topbar-right { display: flex; align-items: center; gap: 10px; }
+
+/* Segmented choices share one look: a hairline grid whose pressed cell is raised. */
+.mode-switch, .seg-tabs, .stepper, .choices, .pg-btn-grid { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.mode-switch { grid-auto-flow: column; }
+.ws-shell :is(.mode-switch, .seg-tabs, .stepper, .choices, .pg-btn-grid) button { border: 0; border-radius: 0; background: var(--canvas); color: var(--ink-muted); font-weight: 450; }
+.ws-shell :is(.mode-switch, .seg-tabs, .stepper, .choices, .pg-btn-grid) button:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--surface-2); color: var(--ink); }
+.ws-shell :is(.mode-switch, .seg-tabs, .stepper, .choices, .pg-btn-grid) button:active { transform: none; }
+.ws-shell :is(.mode-switch, .seg-tabs, .stepper, .choices, .pg-btn-grid) button:focus-visible { outline-offset: -3px; }
+.ws-shell .mode-switch button { min-height: 34px; padding: 0 13px; font-size: 0.84rem; white-space: nowrap; }
+#connect { white-space: nowrap; }
+
+.ws-content { display: grid; align-content: start; gap: 36px; width: min(1180px, 100%); margin: 0 auto; padding: 22px clamp(20px, 4vw, 56px) 96px; }
+.ws-banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; font-size: 0.875rem; color: var(--ink-muted); }
+#wallet-status { padding: 12px 0; border-block: 1px solid var(--line); }
+.ws-view-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 32px; }
+.ws-view-head p { margin-top: 10px; }
+
+/* ==================== PARTS ==================== */
+.stack { display: grid; gap: 36px; min-width: 0; }
 .stack > * { min-width: 0; }
+.app-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px clamp(32px, 5vw, 72px); align-items: start; }
+.panel { min-width: 0; padding-top: 22px; border-top: 1px solid var(--line); }
+.panel-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 20px; margin-bottom: 20px; }
+.panel-sub { font-size: 0.9rem; }
+.panel-head .panel-sub { margin-top: 6px; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ws-shell .link { min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 0.875rem; font-weight: 450; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+@media (hover: hover) { .ws-shell .link:hover { background: none; color: #fff; text-decoration-color: currentColor; } }
 
-.app-grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  align-items: start;
-}
+.more { border-block: 1px solid var(--line); }
+form + .more { margin-top: 28px; }
+.more + .more { margin-top: -1px; }
+.more.panel { padding-top: 0; }
+.more summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font-size: 0.9rem; color: var(--ink); cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: "+"; font: 400 1rem var(--mono); color: var(--ink-muted); }
+.more[open] summary::after { content: "\2212"; }
+.more[open] { padding-bottom: 20px; }
+.more > * + * + * { margin-top: 16px; }
 
-.panel {
-  background: var(--canvas);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 22px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-
-.panel-head h2, .panel-head h3 {
-  font-size: 1.06rem;
-  letter-spacing: -0.02em;
-}
-
-.panel-sub {
-  margin: 4px 0 0;
-  font-size: 0.84rem;
-  color: var(--ink-body);
-}
-
-/* Insure Templates & Forms */
-.choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-button.choice {
-  min-height: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--border);
-  text-align: left;
-  display: grid;
-  gap: 2px;
-  align-content: start;
-  justify-content: stretch;
-  font-weight: 620;
-  font-size: 0.85rem;
-}
-
-button.choice:hover { background: var(--surface-2); border-color: var(--border-strong); }
-
-button.choice small {
-  color: var(--ink-muted);
-  font-weight: 450;
-  font-size: 0.74rem;
-  line-height: 1.32;
-}
-
-button.choice[aria-pressed="true"] {
-  background: var(--canvas);
-  border-color: var(--cobalt-bright);
-  box-shadow: 0 0 0 2px var(--cobalt-soft), var(--shadow-sm);
-  color: var(--cobalt);
-}
-
-button.choice[aria-pressed="true"] small { color: var(--ink-body); }
-
-form { display: grid; align-content: start; gap: 12px; }
-form.limits { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; margin-top: 12px; }
-
-.insure-sliders {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
-label {
-  display: grid;
-  align-content: start;
-  gap: 5px;
-  font-size: 0.8rem;
-  font-weight: 560;
-  color: var(--ink-body);
-}
-
-.hint {
-  color: var(--cobalt);
-  font-family: var(--mono);
-  font-size: 0.73rem;
-  font-weight: 550;
-  min-height: 1.05em;
-}
-
+form { display: grid; align-content: start; gap: 16px; }
+:where(.ws-shell) label { display: grid; align-content: start; gap: 7px; font-size: 0.875rem; color: var(--ink-body); }
+:where(.ws-shell) label > input:not([type="range"]), .key-create-bar input { min-height: 44px; }
+.ws-shell input.mono { font-size: 0.8125rem; }
+/* Limits that don't compile have no chip: keep its place, fade the last drawing. */
+.no-chip .die { opacity: 0.2; }
+.no-chip :is(.die-note, #insure-prove-row) { visibility: hidden; }
+.hint { min-height: 1.3em; font: 400 0.78rem/1.3 var(--mono); color: var(--ink-muted); }
 .span2 { grid-column: 1 / -1; }
-.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.pair, form.limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; align-items: start; }
+.row-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; margin-top: 28px; }
+.row-form:has(label[hidden]) { grid-template-columns: auto minmax(0, 1fr); }
+:where(.ws-shell) output { display: block; font-size: 0.875rem; color: var(--ink); overflow-wrap: anywhere; }
+:where(.ws-shell) output:empty { display: none; }
+[data-error] { color: var(--alarm); }
+output .link { margin-left: 8px; }
 
-output {
-  display: block;
-  min-height: 1.25em;
-  font-size: 0.83rem;
-  color: var(--ink-body);
-  overflow-wrap: anywhere;
+.details { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 0 20px; font-size: 0.875rem; }
+.details dt, .details dd { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.details dt { color: var(--ink-muted); }
+.details dd { font: 400 0.78rem/1.6 var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+.inline { display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-size: 0.84rem; color: var(--ink-muted); }
+.inline dd { font-family: var(--mono); color: var(--ink); text-align: right; }
+pre { margin: 0; padding: 14px 16px; max-height: 260px; overflow: auto; border-radius: 6px; background: var(--surface); font: 400 0.76rem/1.65 var(--mono); color: var(--ink-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.note { padding-top: 20px; font-size: 0.875rem; color: var(--ink-muted); }
+.die { display: block; width: 100%; height: 300px; background: var(--surface); }
+.die + .fine { padding-top: 10px; }
+
+/* ==================== OVERVIEW ==================== */
+.kpi-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.kpi-tile { display: grid; align-content: start; gap: 5px; padding: 18px 20px 20px; border-left: 1px solid var(--line); min-width: 0; }
+.kpi-tile:first-child { border-left: 0; padding-left: 0; }
+.kpi-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 0.84rem; color: var(--ink-muted); }
+.kpi-val { font: 450 1.45rem/1.3 var(--mono); letter-spacing: -0.05em; color: var(--ink); overflow-wrap: anywhere; }
+#ov-kpi-solvency { font-size: 1.15rem; line-height: 1.65; }
+.kpi-val.crimson { color: var(--alarm); }
+.kpi-sub { font-size: 0.84rem; color: var(--ink-muted); }
+.bar-thin { height: 4px; background: var(--surface-2); }
+.bar-thin > span { display: block; height: 100%; width: 0; background: var(--ink-body); transition: width 320ms var(--ease-out); }
+.bar-thin > span.under, .solv-fill.under { background: var(--alarm); }
+.is-empty [data-agents], .is-empty #ov-grid, :not(.is-empty) > #ov-empty { display: none; }
+.is-empty .kpi-grid-4 { grid-template-columns: 1fr; }
+.is-empty .kpi-tile { border: 0; padding-inline: 0; }
+.is-empty .kpi-label { justify-content: start; }
+
+/* Live mode has no attack to run, so insuring an agent is the main action there. */
+#ov-run-attack[hidden] + .btn { background: var(--ink); color: var(--canvas); border-color: transparent; }
+
+.ov-empty { display: grid; gap: 20px; }
+.ov-empty canvas { display: block; width: 100%; height: 250px; background: var(--surface); }
+.ov-empty p { margin-top: 6px; }
+
+.ov-attack-steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.ov-attack-steps li { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 4px 20px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.ov-attack-steps b, .activity-amt { font: 450 0.9rem var(--mono); letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
+
+.ov-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px clamp(32px, 5vw, 72px); align-items: start; }
+.agent-card { display: grid; gap: 14px; padding: 18px 0; border-top: 1px solid var(--line); }
+.agent-card:first-child { padding-top: 0; border-top: 0; }
+.agent-card-top, .agent-progress-head, .hold-card-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
+.agent-card-top { flex-wrap: wrap; }
+.agent-name { font-size: 1.02rem; font-weight: 550; color: var(--ink); overflow-wrap: anywhere; }
+.agent-meta { font-size: 0.84rem; color: var(--ink-muted); }
+.agent-progress { display: grid; gap: 8px; font-size: 0.875rem; }
+.agent-progress-head strong { font: 450 0.84rem var(--mono); white-space: nowrap; }
+.hold-card { display: grid; gap: 12px; padding-bottom: 18px; }
+.hold-card + .hold-card { padding-top: 18px; border-top: 1px solid var(--line); }
+.hold-amount { font: 450 1.6rem/1.2 var(--mono); letter-spacing: -0.05em; color: var(--ink); overflow-wrap: anywhere; }
+.hold-reason { font-size: 0.9rem; overflow-wrap: anywhere; }
+.activity-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 2px 14px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line); }
+.activity-row:first-child { padding-top: 0; border-top: 0; }
+.activity-title { color: var(--ink); }
+.activity-sub { font-size: 0.84rem; color: var(--ink-muted); }
+
+/* ==================== INSURE ==================== */
+.stepper { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ws-shell .step-pill { justify-content: start; gap: 12px; min-height: 52px; padding: 0 18px; font-size: 0.9375rem; text-align: left; }
+.ws-shell .step-pill strong { font-weight: 450; color: inherit; }
+.step-num { display: inline-grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border: 1px solid var(--line-2); border-radius: 4px; font: 450 0.72rem var(--mono); letter-spacing: 0; color: var(--ink-body); }
+h3 .step-num { margin-right: 12px; vertical-align: 2px; }
+.step-pill.done .step-num { background: var(--one); border-color: transparent; color: var(--canvas); }
+.choices { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 28px; }
+.ws-shell button.choice { display: grid; justify-content: stretch; align-content: start; gap: 3px; min-height: 64px; padding: 12px 14px; font-size: 0.9375rem; text-align: left; color: var(--ink-body); }
+.choice small { font-size: 0.8rem; font-weight: 400; line-height: 1.4; color: var(--ink-muted); }
+.choice:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.insure-sliders { display: grid; gap: 18px; }
+.ws-shell .slider-label { font-size: 0.9375rem; }
+.ws-shell .slider-label strong { font: 450 0.9rem var(--mono); }
+.ruler-box { display: grid; gap: 12px; margin: 22px 0 28px; }
+.ruler-track { position: relative; height: 12px; background: var(--surface-2); }
+.ruler-seg { position: absolute; inset-block: 0; }
+.ruler-seg.day-cap { width: 100%; }
+.day-cap { background: var(--surface-2); }
+.new-cap { background: var(--ink-body); }
+.hold-zone { background: repeating-linear-gradient(115deg, var(--ink-muted) 0 1px, transparent 1px 5px); }
+.ruler-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.8rem; color: var(--ink-muted); }
+.ruler-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; box-shadow: inset 0 0 0 1px var(--line-2); }
+.ruler-legend b { font: 450 0.76rem var(--mono); }
+.ws-shell .sentence { margin-bottom: 22px; font-size: clamp(1.25rem, 2vw, 1.6rem); font-stretch: 112%; line-height: 1.25; letter-spacing: -0.022em; color: var(--ink); min-height: 5em; text-wrap: balance; }
+#step-chip .buttons { margin: 20px 0; }
+.wizard-foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+/* One filled button: prove first, then continue. */
+#wizard-step-1:not(.proven) #wizard-next-2, .proven #insure-prove { background: transparent; color: var(--ink); border-color: var(--line-2); }
+#step-tapeout > * + *, #step-vault > form + form { margin-top: 28px; }
+#step-tapeout > .fill { margin: 0; }
+#step-tapeout > .fill[hidden] + * { margin-top: 0; }
+.match { display: flex; align-items: baseline; gap: 10px; color: var(--ink); }
+.match::before { content: ""; width: 9px; height: 9px; flex-shrink: 0; background: var(--one); }
+#step-tapeout > .match { margin-top: 12px; }
+#cert-preview:empty { display: none; }
+.confirm-card .details { margin: 18px 0; }
+
+/* ==================== PROOFS & CERTIFICATES ==================== */
+.proof-panel { margin-bottom: 20px; }
+.proof-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; padding-bottom: 14px; }
+.proof-row { display: grid; grid-template-columns: 11px 26px minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); color: var(--ink-body); }
+.proof-row > b { font: 400 0.78rem var(--mono); color: var(--ink-muted); }
+.proof-row em { font: 400 0.76rem var(--mono); color: var(--ink-muted); }
+.proof-row code { grid-column: 3 / -1; font: 400 0.74rem/1.5 var(--mono); color: var(--ink-muted); overflow-wrap: anywhere; }
+.proof-row.fail, .proof-row.fail em { color: var(--alarm); }
+.proof-cx { margin-bottom: 14px; padding: 14px 16px; border-radius: 6px; background: var(--surface); font: 400 0.78rem/1.6 var(--mono); color: var(--alarm); overflow-wrap: anywhere; }
+/* Once a certificate is open, proving it is the main action. */
+#view-cert:has(#cert-page:not([hidden])) #cert-open button { background: transparent; color: var(--ink); border-color: var(--line-2); }
+.cert-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px clamp(32px, 5vw, 72px); align-items: start; }
+.cert-top .die { height: 380px; }
+.cert-caps { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px 24px; margin: 22px 0; padding: 16px 0; border-block: 1px solid var(--line); }
+.cert-caps dt { font-size: 0.84rem; color: var(--ink-muted); }
+.cert-caps dd { font: 450 1.3rem/1.4 var(--mono); letter-spacing: -0.05em; color: var(--ink); }
+.ws-shell ul.rules { list-style: none; margin: 0; padding: 0; }
+.rules li { padding: 10px 0; border-bottom: 1px solid var(--line); text-wrap: pretty; }
+.cert-prove { margin: 32px 0; display: grid; gap: 14px; justify-items: start; }
+.cert-prove .proof-panel { width: 100%; margin: 10px 0 0; }
+.cert-id { margin-top: 8px; font: 400 0.76rem/1.6 var(--mono); color: var(--ink-muted); overflow-wrap: anywhere; }
+#cert-page > .code-block-wrap { margin-top: 28px; }
+
+/* ==================== CONNECT ==================== */
+.connect-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 36px clamp(32px, 5vw, 72px); align-items: start; }
+.key-create-bar { grid-template-columns: minmax(0, 360px) auto; justify-content: start; gap: 10px; margin-bottom: 14px; }
+.key-status-line { margin-bottom: 14px; }
+.key-status-line.error { color: var(--alarm); }
+.key-reveal-card { display: grid; gap: 14px; margin-bottom: 20px; padding: 18px; border-radius: 6px; background: var(--surface); }
+.key-reveal-head, .key-reveal-title-group, .code-block-head, .endpoint-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
+.key-reveal-code { font: 400 0.8rem/1.6 var(--mono); color: var(--ink); word-break: break-all; user-select: all; }
+.key-actions-cell { display: flex; flex-wrap: wrap; gap: 6px; }
+.key-row-receipt { display: flex; margin-top: 4px; }
+.key-mask-code { font: 400 0.78rem var(--mono); }
+.key-revoke-btn { color: var(--alarm) !important; }
+.seg-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 24px; }
+.ws-shell .seg-tab { min-height: 44px; padding: 0 8px; font-size: 0.9rem; }
+.dots-mode-steps { margin: 0 0 12px; padding-left: 1.3em; display: grid; gap: 3px; }
+.endpoint-row { padding: 10px 0; border-block: 1px solid var(--line); }
+.endpoint-url { flex: 1 1 12rem; min-width: 0; font: 400 0.78rem/1.6 var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+.dots-btn-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.code-block-wrap { display: grid; gap: 10px; min-width: 0; font-size: 0.875rem; }
+.live-check-list { margin-top: 18px; }
+.live-check-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line); }
+.live-check-row strong { font-weight: 450; }
+.live-check-detail { font-size: 0.84rem; color: var(--ink-muted); overflow-wrap: anywhere; }
+.playground-sticky { position: sticky; top: 60px; display: grid; gap: 18px; }
+.playground-sticky .panel-head { margin: 0; }
+.pg-btn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ws-shell .pg-tool-btn { display: grid; justify-content: stretch; gap: 2px; min-height: 60px; padding: 10px 14px; text-align: left; }
+.pg-tool-btn strong { font: 450 0.86rem var(--mono); letter-spacing: -0.03em; color: inherit; }
+.pg-tool-btn small { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); }
+.pg-console { height: 320px; max-height: none; }
+
+/* ==================== POOL ==================== */
+.reserve { margin: 36px 0 28px; }
+.reserve-n { display: flex; align-items: baseline; gap: 14px; font-size: 1.05rem; }
+.ws-shell .reserve-n b { font: 450 clamp(2.4rem, 5vw, 3.8rem)/1.1 var(--mono); letter-spacing: -0.07em; }
+.solv-track { height: 30px; margin: 14px 0 10px; background: var(--surface-2); }
+.ws-shell .solv-fill { background: var(--ink-body); }
+.ws-shell .solv-fill.under { background: var(--alarm); }
+.solv-bar-labels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; font-size: 0.875rem; color: var(--ink-muted); }
+.pool-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 24px; padding: 18px 0; border-block: 1px solid var(--line); }
+.pool-kpis dt { font-size: 0.84rem; color: var(--ink-muted); }
+.pool-kpis dd { font: 450 1.2rem/1.5 var(--mono); letter-spacing: -0.05em; color: var(--ink); overflow-wrap: anywhere; }
+#pool-status { margin-top: 12px; font-size: 0.84rem; color: var(--ink-muted); }
+#pool-status[data-error] { color: var(--alarm); }
+#capital .more { margin-top: 28px; }
+.solv-bar-labels .link { margin-left: 12px; }
+
+/* ==================== TABLES ==================== */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 4px; margin: 24px 0 8px; }
+.ws-shell .filter-pill { min-height: 36px; padding: 0 13px; border: 0; background: none; color: var(--ink-muted); font-size: 0.875rem; font-weight: 450; }
+.ws-shell .filter-pill[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 13px 20px 13px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { padding-block: 10px; font-size: 0.84rem; font-weight: 400; color: var(--ink-muted); white-space: nowrap; }
+td.mono, td .mono { font: 400 0.82rem var(--mono); color: var(--ink); white-space: nowrap; }
+th.num, td.num { text-align: right; padding-right: 36px; }
+th:last-child, td:last-child { padding-right: 0; }
+td .pill + .pill { margin-left: 12px; }
+.empty { padding: 28px 0; }
+
+/* ==================== LIVE AUDIT ==================== */
+#audit-status { margin-bottom: 14px; }
+.audit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: baseline; padding: 18px 0; border-top: 1px solid var(--line); }
+.audit-body { display: grid; gap: 5px; min-width: 0; }
+.audit-body strong { font-size: 1rem; font-weight: 500; }
+.audit-detail { font-size: 0.875rem; color: var(--ink-muted); overflow-wrap: anywhere; }
+.audit-links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.875rem; }
+.audit-links:empty { display: none; }
+.audit-right { display: grid; justify-items: end; gap: 3px; }
+.audit-ms { font: 400 0.76rem var(--mono); color: var(--ink-muted); }
+.discovery-bar { display: flex; flex-wrap: wrap; gap: 6px 24px; font: 400 0.8rem var(--mono); }
+
+/* ==================== HOVER, TOUCH, NARROW ==================== */
+@media (hover: hover) {
+  .ws-shell a:not(.btn):hover { color: var(--ink); text-decoration-color: currentColor; }
+  .ws-shell :is(.mode-switch, .seg-tabs, .stepper, .choices, .pg-btn-grid) button:not([aria-pressed="true"], [aria-selected="true"]):hover { background: var(--surface); color: var(--ink); }
+  .ws-shell .filter-pill:hover { background: var(--surface); color: var(--ink); }
+  .ws-shell .ws-nav a:not([aria-current]):hover { background: var(--surface); }
+  .more summary:hover::after { color: var(--ink); }
+  tbody tr:hover { background: var(--surface); }
 }
-
-output[data-error] { color: var(--crimson); font-weight: 500; }
-
-.sentence {
-  margin: 0 0 14px;
-  padding: 13px 15px;
-  border-radius: 11px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 0.96rem;
-  line-height: 1.45;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.015em;
+@media (pointer: coarse) {
+  .ws-shell :is(button, .btn, .link, .ws-nav a, .ws-sidebar-foot a) { min-height: 44px; }
+  .ws-shell :is(input, textarea, input.mono) { font-size: 16px; }
+  .ws-shell .audit-links a, .discovery-bar a { display: inline-flex; align-items: center; min-height: 44px; }
 }
-
-.details {
-  display: grid;
-  grid-template-columns: 145px minmax(0, 1fr);
-  gap: 8px 14px;
-  margin: 0;
-  padding: 12px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-
-.details dt { font-size: 0.8rem; color: var(--ink-muted); font-weight: 500; }
-.details dd {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: 0.79rem;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-
-.details dd a { color: var(--cobalt); text-decoration: none; }
-.details dd a:hover { text-decoration: underline; }
-
-pre {
-  margin: 0 0 12px;
-  padding: 11px 13px;
-  overflow: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  color: var(--ink);
-}
-
-.match {
-  margin: 12px 0 0;
-  padding: 10px 14px;
-  border-radius: 9px;
-  background: var(--emerald-soft);
-  border: 1px solid var(--emerald-border);
-  color: var(--emerald-ink);
-  font-size: 0.84rem;
-  font-weight: 640;
-}
-
-.sub-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-
-.sub-card h3 { font-size: 0.92rem; }
-
-/* Proof Panel */
-.proof-panel {
-  margin-top: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-
-.proof-summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.proof-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
-  gap: 8px;
-  min-width: 0;
-}
-
-.proof-row {
-  background: var(--canvas);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 9px 11px;
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  animation: proofPop 160ms var(--ease-out) backwards;
-}
-
-@keyframes proofPop {
-  from { opacity: 0; transform: translateY(6px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.proof-row.ok { border-color: var(--emerald-border); }
-.proof-row.fail { border-color: var(--crimson-border); background: var(--crimson-soft); }
-
-.proof-row-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.proof-row code { font-family: var(--mono); font-size: 0.73rem; color: var(--ink-body); }
-
-.proof-cx {
-  padding: 11px 13px;
-  border-radius: 9px;
-  border: 1px solid var(--crimson-border);
-  background: var(--crimson-soft);
-  font-family: var(--mono);
-  font-size: 0.76rem;
-  color: var(--crimson-ink);
-  overflow-wrap: anywhere;
-}
-
-/* Pool Metrics */
-.pool-kpis {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0;
-  margin: 0 0 18px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.pool-kpi {
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  padding: 13px 14px;
-  min-width: 0;
-}
-
-.pool-kpi:last-child { border-right: 0; }
-
-.pool-kpi dt { font-size: 0.74rem; color: var(--ink-muted); font-weight: 500; margin: 0; white-space: nowrap; }
-.pool-kpi dd {
-  margin: 4px 0 0;
-  font-family: var(--mono);
-  font-size: 1.06rem;
-  font-weight: 740;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.solv-bar-wrap { display: grid; gap: 8px; }
-.solv-bar-labels {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-family: var(--mono);
-  font-size: 0.77rem;
-  color: var(--ink-muted);
-}
-
-.preview-line {
-  font-family: var(--mono);
-  font-size: 0.77rem;
-  color: var(--cobalt);
-  min-height: 1.2em;
-}
-
-.note {
-  margin: 16px 0 0;
-  padding: 13px 15px;
-  border-radius: 11px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 0.83rem;
-  color: var(--ink-body);
-}
-
-.note strong { color: var(--ink); }
-
-/* Claims Table */
-.table-wrap { overflow-x: auto; margin-top: 12px; }
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.84rem;
-}
-
-th, td {
-  text-align: left;
-  padding: 10px 10px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-
-th {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-  background: var(--surface);
-}
-
-tbody tr:hover { background: var(--surface); }
-
-/* Institutional Certificate */
-.cert-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding-bottom: 16px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.cert-caps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.cert-cap-tile {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  padding: 12px 14px;
-}
-
-.cert-cap-tile span { display: block; font-size: 0.75rem; color: var(--ink-muted); }
-.cert-cap-tile strong {
-  display: block;
-  margin-top: 3px;
-  font-family: var(--mono);
-  font-size: 1.12rem;
-  font-weight: 720;
-  color: var(--ink);
-}
-
-ul.rules {
-  margin: 10px 0 0;
-  padding-left: 1.2rem;
-  display: grid;
-  gap: 6px;
-  color: var(--ink-body);
-  font-size: 0.86rem;
-}
-
-/* ==================== RESPONSIVE ==================== */
 @media (max-width: 1024px) {
-  .ws-shell { grid-template-columns: 1fr; }
-  .ws-sidebar {
-    position: fixed;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 264px;
-    transform: translateX(-105%);
-    transition: transform 220ms var(--ease-out);
-    box-shadow: var(--shadow-lg);
-  }
-  body.nav-open .ws-sidebar { transform: translateX(0); }
+  .ws-shell { grid-template-columns: minmax(0, 1fr); }
+  .ws-content { padding-bottom: 120px; }
+  /* Everything a thumb needs sits at the bottom: four tabs, and a sheet for the rest. */
+  .ws-tabs { position: fixed; inset: auto 0 0; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom); background: var(--canvas); border-top: 1px solid var(--line); }
+  .ws-shell .ws-tabs > * { display: grid; place-content: center; justify-items: center; gap: 7px; min-height: 58px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-muted); font-size: 0.78rem; font-weight: 450; text-decoration: none; }
+  .ws-tabs > *::before { content: ""; width: 7px; height: 7px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .ws-shell .ws-tabs [aria-current="page"], .ws-shell .ws-tabs [aria-expanded="true"] { color: var(--ink); }
+  .ws-tabs [aria-current="page"]::before { background: var(--ink); box-shadow: none; }
+  /* Screens behind the sheet light up its button instead. */
+  .ws-tabs:not(:has([aria-current])) button { color: var(--ink); }
+  .ws-tabs:not(:has([aria-current])) button::before { background: var(--ink); box-shadow: none; }
+  .ws-tabs > :focus-visible { outline-offset: -4px; }
+  .ws-sidebar { position: fixed; inset: auto 0 0; height: auto; max-height: 88vh; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); gap: 14px; background: var(--surface); border: 0; border-top: 1px solid var(--line-2); transform: translateY(100%); visibility: hidden; transition: transform 240ms var(--ease-out), visibility 0s 240ms; }
+  body.nav-open .ws-sidebar { transform: none; visibility: visible; transition: transform 240ms var(--ease-out); }
+  .ws-close-btn { display: inline-flex; }
+  .ws-backdrop { position: fixed; inset: 0; z-index: 55; background: oklch(0.1 0.01 264 / 0.7); }
   body.nav-open .ws-backdrop { display: block; }
-  .ws-menu-btn, .ws-close-btn { display: inline-flex; }
-  .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpi-tile:nth-child(2n) { border-right: 0; }
-  .kpi-tile:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
-  .ov-grid, .connect-grid { grid-template-columns: 1fr; }
+  .ws-shell .ws-nav a { min-height: 46px; }
+  .ov-grid, .connect-grid { grid-template-columns: minmax(0, 1fr); }
   .playground-sticky { position: static; }
+  .wizard-foot { position: sticky; bottom: calc(59px + env(safe-area-inset-bottom)); z-index: 30; margin-inline: calc(-1 * clamp(20px, 4vw, 56px)); padding: 12px clamp(20px, 4vw, 56px); background: var(--canvas); }
 }
-
-@media (max-width: 980px) {
-  .app-grid-2, .pool-gauge-row, .discovery-bar { grid-template-columns: 1fr; }
-  .gauge-panel { border-right: 0; border-bottom: 1px solid var(--hairline); padding-bottom: 18px; }
+@media (max-width: 860px) {
+  .app-grid-2, .cert-top { grid-template-columns: minmax(0, 1fr); }
+  .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-tile { padding: 14px 16px 16px; }
+  .kpi-val { font-size: 1.2rem; }
+  .kpi-tile:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .kpi-tile:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .pool-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stepper { grid-template-columns: 1fr; }
 }
-
 @media (max-width: 680px) {
-  .wrap { width: calc(100% - 28px); }
-  .ws-topbar { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+  .ws-topbar-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ws-topbar-right { width: 100%; justify-content: space-between; }
-  .ws-content { padding: 16px 14px 44px; gap: 14px; }
-  .kpi-grid-4 { grid-template-columns: 1fr; }
-  .kpi-tile { border-right: 0; border-bottom: 1px solid var(--border); }
-  .kpi-tile:last-child { border-bottom: 0; }
-  .pg-btn-grid, .insure-sliders { grid-template-columns: 1fr; }
-  .audit-row { grid-template-columns: 28px minmax(0, 1fr); }
-  .audit-right { grid-column: 2; justify-items: start; margin-top: 6px; }
-  .key-create-bar { flex-direction: column; align-items: stretch; }
-  .key-create-bar input { flex: none; width: 100%; height: 40px; min-height: 40px; }
-  .key-create-bar button { flex: none; width: 100%; }
-  .key-actions-cell { flex-wrap: wrap; }
-  .live-check-row { grid-template-columns: 24px minmax(0, 1fr); }
-  .live-check-row > .pill { grid-column: 2; justify-self: start; }
-  .key-table thead { display: none; }
-  .key-table, .key-table tbody, .key-table tr, .key-table td { display: block; width: 100%; }
-  .key-table tr { padding: 12px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
-  .key-table tr:last-child { border-bottom: 0; }
-  .key-table td { padding: 0; border-bottom: 0; }
-  .seg-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .choices, form.limits, .cert-caps, .details { grid-template-columns: 1fr; }
-  .pool-kpis { grid-template-columns: 1fr; }
-  .panel { padding: 16px; }
-  textarea { word-break: break-all; }
+  .ws-content, .stack { gap: 28px; }
+  .ws-view-head .buttons { width: 100%; }
+  .ws-view-head .buttons > * { flex: 1 1 auto; }
+  .wizard-foot > :last-child { flex: 1; }
+  .ws-shell .step-pill { gap: 9px; padding: 8px 10px; font-size: 0.84rem; line-height: 1.25; }
+  .row-form, .row-form:has(label[hidden]), .key-create-bar { grid-template-columns: minmax(0, 1fr); }
+  form > div:not(.pair, .buttons) > button, form > .buttons > button { width: 100%; }
+  form > .buttons { display: grid; width: 100%; }
+  .details { grid-template-columns: minmax(0, 1fr); }
+  .details dt { padding-bottom: 0; border: 0; }
+  .details dd { padding-top: 2px; }
+  .ws-shell .sentence { min-height: 0; }
+  .die, .cert-top .die { height: 340px; }
+  .ov-empty canvas { height: 300px; }
+  .ov-attack-steps li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ov-attack-steps span:nth-child(2) { grid-column: 1 / -1; order: 3; }
+  .filter-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
+  .ws-shell .filter-pill { flex-shrink: 0; }
+  /* Tables become one block per row, with the column name beside each value. */
+  table, tbody, tr, td { display: block; }
+  thead { display: none; }
+  tr { display: grid; gap: 6px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  td, td.num { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0; border: 0; text-align: right; }
+  td:empty { display: none; }
+  td::before { content: attr(data-label); flex-shrink: 0; font: 400 0.84rem var(--sans); color: var(--ink-muted); }
+  td > button { flex: 1; }
+  td .pill + .pill { margin-left: 0; }
+  .key-name-cell { flex-wrap: wrap; }
+  /* A payment reads as: verdict and amount, then who and which one, then what you can do. */
+  .ledger tr { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 16px; }
+  .ledger td { justify-content: start; }
+  .ledger td::before { content: none; }
+  .ledger td:nth-child(1) { order: 4; justify-self: end; color: var(--ink-muted); }
+  .ledger td:nth-child(1)::before { content: "#"; margin-right: -16px; }
+  .ledger td:nth-child(2) { order: 3; }
+  .ledger td:nth-child(3) { order: 2; font-size: 1rem; }
+  .ledger td:nth-child(4) { order: 1; }
+  .ledger td:nth-child(n + 5) { order: 5; grid-column: 1 / -1; font-size: 0.84rem; color: var(--ink-muted); }
+  .ledger td:nth-child(5)::before { content: "Approved payee:"; margin-right: -10px; }
+  .audit-row { gap: 6px 14px; }
 }
+.ws-shell [aria-invalid="true"] { border-color: var(--alarm); }
+.agent-card-top > :first-child { min-width: 0; overflow-wrap: anywhere; }
 </style>
   <div class="ws-shell" id="app-shell" hidden>
+    <a class="skip" href="#/app" id="ws-skip">Skip to content</a>
     <div class="ws-backdrop" id="ws-backdrop" aria-hidden="true"></div>
-
     <aside class="ws-sidebar" id="ws-sidebar" aria-label="Workspace sidebar">
       <div class="ws-brand-wrap">
         <a class="ws-brand" href="#/app">
@@ -2576,73 +1041,33 @@ ul.rules {
             <path d="M46.1 59.4C46.1 58.3 46.8 57.4 47.8 57.1L59.7 53.3V68.8H46.1V59.4Z"/>
             <path d="M62.3 52.8C62.3 51.7 63 50.8 64 50.4L74.3 46.9C75.1 46.6 75.8 47.2 75.8 48V68.8H62.3V52.8Z"/>
           </svg>
-          <span class="ws-brand-text">
-            <strong>Ceiling</strong>
-            <span>Workspace</span>
-          </span>
+          <span>Ceiling</span>
         </a>
-        <button id="ws-close-btn" class="ws-close-btn" type="button" aria-label="Close navigation">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
+        <button id="ws-close-btn" class="secondary sm ws-close-btn" type="button">Close</button>
       </div>
 
       <nav class="ws-nav" id="ws-nav" aria-label="Workspace navigation">
-        <div class="ws-nav-section">Fleet</div>
-        <a href="#/app" data-nav="overview">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span>Overview</span>
-        </a>
-        <a href="#/app/insure" data-nav="insure">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span>Insure Agent</span>
-        </a>
-        <a href="#/app/connect" data-nav="connect">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          <span>Connect Agent</span>
-        </a>
-
-        <div class="ws-nav-section">Protocol</div>
-        <a href="#/app/pool" data-nav="pool">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
-          <span>Pool &amp; Solvency</span>
-        </a>
-        <a href="#/app/claims" data-nav="claims">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
-          <span>Claims &amp; Alerts</span>
-          <span class="ws-nav-badge" id="nav-holds-badge" hidden>1</span>
-        </a>
-        <a href="#/app/certificates" data-nav="cert">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
-          <span>Certificates</span>
-        </a>
-        <a href="#/app/audit" data-nav="audit">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/><path d="m8.5 11 1.7 1.7 3.5-3.5"/></svg>
-          <span>Live Audit</span>
-        </a>
+        <div class="ws-nav-section">Your agents</div>
+        <a href="#/app" data-nav="overview">Overview</a>
+        <a href="#/app/insure" data-nav="insure">Insure Agent</a>
+        <a href="#/app/connect" data-nav="connect">Connect Agent</a>
+        <a href="#/app/claims" data-nav="claims">Claims &amp; Alerts <span class="ws-nav-badge" id="nav-holds-badge" hidden>1</span></a>
+        <div class="ws-nav-section">Proof</div>
+        <a href="#/app/certificates" data-nav="cert">Certificates</a>
+        <a href="#/app/pool" data-nav="pool">Pool &amp; Solvency</a>
+        <a href="#/app/audit" data-nav="audit">Live Audit</a>
       </nav>
 
       <div class="ws-sidebar-foot">
-        <div class="ws-net-pill" id="network">
-          <span class="dot" id="net-dot" aria-hidden="true"></span>
-          <span id="network-label">X Layer · 196</span>
-        </div>
-        <a class="ws-back-link" href="#/">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-          <span>Marketing site</span>
-        </a>
+        <div class="ws-net-pill" id="network"><span class="dot" id="net-dot" aria-hidden="true"></span><span id="network-label">X Layer · 196</span></div>
+        <a href="https://ceiling-cover.vercel.app/guide.html" target="_blank" rel="noopener">Quick guide</a>
+        <a href="#/">Back to the site</a>
       </div>
     </aside>
 
-    <div class="ws-main">
+    <div class="ws-main" id="ws-main" tabindex="-1">
       <div class="ws-topbar">
-        <div class="ws-topbar-left">
-          <button id="ws-menu-btn" class="ws-menu-btn" type="button" aria-label="Open navigation">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-          </button>
-          <h1 class="ws-topbar-title" id="app-title">Overview</h1>
-          <span class="pill amber" id="ws-mode-pill">Sandbox</span>
-        </div>
-
+        <h1 class="ws-topbar-title" id="app-title">Overview</h1>
         <div class="ws-topbar-right">
           <div class="mode-switch" role="group" aria-label="Workspace mode">
             <button type="button" id="mode-sandbox" data-mode="sandbox" aria-pressed="true">Sandbox</button>
@@ -2654,72 +1079,73 @@ ul.rules {
 
       <div class="ws-content">
         <div class="ws-banner" id="sandbox-banner" hidden>
-          <span><strong>Sandbox</strong> · Simulated balances and payments. No wallet or funds needed.</span>
-          <button type="button" class="secondary sm" id="banner-switch-live">Switch to Live X Layer</button>
+          <span><strong>Sandbox.</strong> Simulated money, no wallet needed.</span>
+          <button type="button" class="link" id="banner-switch-live">Switch to Live X Layer</button>
         </div>
         <div class="ws-banner" id="live-wallet-banner" hidden>
-          <span><strong>Live X Layer</strong> · Connect your wallet to manage your own vault, or browse the public demo.</span>
-          <button type="button" id="browse-demo" class="secondary sm">Browse demo vault</button>
+          <span><strong>Live X Layer.</strong> Connect a wallet to manage your own vault, or look around ours.</span>
+          <button type="button" class="link" id="browse-demo">Browse demo vault</button>
         </div>
         <output id="wallet-status" aria-live="polite"></output>
 
-        <!-- ==================== VIEW 1: OVERVIEW (#/app) ==================== -->
+        <!-- ==================== OVERVIEW (#/app) ==================== -->
         <div id="view-overview" class="stack" hidden>
           <div class="ws-view-head">
             <div>
-              <h2>Fleet Command Center</h2>
-              <p>Monitor insured agent ceilings, pending holds, and live silicon verdicts across your fleet.</p>
+              <h2>Your agents</h2>
+              <p>Each agent spends from a vault. Its chip answers every request: pay, hold or refuse.</p>
             </div>
             <div class="buttons">
-              <button type="button" id="ov-run-attack" data-testid="run-attack-btn">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                <span>Run attack simulation</span>
-              </button>
+              <button type="button" id="ov-run-attack" data-testid="run-attack-btn">Run attack simulation</button>
               <a class="btn secondary" href="#/app/insure">Insure Agent</a>
-              <a class="btn secondary" href="https://ceiling-cover.vercel.app/guide.html" target="_blank" rel="noopener">Quick guide</a>
             </div>
           </div>
 
-          <div class="ov-attack-strip" id="ov-attack-banner" hidden>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-              <strong style="font-size:0.86rem;" id="ov-attack-title">Sandbox attack replay complete</strong>
-              <button type="button" class="secondary sm" id="ov-reset-sim">Reset simulation</button>
+          <section class="ov-attack-strip" id="ov-attack-banner" aria-labelledby="ov-attack-title" hidden>
+            <div class="panel-head">
+              <h3 id="ov-attack-title">Sandbox attack replay complete</h3>
+              <button type="button" class="link" id="ov-reset-sim">Reset simulation</button>
             </div>
-            <div class="ov-attack-steps" id="ov-attack-steps"></div>
+            <ol class="ov-attack-steps" id="ov-attack-steps"></ol>
+          </section>
+
+          <div class="kpi-grid-4" aria-label="Key figures">
+            <div class="kpi-tile" data-agents>
+              <div class="kpi-label">Insured agents</div>
+              <div class="kpi-val" id="ov-kpi-agents">—</div>
+              <div class="kpi-sub" id="ov-kpi-agents-sub"></div>
+            </div>
+            <div class="kpi-tile" data-agents>
+              <div class="kpi-label">Most they can spend today</div>
+              <div class="kpi-val" id="ov-kpi-ceiling">—</div>
+              <div class="kpi-sub" id="ov-kpi-spent-sub"></div>
+            </div>
+            <div class="kpi-tile" data-agents>
+              <div class="kpi-label">Waiting for you <span class="pill amber" id="ov-kpi-holds-pill">Action</span></div>
+              <div class="kpi-val" id="ov-kpi-holds">—</div>
+              <div class="kpi-sub" id="ov-kpi-holds-sub"></div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label">Pool cover locked <span class="pill emerald" id="ov-kpi-solv-pill">Full reserve</span></div>
+              <div class="kpi-val" id="ov-kpi-solvency">—</div>
+              <div class="bar-thin"><span id="ov-kpi-solv-bar"></span></div>
+              <div class="kpi-sub" id="ov-kpi-solvency-sub"></div>
+            </div>
           </div>
 
-          <div class="kpi-grid-4" aria-label="Fleet key metrics">
-            <div class="kpi-tile">
-              <div class="kpi-label"><span>Insured Agents</span><span class="pill emerald">P1–P7</span></div>
-              <div class="kpi-val" id="ov-kpi-agents">2</div>
-              <div class="kpi-sub" id="ov-kpi-agents-sub">Active TapeOut vaults</div>
+          <section class="ov-empty" id="ov-empty" aria-labelledby="ov-empty-title">
+            <canvas id="ov-die" role="img" aria-label="Policy chip #3, drawn from its netlist"></canvas>
+            <div>
+              <h3 id="ov-empty-title">No agents yet</h3>
+              <p id="ov-empty-copy"></p>
             </div>
-            <div class="kpi-tile">
-              <div class="kpi-label"><span>Active Daily Ceiling</span></div>
-              <div class="kpi-val" id="ov-kpi-ceiling">$23.00</div>
-              <div class="kpi-sub" id="ov-kpi-spent-sub">$4.50 spent today across fleet</div>
-            </div>
-            <div class="kpi-tile">
-              <div class="kpi-label"><span>Pool Solvency</span><span class="pill emerald" id="ov-kpi-solv-pill">Full reserve</span></div>
-              <div class="kpi-val emerald" id="ov-kpi-solvency">$146 / $250</div>
-              <div class="bar-thin" style="margin-top:4px;"><span id="ov-kpi-solv-bar" style="width:58%;"></span></div>
-              <div class="kpi-sub" id="ov-kpi-solvency-sub">locked &lt;= totalAssets</div>
-            </div>
-            <div class="kpi-tile">
-              <div class="kpi-label"><span>Pending Holds</span><span class="pill amber" id="ov-kpi-holds-pill">Action</span></div>
-              <div class="kpi-val amber" id="ov-kpi-holds">1 Held</div>
-              <div class="kpi-sub" id="ov-kpi-holds-sub">$5,000.00 waiting for owner</div>
-            </div>
-          </div>
+          </section>
 
-          <div class="ov-grid">
+          <div class="ov-grid" id="ov-grid">
             <section class="panel" aria-labelledby="ov-agents-heading">
               <div class="panel-head">
-                <div>
-                  <h2 id="ov-agents-heading">My Insured Agents</h2>
-                  <p class="panel-sub">Hard NAND spending ceilings enforced on every <span class="mono">vault.pay()</span> call.</p>
-                </div>
-                <a class="btn secondary sm" href="#/app/insure">+ Add agent</a>
+                <h3 id="ov-agents-heading">Agents</h3>
+                <a class="link" href="#/app/insure">Add agent</a>
               </div>
               <div class="agent-grid" id="fleet-agents" data-testid="fleet-agents"></div>
             </section>
@@ -2727,22 +1153,16 @@ ul.rules {
             <div class="stack">
               <section class="panel" aria-labelledby="ov-holds-heading">
                 <div class="panel-head">
-                  <div>
-                    <h2 id="ov-holds-heading">Pending Holds</h2>
-                    <p class="panel-sub">Payments above <span class="mono">holdAbove</span> require explicit owner action.</p>
-                  </div>
-                  <span class="pill amber" id="ov-holds-count">1 pending</span>
+                  <h3 id="ov-holds-heading">Waiting for you</h3>
+                  <span class="pill" id="ov-holds-count">0 pending</span>
                 </div>
-                <div id="ov-holds-list" class="stack" style="gap:10px;"></div>
+                <div id="ov-holds-list"></div>
               </section>
 
               <section class="panel" aria-labelledby="ov-activity-heading">
                 <div class="panel-head">
-                  <div>
-                    <h2 id="ov-activity-heading">Activity</h2>
-                    <p class="panel-sub">Policy and Claims Chip verdicts.</p>
-                  </div>
-                  <a class="btn secondary sm" href="#/app/claims">Full ledger</a>
+                  <h3 id="ov-activity-heading">Activity</h3>
+                  <a class="link" href="#/app/claims">Full ledger</a>
                 </div>
                 <div id="ov-activity-list" class="activity-list" data-testid="ov-activity"></div>
               </section>
@@ -2750,308 +1170,255 @@ ul.rules {
           </div>
         </div>
 
-        <!-- ==================== VIEW 2: INSURE AGENT 3-STEP WIZARD (#/app/insure) ==================== -->
+        <!-- ==================== INSURE AGENT, 3 STEPS (#/app/insure) ==================== -->
         <div id="view-insure" class="stack" hidden>
           <div class="stepper" id="insure-stepper" role="tablist" aria-label="Insure workflow steps">
-            <button type="button" class="step-pill active" data-step="1" role="tab" aria-selected="true">
-              <span class="step-num">1</span>
-              <div><strong>Configure &amp; Prove</strong><span>Caps, ruler &amp; SAT P1–P7</span></div>
-            </button>
-            <button type="button" class="step-pill" data-step="2" role="tab" aria-selected="false">
-              <span class="step-num">2</span>
-              <div><strong>Chip &amp; Vault</strong><span>Match circuit, deploy &amp; fund</span></div>
-            </button>
-            <button type="button" class="step-pill" data-step="3" role="tab" aria-selected="false">
-              <span class="step-num">3</span>
-              <div><strong>Activate Cover &amp; Connect</strong><span>7-day cover &amp; agent link</span></div>
-            </button>
+            <button type="button" class="step-pill active" data-step="1" role="tab" aria-selected="true"><span class="step-num">1</span><strong>Set limits</strong></button>
+            <button type="button" class="step-pill" data-step="2" role="tab" aria-selected="false"><span class="step-num">2</span><strong>Chip and vault</strong></button>
+            <button type="button" class="step-pill" data-step="3" role="tab" aria-selected="false"><span class="step-num">3</span><strong>Buy cover</strong></button>
           </div>
 
-          <!-- WIZARD STEP 1: CONFIGURE & PROVE -->
+          <!-- STEP 1 -->
           <div id="wizard-step-1" class="stack" data-wizard-panel="1">
             <div class="app-grid-2">
               <article class="panel" id="step-template">
-                <div class="panel-head">
-                  <div>
-                    <h2>Configure spending caps</h2>
-                    <p class="panel-sub">Select a template or tune caps in USDT cents (0–65,534) and active UTC hours.</p>
-                  </div>
-                </div>
-                <div id="template-list" class="choices"></div>
+                <div class="panel-head"><h2>How much can it spend?</h2></div>
+                <div id="template-list" class="choices" role="group" aria-label="Start from a template"></div>
 
-                <div class="ruler-box" id="insure-ruler" aria-label="Configured spending ruler">
-                  <div class="ruler-head">
-                    <span>Policy threshold ruler</span>
-                    <span class="mono" id="insure-ruler-scale">$0 to $20</span>
-                  </div>
-                  <div class="ruler-track">
-                    <div class="ruler-seg day-cap" style="width:100%;"></div>
-                    <div class="ruler-seg new-cap" id="insure-ruler-new" style="width:25%;"></div>
-                    <div class="ruler-seg hold-zone" id="insure-ruler-hold" style="left:50%;width:50%;"></div>
-                  </div>
-                  <div class="ruler-legend">
-                    <span><i style="background:var(--emerald);"></i>New tx <b id="insure-leg-new">$5</b></span>
-                    <span><i style="background:var(--amber);"></i>Hold above <b id="insure-leg-hold">$10</b></span>
-                    <span><i style="background:var(--cobalt-bright);"></i>Daily cap <b id="insure-leg-day">$20</b></span>
-                  </div>
-                </div>
-
-                <div class="insure-sliders" aria-label="Quick cap sliders">
+                <div class="insure-sliders">
                   <label class="slider-field">
-                    <span class="slider-label"><span>Daily cap</span><strong id="insure-sl-capDay-val">$20</strong></span>
+                    <span class="slider-label"><span>Most in one day</span><strong id="insure-sl-capDay-val">$20</strong></span>
                     <input id="insure-sl-capDay" type="range" min="100" max="10000" step="100" value="2000">
                   </label>
                   <label class="slider-field">
-                    <span class="slider-label"><span>New-payee</span><strong id="insure-sl-capDayNew-val">$5</strong></span>
+                    <span class="slider-label"><span>Most in one day to new payees</span><strong id="insure-sl-capDayNew-val">$5</strong></span>
                     <input id="insure-sl-capDayNew" type="range" min="50" max="5000" step="50" value="500">
                   </label>
                   <label class="slider-field">
-                    <span class="slider-label"><span>Hold above</span><strong id="insure-sl-holdAbove-val">$10</strong></span>
+                    <span class="slider-label"><span>Ask me above</span><strong id="insure-sl-holdAbove-val">$10</strong></span>
                     <input id="insure-sl-holdAbove" type="range" min="50" max="10000" step="50" value="1000">
                   </label>
                 </div>
 
-                <form id="limits" class="limits">
-                  <label>Per-payment cap (cents)<input name="capTx" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-                  <label>New-payee per-tx cap (cents)<input name="capTxNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-                  <label>Daily cap (cents)<input name="capDay" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-                  <label>New-payee daily cap (cents)<input name="capDayNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-                  <label>Hold payments above (cents)<input name="holdAbove" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
-                  <label>Active from (UTC hour)<input name="hourStart" inputmode="numeric" required autocomplete="off"></label>
-                  <label>Active until (UTC hour)<input name="hourEnd" inputmode="numeric" required autocomplete="off"></label>
-                  <output class="span2" aria-live="polite"></output>
-                </form>
+                <div class="ruler-box" id="insure-ruler" aria-hidden="true">
+                  <div class="ruler-track">
+                    <div class="ruler-seg day-cap"></div>
+                    <div class="ruler-seg new-cap" id="insure-ruler-new"></div>
+                    <div class="ruler-seg hold-zone" id="insure-ruler-hold"></div>
+                  </div>
+                  <div class="ruler-legend">
+                    <span><i class="new-cap"></i>New payee, one payment <b id="insure-leg-new">$5</b></span>
+                    <span><i class="hold-zone"></i>Asks you above <b id="insure-leg-hold">$10</b></span>
+                    <span><i class="day-cap"></i>Day <b id="insure-leg-day">$20</b></span>
+                  </div>
+                </div>
+
+                <details class="more" id="limits-more">
+                  <summary>All seven limits, in cents</summary>
+                  <form id="limits" class="limits">
+                    <label>One payment<input name="capTx" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                    <label>One payment, new payee<input name="capTxNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                    <label>One day<input name="capDay" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                    <label>One day, new payees<input name="capDayNew" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                    <label>Ask me above<input name="holdAbove" inputmode="numeric" required autocomplete="off"><span class="hint"></span></label>
+                    <span></span>
+                    <label>Can pay from (UTC hour)<input name="hourStart" inputmode="numeric" required autocomplete="off"></label>
+                    <label>Until (UTC hour)<input name="hourEnd" inputmode="numeric" required autocomplete="off"></label>
+                    <output class="span2" aria-live="polite"></output>
+                  </form>
+                </details>
               </article>
 
               <article class="panel" id="step-chip">
-                <div class="panel-head">
-                  <div>
-                    <h2>Live CDCL SAT Proof Studio</h2>
-                    <p class="panel-sub">Caps compile directly into NAND constants and are proven across all 2⁵⁴ inputs in ~4 ms.</p>
-                  </div>
-                  <span class="pill cobalt">CDCL SAT</span>
-                </div>
                 <p id="sentence" class="sentence" data-testid="sentence"></p>
-                <dl class="details">
-                  <dt>NAND gates</dt><dd id="gates" data-testid="gates">—</dd>
-                  <dt>Netlist hash</dt><dd id="netlist-hash" data-testid="netlist-hash">—</dd>
-                </dl>
-                <p id="risk-flags" class="panel-sub" style="margin:12px 0 14px;"></p>
-                <div class="buttons">
-                  <button id="insure-prove" type="button">Prove P1–P7 in browser</button>
-                  <button id="insure-tamper" class="danger-outline" type="button">Simulate tamper (+$1)</button>
-                  <button id="download-policy" class="secondary" type="button">Download policy JSON</button>
+                <canvas id="insure-die" class="die" role="img" aria-label="The policy chip your limits compile to, drawn from its netlist"></canvas>
+                <p class="fine die-note"><span id="gates" data-testid="gates">—</span> gates, redrawn from the netlist as you change a limit. Lit wires carry 1.</p>
+
+                <div class="buttons" id="insure-prove-row">
+                  <button id="insure-prove" type="button">Prove it in this tab</button>
+                  <button id="insure-tamper" class="secondary" type="button">Try a tampered chip</button>
                 </div>
                 <div id="insure-proof-panel" class="proof-panel" data-testid="insure-proof" hidden></div>
+
+                <details class="more">
+                  <summary>Chip details</summary>
+                  <dl class="details">
+                    <dt>Netlist hash</dt><dd id="netlist-hash" data-testid="netlist-hash">—</dd>
+                    <dt>Price factors</dt><dd id="risk-flags">—</dd>
+                  </dl>
+                  <button id="download-policy" class="secondary sm" type="button">Download policy JSON</button>
+                </details>
               </article>
             </div>
 
             <div class="wizard-foot">
-              <a class="btn secondary sm" href="#/app">← Back to Overview</a>
-              <button type="button" data-wizard-next="2" id="wizard-next-2">Continue to Chip &amp; Vault →</button>
+              <a class="btn secondary" href="#/app">Cancel</a>
+              <button type="button" data-wizard-next="2" id="wizard-next-2">Continue to chip and vault</button>
             </div>
           </div>
 
-          <!-- WIZARD STEP 2: CHIP & VAULT -->
+          <!-- STEP 2 -->
           <div id="wizard-step-2" class="stack" data-wizard-panel="2" hidden>
             <div class="app-grid-2">
               <article class="panel" id="step-tapeout">
                 <div class="panel-head">
                   <div>
-                    <h2>Tape out &amp; match policy chip</h2>
-                    <p class="panel-sub">Tape out your policy JSON, verify byte-for-byte netlist match on X Layer, and load its certificate.</p>
+                    <h2>Match your chip</h2>
+                    <p class="panel-sub">The chip on X Layer has to be byte-for-byte the one you just proved.</p>
                   </div>
-                  <button type="button" class="secondary sm" id="sandbox-fill-step2" hidden>Use Sandbox Circuit #3</button>
                 </div>
+                <button type="button" class="secondary fill" id="sandbox-fill-step2" hidden>Fill in Sandbox circuit #3</button>
 
-                <div class="code-block-wrap" style="margin-bottom:14px;">
-                  <div class="code-block-head">
-                    <span>Tape-out CLI</span>
-                    <button type="button" class="secondary sm" id="copy-tapeout-cmd">Copy</button>
+                <details class="more">
+                  <summary>Not taped out yet?</summary>
+                  <p class="panel-sub">Download the policy JSON in step 1, then run this with your own key.</p>
+                  <div class="code-block-wrap">
+                    <div class="code-block-head"><span>Tape-out command</span><button type="button" class="secondary sm" id="copy-tapeout-cmd">Copy</button></div>
+                    <pre id="tapeout-command" data-testid="tapeout-command"></pre>
                   </div>
-                  <pre id="tapeout-command" data-testid="tapeout-command"></pre>
-                </div>
+                </details>
 
                 <form id="circuit">
-                  <label>On-chain Circuit ID<input name="circuit" inputmode="numeric" required placeholder="3" autocomplete="off"></label>
-                  <div><button type="submit">Check circuit</button></div>
+                  <label>Circuit ID on X Layer<input name="circuit" inputmode="numeric" required placeholder="3" autocomplete="off"></label>
+                  <div><button type="submit" class="secondary">Check circuit</button></div>
                   <output aria-live="polite"></output>
                 </form>
                 <p id="circuit-match" class="match" data-testid="circuit-match" hidden></p>
 
-                <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
-                  <h3 style="margin-bottom:8px;">Certificate lookup</h3>
-                  <form id="cert-lookup">
-                    <label>Certificate ID<input name="certificate" placeholder="0x…" autocomplete="off"></label>
-                    <div class="buttons">
-                      <button type="submit" class="secondary sm">Preview certificate</button>
-                      <button id="find-cert" class="secondary sm" type="button" value="find">Find by circuit</button>
-                    </div>
-                    <output aria-live="polite"></output>
-                  </form>
-                  <div id="cert-preview" style="margin-top:14px;"></div>
-                </div>
+                <form id="cert-lookup">
+                  <label>Certificate ID<input name="certificate" class="mono" placeholder="0x…" autocomplete="off" spellcheck="false"></label>
+                  <div class="buttons">
+                    <button type="submit" class="secondary">Preview certificate</button>
+                    <button id="find-cert" class="secondary" type="button" value="find">Find by circuit</button>
+                  </div>
+                  <output aria-live="polite"></output>
+                </form>
+                <div id="cert-preview"></div>
               </article>
 
               <article class="panel" id="step-vault">
                 <div class="panel-head">
                   <div>
-                    <h2>Deploy &amp; fund Agent Vault</h2>
-                    <p class="panel-sub">Create an owner-controlled vault bound to your matched circuit, then fund it with USDT0.</p>
+                    <h2>Create the vault and fund it</h2>
+                    <p class="panel-sub">You own the vault. The agent can only spend what the chip allows.</p>
                   </div>
                 </div>
-
-                <div class="stack" style="gap:14px;">
-                  <div class="sub-card">
-                    <h3>1. Deploy Agent Vault (<span class="mono">VaultFactory.create</span>)</h3>
-                    <form id="create">
-                      <label>Agent wallet address<input name="agent" required pattern="0x[0-9a-fA-F]{40}" title="The agent wallet: 0x followed by 40 hex characters" placeholder="0x…" autocomplete="off"></label>
-                      <div><button type="submit">Create vault</button></div>
-                      <output aria-live="polite"></output>
-                    </form>
-                  </div>
-
-                  <div class="sub-card">
-                    <h3>2. Fund Vault with USDT0</h3>
-                    <form id="fund">
-                      <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
-                      <label>Deposit USDT0<input name="amount" required inputmode="decimal" placeholder="20.00" autocomplete="off"></label>
-                      <div><button class="secondary" type="submit">Deposit USDT0</button></div>
-                      <output aria-live="polite"></output>
-                    </form>
-                  </div>
-                </div>
+                <form id="create">
+                  <label>Agent wallet address<input name="agent" class="mono" required pattern="0x[0-9a-fA-F]{40}" title="The agent wallet: 0x followed by 40 hex characters" placeholder="0x…" autocomplete="off" spellcheck="false"></label>
+                  <div><button type="submit" class="secondary">Create vault</button></div>
+                  <output aria-live="polite"></output>
+                </form>
+                <form id="fund">
+                  <label>Vault address<input name="vault" class="mono" required placeholder="0x…" autocomplete="off" spellcheck="false"></label>
+                  <label>Amount (USDT0)<input name="amount" required inputmode="decimal" placeholder="20.00" autocomplete="off"></label>
+                  <div><button class="secondary" type="submit">Deposit USDT0</button></div>
+                  <output aria-live="polite"></output>
+                </form>
               </article>
             </div>
 
             <div class="wizard-foot">
-              <button type="button" class="secondary" data-wizard-prev="1">← Back to Configure</button>
-              <button type="button" data-wizard-next="3" id="wizard-next-3">Continue to Activate Cover →</button>
+              <button type="button" class="secondary" data-wizard-prev="1">Back</button>
+              <button type="button" data-wizard-next="3" id="wizard-next-3">Continue to cover</button>
             </div>
           </div>
 
-          <!-- WIZARD STEP 3: ACTIVATE COVER & CONNECT -->
+          <!-- STEP 3 -->
           <div id="wizard-step-3" class="stack" data-wizard-panel="3" hidden>
             <div class="app-grid-2">
               <article class="panel" id="step-cover">
                 <div class="panel-head">
                   <div>
-                    <h2>Quote &amp; activate 7-day cover</h2>
-                    <p class="panel-sub">Pricing Chip quotes deterministic 7-day cover; <span class="mono">CoverDesk.buy</span> locks full-reserve USDT0.</p>
+                    <h2>Seven days of cover</h2>
+                    <p class="panel-sub">If the chip pays a payee who is then flagged as a scam, cover returns the loss minus $1.</p>
                   </div>
-                  <span class="pill cobalt">Pricing Chip</span>
                 </div>
-
                 <form id="buy">
-                  <label>Certificate ID<input name="certificate" required pattern="0x[0-9a-fA-F]{64}" title="A 32-byte certificate ID: 0x followed by 64 hex characters" placeholder="0x…" autocomplete="off"></label>
-                  <label>Cover limit (USDT0)<input name="limit" required pattern="\d+(\.\d{1,2})?" title="A positive USDT0 amount with up to two decimals" inputmode="decimal" placeholder="140.00" autocomplete="off"></label>
-                  <p id="cover-max" class="panel-sub" style="margin:0;font-size:0.79rem;"></p>
+                  <label>Cover limit (USDT0)<input name="limit" required pattern="\d+(\.\d{1,2})?" title="A positive USDT0 amount with up to two decimals" inputmode="decimal" placeholder="140.00" autocomplete="off"><span id="cover-max" class="hint"></span></label>
+                  <label>Certificate ID<input name="certificate" class="mono" required pattern="0x[0-9a-fA-F]{64}" title="A 32-byte certificate ID: 0x followed by 64 hex characters" placeholder="0x…" autocomplete="off" spellcheck="false"></label>
                   <div class="buttons">
-                    <button class="secondary" name="action" value="quote" type="submit">Get quote</button>
                     <button name="action" value="buy" type="submit">Approve and buy</button>
+                    <button class="secondary" name="action" value="quote" type="submit">Get quote</button>
                   </div>
                   <output aria-live="polite"></output>
                 </form>
-
-                <div class="note" style="margin-top:16px;">
-                  <strong>Slippage-protected 4-arg settlement:</strong> <span class="mono">buy(vault, certId, limit, maxPremium)</span> reverts if the Pricing Chip quote moves above your approved premium.
-                </div>
+                <details class="more">
+                  <summary>What the contract guarantees</summary>
+                  <p class="panel-sub">The premium comes from the pricing chip. <span class="mono">CoverDesk.buy</span> takes the most you agreed to pay and reverts if the quote moves above it. Your full limit is then locked in the pool as USDT0.</p>
+                </details>
               </article>
 
-              <article class="panel">
+              <article class="panel confirm-card idle" id="cover-confirm-card">
                 <div class="panel-head">
-                  <div>
-                    <h2>Cover status &amp; next steps</h2>
-                    <p class="panel-sub">Once cover is active, connect your ChatGPT Dot, Claude/Codex MCP, or OKX Onchain OS agent.</p>
-                  </div>
+                  <h2 id="cover-confirm-title">No cover yet</h2>
                   <span class="pill" id="cover-confirm-pill">Pending</span>
                 </div>
-
-                <div class="confirm-card idle" id="cover-confirm-card">
-                  <strong id="cover-confirm-title" style="font-size:0.98rem;">Ready to lock 7-day cover</strong>
-                  <p class="panel-sub" id="cover-confirm-copy" style="margin:0;">Quote your limit and click Approve and buy to reserve 1:1 USDT0 capacity in CoverPool.</p>
-                  <dl class="details" id="cover-confirm-details" style="padding:10px 0;">
-                    <dt>Active vault</dt><dd id="confirm-vault">—</dd>
-                    <dt>Certificate</dt><dd id="confirm-cert">—</dd>
-                    <dt>Policy ID</dt><dd id="confirm-policy">—</dd>
-                  </dl>
-                  <div class="buttons">
-                    <a class="btn sm" href="#/app/connect" id="confirm-connect-link">Connect Agent (Dots / MCP)</a>
-                    <a class="btn secondary sm" href="#/app/certificates" id="confirm-cert-link">View Certificate</a>
-                  </div>
+                <p class="panel-sub" id="cover-confirm-copy">Get a quote, then approve and buy.</p>
+                <dl class="details">
+                  <dt>Vault</dt><dd id="confirm-vault">—</dd>
+                  <dt>Certificate</dt><dd id="confirm-cert">—</dd>
+                  <dt>Policy</dt><dd id="confirm-policy">—</dd>
+                </dl>
+                <div class="buttons">
+                  <a class="btn secondary" href="#/app/connect" id="confirm-connect-link">Connect your agent</a>
+                  <a class="btn secondary" href="#/app/certificates" id="confirm-cert-link">View certificate</a>
                 </div>
               </article>
             </div>
 
             <div class="wizard-foot">
-              <button type="button" class="secondary" data-wizard-prev="2">← Back to Chip &amp; Vault</button>
-              <a class="btn secondary sm" href="#/app">Go to Fleet Overview</a>
+              <button type="button" class="secondary" data-wizard-prev="2">Back</button>
+              <a class="btn secondary" href="#/app">Go to overview</a>
             </div>
           </div>
         </div>
 
-        <!-- ==================== VIEW 3: CONNECT AGENT HUB (#/app/connect) ==================== -->
+        <!-- ==================== CONNECT AGENT (#/app/connect) ==================== -->
         <div id="view-connect" class="stack" hidden>
           <div class="ws-view-head">
             <div>
-              <h2>Connect Agent Hub</h2>
-              <p>Connect ChatGPT Dots, Claude/Codex, or REST to X Layer mainnet in 3 calm steps — zero operator spend risk.</p>
+              <h2>Connect your agent</h2>
+              <p>The key below can read the vault and simulate payments. It cannot move money.</p>
             </div>
-            <span class="pill emerald">Chip bounds spend, never the prompt</span>
           </div>
 
-          <!-- STEP 01: OpenRouter-Style Personal Self-Service API Keys Panel -->
           <section class="panel" id="connect-keys-panel" aria-labelledby="connect-keys-title">
             <div class="panel-head">
               <div>
-                <span class="connect-step-tag">STEP 01 · PERSONAL KEY</span>
-                <h2 id="connect-keys-title">Generate your personal API key</h2>
-                <p class="panel-sub">Mint a zero-spend-safe Bearer key in 1 click. Saved in this browser's localStorage and auto-wired into Step 2 &amp; Step 3 below.</p>
+                <h3 id="connect-keys-title"><span class="step-num">1</span>Get a key</h3>
+                <p class="panel-sub">No sign-up. It is stored in this browser and filled into step 2 for you.</p>
               </div>
-              <span class="pill emerald">Live Chain Read + Safe Chip Eval</span>
             </div>
 
             <form id="key-create-form" class="key-create-bar">
-              <input id="key-label-input" name="label" type="text" maxlength="48" placeholder="My ChatGPT Dot (optional label)" autocomplete="off" aria-label="API key name">
-              <button id="key-generate-btn" type="submit" class="sm">Generate API Key</button>
+              <input id="key-label-input" name="label" type="text" maxlength="48" placeholder="Name it (optional)" autocomplete="off" aria-label="API key name">
+              <button id="key-generate-btn" type="submit">Generate API Key</button>
             </form>
             <output id="key-create-status" class="key-status-line" aria-live="polite"></output>
 
-            <!-- One-Time Reveal / Ready-to-Paste Panel -->
             <div id="key-reveal-panel" class="key-reveal-card" hidden>
               <div class="key-reveal-head">
                 <div class="key-reveal-title-group">
-                  <strong id="key-reveal-title">Personal API Key Ready</strong>
-                  <span class="pill cobalt" id="key-reveal-label-pill">My ChatGPT Dot</span>
-                  <span class="pill emerald">read-simulate · X Layer (196)</span>
+                  <strong id="key-reveal-title">Your new key</strong>
+                  <span class="pill" id="key-reveal-label-pill"></span>
+                  <span class="pill">read and simulate only</span>
                 </div>
-                <button type="button" class="secondary sm" id="key-reveal-dismiss" style="min-height:28px;padding:0 10px;">Hide</button>
+                <button type="button" class="link" id="key-reveal-dismiss">Hide</button>
               </div>
               <div class="key-reveal-code" id="key-reveal-value" data-testid="key-reveal-value"></div>
-              <div class="key-reveal-actions">
-                <button type="button" class="sm" id="key-reveal-copy">Copy API Key</button>
-                <button type="button" class="secondary sm" id="key-reveal-copy-noauth">Copy No-Auth MCP URL</button>
-                <button type="button" class="secondary sm" id="key-reveal-copy-dots">Copy ChatGPT Dots Setup</button>
+              <div class="buttons">
+                <button type="button" class="secondary sm" id="key-reveal-copy">Copy API Key</button>
+                <button type="button" class="secondary sm" id="key-reveal-copy-noauth">Copy MCP URL with key</button>
+                <button type="button" class="secondary sm" id="key-reveal-copy-dots">Copy ChatGPT setup</button>
                 <button type="button" class="secondary sm" id="key-reveal-test">Test Key Live</button>
                 <span id="key-reveal-test-badge" class="pill emerald" data-testid="key-reveal-test-badge" hidden></span>
               </div>
             </div>
 
-            <!-- Saved Browser Keys Table -->
-            <div id="key-empty-state" class="key-empty-state">
-              No personal API keys saved in this browser yet. Click <strong>Generate API Key</strong> above to mint one instantly — no signup or operator secret required.
-            </div>
-            <div id="key-table-wrap" class="key-table-wrap" hidden>
-              <table class="key-table" aria-label="Saved personal API keys">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Key</th>
-                    <th>Scope</th>
-                    <th>Created</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
+            <p id="key-empty-state" class="fine">No keys saved in this browser yet.</p>
+            <div id="key-table-wrap" class="table-wrap" hidden>
+              <table class="key-table cards" aria-label="Saved personal API keys">
+                <thead><tr><th>Name</th><th>Key</th><th>Can do</th><th>Created</th><th>Actions</th></tr></thead>
                 <tbody id="key-table-body"></tbody>
               </table>
             </div>
@@ -3059,71 +1426,60 @@ ul.rules {
 
           <div class="connect-grid">
             <div class="stack">
-              <!-- STEP 02: Connect Your Client -->
               <section class="panel" aria-labelledby="connect-hub-title">
                 <div class="panel-head">
                   <div>
-                    <span class="connect-step-tag">STEP 02 · CLIENT SETUP</span>
-                    <h2 id="connect-hub-title">Connect your agent client</h2>
-                    <p class="panel-sub">Pick your runtime below — your active key from Step 1 is wired in automatically (and stays masked on screen).</p>
+                    <h3 id="connect-hub-title"><span class="step-num">2</span>Add it to your agent</h3>
+                    <p class="panel-sub">Your key stays masked on screen and is only written out when you copy.</p>
                   </div>
                 </div>
 
                 <div class="seg-tabs" id="connect-tabs" role="tablist" aria-label="Agent integration runtimes">
-                  <button type="button" class="seg-tab" role="tab" data-connect-tab="dots" aria-selected="true">ChatGPT Dots</button>
-                  <button type="button" class="seg-tab" role="tab" data-connect-tab="mcp" aria-selected="false">Claude &amp; Codex</button>
-                  <button type="button" class="seg-tab" role="tab" data-connect-tab="rest" aria-selected="false">OpenAPI &amp; REST</button>
+                  <button type="button" class="seg-tab" role="tab" data-connect-tab="dots" aria-selected="true">ChatGPT</button>
+                  <button type="button" class="seg-tab" role="tab" data-connect-tab="mcp" aria-selected="false">Claude, Codex</button>
+                  <button type="button" class="seg-tab" role="tab" data-connect-tab="rest" aria-selected="false">REST</button>
                 </div>
 
-                <!-- Tab 1: ChatGPT Dots (Default) -->
-                <div data-connect-panel="dots" class="stack" style="gap:14px;">
-                  <div class="dots-mode-grid">
-                    <!-- Card A: OAuth 2.1 (Recommended for ChatGPT Connectors) -->
-                    <div class="dots-mode-card recommended">
-                      <span class="pill cobalt" style="justify-self:start;">OAuth 2.1 · Recommended</span>
-                      <h3>ChatGPT Connectors (OAuth)</h3>
-                      <ol class="dots-mode-steps">
-                        <li>Paste <span class="mono">/mcp</span> as your MCP Server URL.</li>
-                        <li>Select <strong>OAuth</strong> authentication.</li>
-                        <li>Click <strong>Approve &amp; Connect</strong> on the zero-spend screen.</li>
-                      </ol>
-                      <div class="endpoint-row" style="background:var(--canvas);">
-                        <span class="endpoint-url" id="dots-mcp-url">https://gateway-production-26d85310.up.railway.app/mcp</span>
-                        <button type="button" class="secondary sm" data-copy-target="dots-mcp-url">Copy URL</button>
-                      </div>
-                    </div>
-
-                    <!-- Card B: Instant 1-Link / CEILING_MCP_TOKEN -->
-                    <div class="dots-mode-card">
-                      <span class="pill emerald" id="dots-token-pill" style="justify-self:start;">Mint key in Step 1</span>
-                      <h3>Instant 1-Link / Token</h3>
-                      <div class="endpoint-row" style="background:var(--canvas);">
-                        <span class="endpoint-url" id="dots-bearer-masked">Authorization: Bearer &lt;CEILING_MCP_TOKEN&gt;</span>
-                      </div>
-                      <div class="dots-btn-grid">
-                        <button type="button" class="sm" id="dots-copy-noauth" disabled>Copy No-Auth MCP URL</button>
-                        <button type="button" class="secondary sm" id="dots-copy-bearer" disabled>Copy CEILING_MCP_TOKEN</button>
-                        <button type="button" class="secondary sm" data-copy-target="dots-instructions">Copy Dot Instructions</button>
-                        <button type="button" class="secondary sm" id="dots-copy-test-prompt">Copy Test Prompt</button>
-                      </div>
+                <div data-connect-panel="dots" class="stack">
+                  <div>
+                    <h4>With OAuth <span class="pill">Recommended</span></h4>
+                    <ol class="dots-mode-steps">
+                      <li>Paste this as your MCP server URL.</li>
+                      <li>Choose <strong>OAuth</strong>.</li>
+                      <li>Click <strong>Approve &amp; Connect</strong>.</li>
+                    </ol>
+                    <div class="endpoint-row">
+                      <span class="endpoint-url" id="dots-mcp-url">https://gateway-production-26d85310.up.railway.app/mcp</span>
+                      <button type="button" class="secondary sm" data-copy-target="dots-mcp-url">Copy URL</button>
                     </div>
                   </div>
-
-                  <div class="code-block-wrap">
-                    <div class="code-block-head">
-                      <span>ChatGPT Dot Standing Instructions</span>
-                      <button type="button" class="secondary sm" data-copy-target="dots-instructions">Copy prompt</button>
+                  <div>
+                    <h4>With your key <span class="pill" id="dots-token-pill">Get a key in step 1</span></h4>
+                    <div class="endpoint-row"><span class="endpoint-url" id="dots-bearer-masked">Authorization: Bearer &lt;CEILING_MCP_TOKEN&gt;</span></div>
+                    <div class="dots-btn-grid">
+                      <button type="button" class="secondary sm" id="dots-copy-noauth" disabled>Copy MCP URL with key</button>
+                      <button type="button" class="secondary sm" id="dots-copy-bearer" disabled>Copy key only</button>
                     </div>
-                    <pre id="dots-instructions" data-testid="dots-instructions"></pre>
                   </div>
+                  <details class="more" open>
+                    <summary>Standing instructions and a test prompt</summary>
+                    <div class="code-block-wrap">
+                      <div class="code-block-head">
+                        <span>Paste into the agent's instructions</span>
+                        <div class="buttons">
+                          <button type="button" class="secondary sm" data-copy-target="dots-instructions">Copy prompt</button>
+                          <button type="button" class="secondary sm" id="dots-copy-test-prompt">Copy Test Prompt</button>
+                        </div>
+                      </div>
+                      <pre id="dots-instructions" data-testid="dots-instructions"></pre>
+                    </div>
+                  </details>
                 </div>
 
-                <!-- Tab 2: Claude & Codex MCP -->
-                <div data-connect-panel="mcp" class="stack" style="gap:14px;" hidden>
-                  <p class="panel-sub" style="margin:0;">Connect Claude Desktop, Claude Code, Codex CLI, or OKX Onchain OS via remote Streamable HTTP MCP (with your Step 1 key) or local stdio MCP.</p>
+                <div data-connect-panel="mcp" class="stack" hidden>
                   <div class="code-block-wrap">
                     <div class="code-block-head">
-                      <span>Remote Streamable HTTP MCP (Masked)</span>
+                      <span>Remote server (Streamable HTTP)</span>
                       <div class="buttons">
                         <button type="button" class="secondary sm" id="mcp-remote-copy-key" hidden>Copy with my key</button>
                         <button type="button" class="secondary sm" data-copy-target="mcp-remote-snippet">Copy JSON</button>
@@ -3133,25 +1489,23 @@ ul.rules {
                   </div>
                   <div class="code-block-wrap">
                     <div class="code-block-head">
-                      <span>Local stdio mcp.json / claude_desktop_config.json</span>
+                      <span>Local server (stdio)</span>
                       <button type="button" class="secondary sm" data-copy-target="mcp-config-snippet">Copy JSON</button>
                     </div>
                     <pre id="mcp-config-snippet"></pre>
                   </div>
                   <div class="code-block-wrap">
                     <div class="code-block-head">
-                      <span>OKX Onchain OS / Multi-Harness Skill</span>
+                      <span>OKX Onchain OS skill</span>
                       <button type="button" class="secondary sm" data-copy-target="okx-skill-snippet">Copy commands</button>
                     </div>
                     <pre id="okx-skill-snippet"></pre>
                   </div>
                 </div>
 
-                <!-- Tab 3: OpenAPI & REST -->
-                <div data-connect-panel="rest" class="stack" style="gap:14px;" hidden>
-                  <p class="panel-sub" style="margin:0;">Import the OpenAPI 3.1 schema directly into Custom Actions or call the REST gateway with your personal key.</p>
+                <div data-connect-panel="rest" class="stack" hidden>
                   <div class="code-block-wrap">
-                    <div class="code-block-head"><span>OpenAPI 3.1 Action Schema</span><span class="pill">GET /openapi.json</span></div>
+                    <div class="code-block-head"><span>OpenAPI 3.1 schema, for Custom Actions</span></div>
                     <div class="endpoint-row">
                       <span class="endpoint-url" id="dots-openapi-url">https://gateway-production-26d85310.up.railway.app/openapi.json</span>
                       <button type="button" class="secondary sm" data-copy-target="dots-openapi-url">Copy</button>
@@ -3159,7 +1513,7 @@ ul.rules {
                   </div>
                   <div class="code-block-wrap">
                     <div class="code-block-head">
-                      <span>POST /v1/simulate-pay &amp; /v1/quote-cover</span>
+                      <span>Simulate a payment, quote cover</span>
                       <div class="buttons">
                         <button type="button" class="secondary sm" id="rest-copy-with-key" hidden>Copy with my key</button>
                         <button type="button" class="secondary sm" data-copy-target="rest-curl-snippet">Copy curl</button>
@@ -3170,136 +1524,80 @@ ul.rules {
                 </div>
               </section>
 
-              <!-- STEP 03: Verify Live Connection (4-Step Browser Check) -->
               <section class="panel" id="connect-verify-panel" aria-labelledby="connect-verify-title">
                 <div class="panel-head">
                   <div>
-                    <span class="connect-step-tag">STEP 03 · LIVE VERIFICATION</span>
-                    <h2 id="connect-verify-title">Verify live connection</h2>
-                    <p class="panel-sub">Runs 4 real authenticated checks from your browser against the live Railway gateway and X Layer mainnet (196) — $0 spent.</p>
+                    <h3 id="connect-verify-title"><span class="step-num">3</span>Check the connection</h3>
+                    <p class="panel-sub">Four live calls from this tab. Nothing is spent.</p>
                   </div>
-                  <div class="buttons">
-                    <span class="pill" id="verify-live-summary" data-testid="verify-live-summary">Ready</span>
-                    <button type="button" class="sm" id="verify-live-btn" data-testid="verify-live-btn">Verify Live Connection</button>
-                  </div>
+                  <span class="pill" id="verify-live-summary" data-testid="verify-live-summary">Ready</span>
                 </div>
+                <button type="button" class="secondary" id="verify-live-btn" data-testid="verify-live-btn">Verify Live Connection</button>
 
                 <div class="live-check-list" id="live-check-list">
                   <div class="live-check-row" id="live-check-1" data-testid="live-check-1">
-                    <span class="live-check-num">01</span>
-                    <div class="live-check-body">
-                      <strong>Gateway Health (<span class="mono">GET /health</span>)</strong>
-                      <div class="live-check-detail" data-live-detail>Confirms live Railway gateway is online in chain mode on X Layer (196).</div>
-                    </div>
+                    <div class="live-check-body"><strong>The gateway is up</strong><div class="live-check-detail" data-live-detail><span class="mono">GET /health</span></div></div>
                     <span class="pill" data-live-badge>Pending</span>
                   </div>
                   <div class="live-check-row" id="live-check-2" data-testid="live-check-2">
-                    <span class="live-check-num">02</span>
-                    <div class="live-check-body">
-                      <strong>MCP Handshake &amp; Tools (<span class="mono">initialize</span> + <span class="mono">tools/list</span>)</strong>
-                      <div class="live-check-detail" data-live-detail>Authenticates with your Step 1 key and verifies all 6 MCP tools are exposed.</div>
-                    </div>
+                    <div class="live-check-body"><strong>Your key works</strong><div class="live-check-detail" data-live-detail><span class="mono">initialize</span>, then <span class="mono">tools/list</span></div></div>
                     <span class="pill" data-live-badge>Pending</span>
                   </div>
                   <div class="live-check-row" id="live-check-3" data-testid="live-check-3">
-                    <span class="live-check-num">03</span>
-                    <div class="live-check-body">
-                      <strong>Live X Layer Mainnet State (<span class="mono">ceiling_status</span>)</strong>
-                      <div class="live-check-detail" data-live-detail>Reads live X Layer block number, vault USDT0 balance, daily cap, and pool solvency.</div>
-                    </div>
+                    <div class="live-check-body"><strong>It can read the vault on X Layer</strong><div class="live-check-detail" data-live-detail><span class="mono">ceiling_status</span></div></div>
                     <span class="pill" data-live-badge>Pending</span>
                   </div>
                   <div class="live-check-row" id="live-check-4" data-testid="live-check-4">
-                    <span class="live-check-num">04</span>
-                    <div class="live-check-body">
-                      <strong>$5,000 Prompt-Injection Hold (<span class="mono">ceiling_simulate_pay</span>)</strong>
-                      <div class="live-check-detail" data-live-detail>Evaluates $5,000.00 live against TapeOut Chip #3 (<span data-live-gates="policy">—</span> NAND) and confirms Held · 0 USDT0 moved.</div>
-                    </div>
+                    <div class="live-check-body"><strong>A $5,000 request is held</strong><div class="live-check-detail" data-live-detail><span class="mono">ceiling_simulate_pay</span> on chip #3 (<span data-live-gates="policy">—</span> gates)</div></div>
                     <span class="pill" data-live-badge>Pending</span>
                   </div>
                 </div>
               </section>
 
-              <!-- Vault Security Controls -->
-              <section class="panel" aria-labelledby="vault-sec-title">
-                <div class="panel-head">
-                  <div>
-                    <h2 id="vault-sec-title">Vault Security Controls</h2>
-                    <p class="panel-sub">Owner-only operations on <span class="mono">CeilingVault</span>. Allowlist edits and key rotations are outside cover.</p>
-                  </div>
-                  <span class="pill">Owner-only</span>
-                </div>
-
+              <details class="more panel">
+                <summary id="vault-sec-title">Owner controls: approve a payee, replace the agent key</summary>
+                <p class="panel-sub">Only the vault owner can do these, and neither is covered.</p>
                 <div class="app-grid-2">
-                  <div class="sub-card">
-                    <h3>Owner Allowlist (<span class="mono">setAllowed</span>)</h3>
-                    <form id="vault-allowlist">
-                      <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
-                      <label>Payee address<input name="payee" required placeholder="0x…" autocomplete="off"></label>
-                      <div class="buttons">
-                        <button type="submit" class="sm" value="allow">Allow payee</button>
-                        <button type="submit" class="secondary sm" value="revoke">Revoke</button>
-                      </div>
-                      <output aria-live="polite"></output>
-                    </form>
-                  </div>
-
-                  <div class="sub-card">
-                    <h3>Agent Key Rotation (<span class="mono">setAgent</span>)</h3>
-                    <form id="vault-rotate">
-                      <label>Vault address<input name="vault" required placeholder="0x…" autocomplete="off"></label>
-                      <label>New agent wallet<input name="agent" required pattern="0x[0-9a-fA-F]{40}" title="The agent wallet: 0x followed by 40 hex characters" placeholder="0x…" autocomplete="off"></label>
-                      <div><button type="submit" class="secondary sm">Rotate agent key</button></div>
-                      <output aria-live="polite"></output>
-                    </form>
-                  </div>
+                  <form id="vault-allowlist">
+                    <h4>Approved payees</h4>
+                    <label>Vault address<input name="vault" class="mono" required placeholder="0x…" autocomplete="off" spellcheck="false"></label>
+                    <label>Payee address<input name="payee" class="mono" required placeholder="0x…" autocomplete="off" spellcheck="false"></label>
+                    <div class="buttons">
+                      <button type="submit" class="secondary" value="allow">Allow payee</button>
+                      <button type="submit" class="secondary" value="revoke">Revoke</button>
+                    </div>
+                    <output aria-live="polite"></output>
+                  </form>
+                  <form id="vault-rotate">
+                    <h4>Agent key</h4>
+                    <label>Vault address<input name="vault" class="mono" required placeholder="0x…" autocomplete="off" spellcheck="false"></label>
+                    <label>New agent wallet<input name="agent" class="mono" required pattern="0x[0-9a-fA-F]{40}" title="The agent wallet: 0x followed by 40 hex characters" placeholder="0x…" autocomplete="off" spellcheck="false"></label>
+                    <div><button type="submit" class="secondary">Rotate agent key</button></div>
+                    <output aria-live="polite"></output>
+                  </form>
                 </div>
-              </section>
+              </details>
             </div>
 
-            <!-- Right Column: Live Agent Tool Playground -->
             <section class="panel playground-sticky" id="connect-playground" aria-labelledby="pg-title">
               <div class="panel-head">
                 <div>
-                  <h2 id="pg-title">Live Agent Tool Playground</h2>
-                  <p class="panel-sub">Invoke real MCP tools against the compiled <span id="pg-chip-gates">policy</span> chip and inspect the exact JSON returned to a ChatGPT Dot.</p>
+                  <h3 id="pg-title">See what your agent sees</h3>
+                  <p class="panel-sub">Each button runs the <span id="pg-chip-gates">policy</span> chip here and prints the JSON the agent gets back.</p>
                 </div>
-                <span class="pill cobalt" id="pg-spent-pill">Spent: $0 / $3</span>
-              </div>
-
-              <div class="code-block-wrap">
-                <div class="code-block-head">
-                  <span>Live Gateway</span>
-                  <span class="pill" id="pg-gateway-health" data-testid="pg-gateway-health">Local chip · Offline-safe</span>
-                </div>
-                <div class="endpoint-row">
-                  <span class="endpoint-url" id="pg-gateway-url">https://gateway-production-26d85310.up.railway.app</span>
-                  <button type="button" class="secondary sm" data-copy-target="pg-gateway-url">Copy</button>
-                </div>
+                <span class="pill" id="pg-spent-pill">Spent: $0 / $3</span>
               </div>
 
               <div class="pg-btn-grid" role="group" aria-label="Test MCP tools">
-                <button type="button" class="pg-tool-btn" data-pg-tool="status" aria-pressed="true">
-                  <strong>ceiling_status</strong>
-                  <small>Vault balance, caps &amp; cover</small>
-                </button>
-                <button type="button" class="pg-tool-btn" data-pg-tool="pay-5000" aria-pressed="false">
-                  <strong>ceiling_pay ($5,000)</strong>
-                  <small>Held above $2.50 threshold</small>
-                </button>
-                <button type="button" class="pg-tool-btn" data-pg-tool="pay-220" aria-pressed="false">
-                  <strong>ceiling_pay ($2.20)</strong>
-                  <small>Refused over $2 new-payee cap</small>
-                </button>
-                <button type="button" class="pg-tool-btn" data-pg-tool="pay-200" aria-pressed="false">
-                  <strong>ceiling_pay ($2.00)</strong>
-                  <small>Paid inside daily ceiling</small>
-                </button>
+                <button type="button" class="pg-tool-btn" data-pg-tool="status" aria-pressed="true"><strong>Status</strong><small>Balance, caps, cover</small></button>
+                <button type="button" class="pg-tool-btn" data-pg-tool="pay-5000" aria-pressed="false"><strong>Pay $5,000.00</strong><small>Above the $2.50 hold line</small></button>
+                <button type="button" class="pg-tool-btn" data-pg-tool="pay-220" aria-pressed="false"><strong>Pay $2.20</strong><small>Above the $2.00 new-payee cap</small></button>
+                <button type="button" class="pg-tool-btn" data-pg-tool="pay-200" aria-pressed="false"><strong>Pay $2.00</strong><small>Inside every cap</small></button>
               </div>
 
               <div class="code-block-wrap">
                 <div class="code-block-head">
-                  <span id="pg-call-label">Tool call: ceiling_status({})</span>
+                  <span class="mono" id="pg-call-label">ceiling_status({})</span>
                   <div class="buttons">
                     <button type="button" class="secondary sm" id="pg-copy-json">Copy JSON</button>
                     <button type="button" class="secondary sm" id="pg-reset">Reset</button>
@@ -3307,135 +1605,119 @@ ul.rules {
                 </div>
                 <pre class="pg-console" id="pg-output" data-testid="pg-output"></pre>
               </div>
+
+              <div class="endpoint-row">
+                <span class="endpoint-url" id="pg-gateway-url">https://gateway-production-26d85310.up.railway.app</span>
+                <span class="pill" id="pg-gateway-health" data-testid="pg-gateway-health">Local chip · Offline-safe</span>
+                <button type="button" class="secondary sm" data-copy-target="pg-gateway-url">Copy</button>
+              </div>
             </section>
           </div>
         </div>
 
-        <!-- ==================== VIEW 4: POOL & SOLVENCY (#/app/pool) ==================== -->
+        <!-- ==================== POOL & SOLVENCY (#/app/pool) ==================== -->
         <div id="view-pool" class="stack" hidden>
-          <section class="panel" aria-labelledby="pool-title">
-            <div class="panel-head">
+          <section aria-labelledby="pool-title">
+            <div class="ws-view-head">
               <div>
                 <h2 id="pool-title">Full-reserve solvency</h2>
-                <p class="panel-sub"><span id="pool-sub-full">Every policy locks its full maximum payout in USDT0 so <span class="mono">locked() &lt;= totalAssets()</span> holds at every block.</span><span id="pool-sub-under" hidden></span></p>
-              </div>
-              <div class="buttons">
-                <span class="pill emerald">Block <span id="block-number" data-testid="block" class="mono">—</span></span>
-                <button type="button" class="secondary sm" id="refresh">Refresh</button>
+                <p><span id="pool-sub-full">Every policy has its whole payout locked here before it is sold.</span><span id="pool-sub-under" hidden></span></p>
               </div>
             </div>
 
-            <div class="pool-gauge-row">
-              <div class="gauge-panel" style="border-right:1px solid var(--border);padding:8px 14px 8px 0;">
-                <svg viewBox="0 0 220 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CoverPool actuarial reserve utilization gauge">
-                  <path d="M 20 112 A 90 90 0 0 1 200 112" fill="none" stroke="#E2E8F0" stroke-width="14" stroke-linecap="butt"/>
-                  <path d="M 20 112 A 90 90 0 0 1 200 112" fill="none" stroke="#059669" stroke-width="3" stroke-dasharray="3 5" opacity="0.55"/>
-                  <path id="pool-gauge-arc" d="M 20 112 A 90 90 0 0 1 200 112" fill="none" stroke="#2563EB" stroke-width="14" stroke-dasharray="283" stroke-dashoffset="283"/>
-                  <text id="pool-gauge-pct" x="110" y="88" text-anchor="middle" fill="#0A0E17" font-family="ui-monospace, monospace" font-size="24" font-weight="760">0.0%</text>
-                  <text x="110" y="106" text-anchor="middle" fill="#64748B" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600" id="pool-gauge-sub" data-default="RESERVE UTILIZATION">RESERVE UTILIZATION</text>
-                </svg>
-                <span class="gauge-caption" id="pool-gauge-caption">USDT0 reserve utilization</span>
-              </div>
-
-              <dl class="pool-kpis" style="margin:0;">
-                <div class="pool-kpi"><dt>Total assets</dt><dd id="assets" data-testid="assets">—</dd></div>
-                <div class="pool-kpi"><dt>Locked cover</dt><dd id="locked" data-testid="locked">—</dd></div>
-                <div class="pool-kpi"><dt>Free capital</dt><dd id="free" data-testid="free">—</dd></div>
-                <div class="pool-kpi"><dt>Premiums earned</dt><dd id="premiums" data-testid="premiums">—</dd></div>
-                <div class="pool-kpi"><dt>Claims paid</dt><dd id="payouts" data-testid="payouts">—</dd></div>
-              </dl>
-            </div>
-
-            <div class="solv-bar-wrap">
+            <div class="reserve">
+              <div class="reserve-n"><b id="pool-gauge-pct">—</b> <span id="pool-gauge-sub" data-default="locked">locked</span></div>
               <div class="solv-track"><div class="solv-fill" id="pool-util-bar"></div></div>
               <div class="solv-bar-labels">
-                <span id="pool-util-text">Utilization: —</span>
-                <span id="pool-share-price">Share price: $1.0000</span>
+                <span id="pool-util-text">—</span>
+                <span>Block <span id="block-number" data-testid="block">—</span> <button type="button" class="link" id="refresh">Refresh</button></span>
               </div>
             </div>
-            <output id="pool-status" aria-live="polite" style="margin-top:8px;"></output>
+
+            <dl class="pool-kpis">
+              <div><dt>In the pool</dt><dd id="assets" data-testid="assets">—</dd></div>
+              <div><dt>Locked for cover</dt><dd id="locked" data-testid="locked">—</dd></div>
+              <div><dt>Free</dt><dd id="free" data-testid="free">—</dd></div>
+              <div><dt>Premiums earned</dt><dd id="premiums" data-testid="premiums">—</dd></div>
+              <div><dt>Claims paid</dt><dd id="payouts" data-testid="payouts">—</dd></div>
+            </dl>
+            <output id="pool-status" aria-live="polite"></output>
           </section>
 
-          <article class="panel" id="capital">
+          <section class="panel" id="capital" aria-labelledby="capital-title">
             <div class="panel-head">
               <div>
-                <h2>Supply or withdraw liquidity</h2>
-                <p class="panel-sub">Deposit USDT0 to underwrite verified chips. Pre-claims LP formula: <span class="mono">0.85 × rate × utilization</span>.</p>
+                <h3 id="capital-title">Back the pool</h3>
+                <p class="panel-sub">Depositors take 85% of premiums and the losses when claims are paid. Only free capital can be withdrawn.</p>
               </div>
-              <span class="pill">Your shares: <strong id="shares" class="mono">—</strong></span>
+              <dl class="inline"><dt>Your shares</dt><dd id="shares">—</dd><dt>Share price</dt><dd id="pool-share-price">—</dd></dl>
             </div>
-
             <div class="app-grid-2">
-              <div class="sub-card">
-                <h3>Deposit USDT0</h3>
-                <form id="deposit">
-                  <label>Amount (USDT0)<input name="amount" required inputmode="decimal" placeholder="200.00" autocomplete="off"></label>
-                  <div class="preview-line" id="deposit-preview"></div>
-                  <div><button type="submit">Deposit</button></div>
-                  <output aria-live="polite"></output>
-                </form>
-              </div>
-
-              <div class="sub-card">
-                <h3>Withdraw free capital</h3>
-                <form id="withdraw">
-                  <label>Amount (USDT0)<input name="amount" required inputmode="decimal" placeholder="10.00" autocomplete="off"></label>
-                  <div class="preview-line" id="withdraw-preview"></div>
-                  <div><button class="secondary" type="submit">Withdraw</button></div>
-                  <output aria-live="polite"></output>
-                </form>
-              </div>
+              <form id="deposit">
+                <label>Deposit (USDT0)<input name="amount" required inputmode="decimal" placeholder="200.00" autocomplete="off"><span class="hint" id="deposit-preview"></span></label>
+                <div><button type="submit">Deposit</button></div>
+                <output aria-live="polite"></output>
+              </form>
+              <form id="withdraw">
+                <label>Withdraw (USDT0)<input name="amount" required inputmode="decimal" placeholder="10.00" autocomplete="off"><span class="hint" id="withdraw-preview"></span></label>
+                <div><button class="secondary" type="submit">Withdraw</button></div>
+                <output aria-live="polite"></output>
+              </form>
             </div>
-
-            <p id="owner-note" class="note" data-testid="owner-note"><strong>Outside cover.</strong> Owner withdraw, release, and setAllowed are outside cover. Vault withdrawals, payments the owner releases, and allowlist changes are not covered losses.</p>
-          </article>
+            <details class="more">
+              <summary>How this works on chain</summary>
+              <p class="panel-sub"><span class="mono">locked() &lt;= totalAssets()</span> holds at every block. Before claims, a depositor earns <span class="mono">0.85 × rate × utilization</span>.</p>
+            </details>
+            <p id="owner-note" class="note" data-testid="owner-note"><strong>Outside cover.</strong> Vault withdrawals, payments the owner releases and changes to the approved payee list are not covered losses.</p>
+          </section>
         </div>
 
-        <!-- ==================== VIEW 5: CLAIMS & ALERTS (#/app/claims) ==================== -->
+        <!-- ==================== CLAIMS & ALERTS (#/app/claims) ==================== -->
         <div id="view-claims" class="stack" hidden>
-          <article class="panel" id="claim">
-            <div class="panel-head">
+          <section id="claim">
+            <div class="ws-view-head">
               <div>
-                <h2>Vault payment ledger</h2>
-                <p class="panel-sub" id="payments-context">Load sample payments to try the claims flow in Sandbox.</p>
-              </div>
-              <div class="filter-bar" id="claims-filters" role="group" aria-label="Filter payments">
-                <button type="button" class="filter-pill" data-claims-filter="all" aria-pressed="true">All</button>
-                <button type="button" class="filter-pill" data-claims-filter="Paid" aria-pressed="false">Paid</button>
-                <button type="button" class="filter-pill" data-claims-filter="Held" aria-pressed="false">Held</button>
-                <button type="button" class="filter-pill" data-claims-filter="Refused" aria-pressed="false">Refused</button>
-                <button type="button" class="filter-pill" data-claims-filter="Flagged" aria-pressed="false">Flagged</button>
+                <h2>Payments</h2>
+                <p id="payments-context">Load sample payments to try the claims flow in Sandbox.</p>
               </div>
             </div>
-            <form id="payments-form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;">
-              <label id="payments-vault-label" hidden>Vault address<input id="payments-form-vault" name="vault" required placeholder="0x…" autocomplete="off" disabled></label>
-              <div><button class="secondary" type="submit" id="load-payments">Load sample payments</button></div>
+            <form id="payments-form" class="row-form">
+              <label id="payments-vault-label" hidden>Vault address<input id="payments-form-vault" name="vault" class="mono" required placeholder="0x…" autocomplete="off" spellcheck="false" disabled></label>
+              <button type="submit" id="load-payments">Load sample payments</button>
               <output class="span2" aria-live="polite"></output>
             </form>
+            <div class="filter-bar" id="claims-filters" role="group" aria-label="Filter payments">
+              <button type="button" class="filter-pill" data-claims-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="filter-pill" data-claims-filter="Paid" aria-pressed="false">Paid</button>
+              <button type="button" class="filter-pill" data-claims-filter="Held" aria-pressed="false">Held</button>
+              <button type="button" class="filter-pill" data-claims-filter="Refused" aria-pressed="false">Refused</button>
+              <button type="button" class="filter-pill" data-claims-filter="Flagged" aria-pressed="false">Flagged</button>
+            </div>
             <div id="payments" class="table-wrap" data-testid="payments"></div>
-          </article>
+          </section>
 
           <div class="app-grid-2" id="claim-actions" hidden>
-            <article class="panel">
+            <section class="panel">
               <div class="panel-head">
                 <div>
-                  <h2>File Trigger A claim</h2>
-                  <p class="panel-sub">Requires 2+ confirmations in <span class="mono">FlagRegistry</span> within 7 days of the payment.</p>
+                  <h3>File a claim</h3>
+                  <p class="panel-sub">For a payment whose payee was flagged by two or more flaggers within seven days.</p>
                 </div>
               </div>
               <form id="file">
-                <label>Policy ID<input name="policy" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
-                <label>Payment ID<input name="payment" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
-                <div><button type="submit">File flagged-payee claim</button></div>
+                <div class="pair">
+                  <label>Policy ID<input name="policy" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
+                  <label>Payment ID<input name="payment" required inputmode="numeric" placeholder="1" autocomplete="off"></label>
+                </div>
+                <div><button type="submit">File claim</button></div>
                 <output aria-live="polite"></output>
               </form>
-            </article>
-
-            <article class="panel">
+            </section>
+            <section class="panel">
               <div class="panel-head">
                 <div>
-                  <h2>Settle claim</h2>
-                  <p class="panel-sub">Claims Chip computes <span class="mono">min(max(loss - $1, 0), remaining)</span> and returns USDT0 to the vault.</p>
+                  <h3>Settle it</h3>
+                  <p class="panel-sub">The claims chip works out the payout and it goes straight back to the vault.</p>
                 </div>
               </div>
               <form id="settle">
@@ -3443,181 +1725,124 @@ ul.rules {
                 <div><button class="secondary" type="submit">Settle claim</button></div>
                 <output aria-live="polite"></output>
               </form>
-            </article>
+              <details class="more">
+                <summary>How the payout is worked out</summary>
+                <p class="panel-sub"><span class="mono">min(max(loss - $1, 0), remaining cover)</span>. On chain this is a Trigger A claim, confirmed by <span class="mono">FlagRegistry</span>.</p>
+              </details>
+            </section>
           </div>
         </div>
 
-        <!-- ==================== VIEW 6: CERTIFICATES (#/app/certificates) ==================== -->
+        <!-- ==================== CERTIFICATES (#/app/certificates) ==================== -->
         <div id="view-cert" class="stack" hidden>
-          <article class="panel">
-            <div class="panel-head">
+          <section>
+            <div class="ws-view-head">
               <div>
-                <h2>Underwriting Certificates</h2>
-                <p class="panel-sub">Read any certificate and live NAND netlist from X Layer, re-check P1–P7 locally via <span class="mono">window.ceilingRecheck</span>, and export your badge.</p>
+                <h2>Look up a certificate</h2>
+                <p>A certificate ties one chip to the limits it was proven to keep.</p>
               </div>
-              <button type="button" class="secondary sm" id="cert-load-sample" hidden>Load sample certificate</button>
+              <button type="button" class="link" id="cert-load-sample" hidden>Load sample certificate</button>
             </div>
-            <form id="cert-open" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;">
-              <label>Certificate ID<input name="certificate" required placeholder="0x…" autocomplete="off"></label>
-              <div><button type="submit">Read certificate</button></div>
+            <form id="cert-open" class="row-form">
+              <label>Certificate ID<input name="certificate" class="mono" required placeholder="0x…" autocomplete="off" spellcheck="false"></label>
+              <button type="submit">Read certificate</button>
               <output class="span2" aria-live="polite"></output>
             </form>
-          </article>
+          </section>
           <article id="cert-page" class="panel" data-testid="cert-page" hidden></article>
         </div>
 
-        <!-- ==================== VIEW 7: LIVE MAINNET SELF-AUDIT & AI-JUDGE PANEL (#/app/audit) ==================== -->
+        <!-- ==================== LIVE AUDIT (#/app/audit) ==================== -->
         <div id="view-audit" class="stack" hidden>
           <div class="ws-view-head">
             <div>
-              <h2>Live Mainnet Self-Audit &amp; AI-Judge Panel</h2>
-              <p>Verify every protocol claim live against X Layer (chain 196) in one click — on-chain TapeOut chips, in-browser P1–P7 SAT proof, full-reserve solvency, 3-outcome vault ledger, MCP gateway, and DeWEB bundle.</p>
+              <h2>Check our claims yourself</h2>
+              <p>Six read-only checks against X Layer, run from this tab. No wallet, nothing spent.</p>
             </div>
             <div class="buttons">
-              <button type="button" id="audit-run-btn" data-testid="audit-run-btn">Run 6-Point Live Audit</button>
-              <button type="button" class="secondary" id="audit-copy-json" data-testid="audit-copy-json">Copy Machine-Readable Audit JSON</button>
+              <button type="button" id="audit-run-btn" data-testid="audit-run-btn">Run again</button>
+              <button type="button" class="secondary" id="audit-copy-json" data-testid="audit-copy-json">Copy JSON</button>
             </div>
           </div>
 
           <div class="kpi-grid-4" aria-label="Live audit summary">
             <div class="kpi-tile">
-              <div class="kpi-label"><span>Checks Verified</span><span class="pill" id="audit-summary-pill" data-testid="audit-summary-pill">Ready</span></div>
+              <div class="kpi-label">Checks passed <span class="pill" id="audit-summary-pill" data-testid="audit-summary-pill">Ready</span></div>
               <div class="kpi-val" id="audit-kpi-passed" data-testid="audit-kpi-passed">0 / 6</div>
-              <div class="kpi-sub" id="audit-kpi-sub">Click Run to verify live chain state</div>
+              <div class="kpi-sub" id="audit-kpi-sub"></div>
             </div>
             <div class="kpi-tile">
-              <div class="kpi-label"><span>X Layer Block</span></div>
+              <div class="kpi-label">Block</div>
               <div class="kpi-val" id="audit-kpi-block">—</div>
-              <div class="kpi-sub" id="audit-kpi-rpc">Chain 196 live RPC</div>
+              <div class="kpi-sub" id="audit-kpi-rpc">X Layer</div>
             </div>
             <div class="kpi-tile">
-              <div class="kpi-label"><span>In-Browser SAT Proof</span></div>
-              <div class="kpi-val emerald" id="audit-kpi-sat">—</div>
-              <div class="kpi-sub">P1–P7 across 2⁵⁴ inputs</div>
+              <div class="kpi-label">Rules proven</div>
+              <div class="kpi-val" id="audit-kpi-sat">—</div>
+              <div class="kpi-sub">For all 2⁵⁴ inputs</div>
             </div>
             <div class="kpi-tile">
-              <div class="kpi-label"><span>Reserve Invariant</span></div>
+              <div class="kpi-label">Pool locked</div>
               <div class="kpi-val" id="audit-kpi-solv">—</div>
-              <div class="kpi-sub">locked() &lt;= totalAssets()</div>
+              <div class="kpi-sub">Never more than it holds</div>
             </div>
           </div>
 
-          <section class="panel" style="padding:0;overflow:hidden;" aria-labelledby="audit-checks-heading">
-            <div style="padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-              <div>
-                <h3 id="audit-checks-heading">6-Point Live Verification Matrix</h3>
-                <p class="panel-sub" style="margin-top:2px;">Direct read-only <span class="mono">eth_call</span> checks + browser CDCL SAT verification. Zero wallet required, $0 spend.</p>
-              </div>
-              <output id="audit-status" aria-live="polite" style="min-height:0;"></output>
-            </div>
-
-            <div class="audit-list" style="border:0;border-radius:0;" id="audit-list" data-testid="audit-list">
+          <section aria-labelledby="audit-checks-heading">
+            <h3 id="audit-checks-heading" class="vh">The six checks</h3>
+            <output id="audit-status" aria-live="polite"></output>
+            <div class="audit-list" id="audit-list" data-testid="audit-list">
               <div class="audit-row" id="audit-check-1" data-testid="audit-check-1">
-                <span class="audit-index">01</span>
-                <div class="audit-body">
-                  <strong>TapeOut Processor #499 &amp; 3 Chips Live</strong>
-                  <div class="audit-detail" data-audit-detail>Pending eth_call circuitInfo on processor for Pricing #1, Claims #2, Policy #3…</div>
-                  <div class="audit-links" data-audit-links></div>
-                </div>
-                <div class="audit-right">
-                  <span class="pill" data-audit-badge>Pending</span>
-                  <span class="audit-ms" data-audit-ms>—</span>
-                </div>
+                <div class="audit-body"><strong>The three chips are on X Layer</strong><div class="audit-detail" data-audit-detail>Reads each circuit from the TapeOut processor.</div><div class="audit-links" data-audit-links></div></div>
+                <div class="audit-right"><span class="pill" data-audit-badge>Pending</span><span class="audit-ms" data-audit-ms>—</span></div>
               </div>
-
               <div class="audit-row" id="audit-check-2" data-testid="audit-check-2">
-                <span class="audit-index">02</span>
-                <div class="audit-body">
-                  <strong>Formal Proof P1–P7 Live in Browser</strong>
-                  <div class="audit-detail" data-audit-detail>Pending window.ceilingRecheck on live on-chain policy chip netlist bytes (2⁵⁴ input space)…</div>
-                  <div class="audit-links" data-audit-links></div>
-                </div>
-                <div class="audit-right">
-                  <span class="pill" data-audit-badge>Pending</span>
-                  <span class="audit-ms" data-audit-ms>—</span>
-                </div>
+                <div class="audit-body"><strong>The policy chip keeps its seven rules</strong><div class="audit-detail" data-audit-detail>Fetches the netlist and proves it in this tab.</div><div class="audit-links" data-audit-links></div></div>
+                <div class="audit-right"><span class="pill" data-audit-badge>Pending</span><span class="audit-ms" data-audit-ms>—</span></div>
               </div>
-
               <div class="audit-row" id="audit-check-3" data-testid="audit-check-3">
-                <span class="audit-index">03</span>
-                <div class="audit-body">
-                  <strong>Full-Reserve Pool Solvency Live</strong>
-                  <div class="audit-detail" data-audit-detail>Pending CoverPool.locked() &lt;= CoverPool.totalAssets() verification…</div>
-                  <div class="audit-links" data-audit-links></div>
-                </div>
-                <div class="audit-right">
-                  <span class="pill" data-audit-badge>Pending</span>
-                  <span class="audit-ms" data-audit-ms>—</span>
-                </div>
+                <div class="audit-body"><strong>The pool holds at least what it owes</strong><div class="audit-detail" data-audit-detail>Compares locked cover with total assets.</div><div class="audit-links" data-audit-links></div></div>
+                <div class="audit-right"><span class="pill" data-audit-badge>Pending</span><span class="audit-ms" data-audit-ms>—</span></div>
               </div>
-
               <div class="audit-row" id="audit-check-4" data-testid="audit-check-4">
-                <span class="audit-index">04</span>
-                <div class="audit-body">
-                  <strong>Live Mainnet Vault &amp; 3-Outcome Ledger</strong>
-                  <div class="audit-detail" data-audit-detail>Pending CeilingVault 0x5EBC…8817 paymentCount / payments(1..3) + $0.25 Trigger A settlement check…</div>
-                  <div class="audit-links" data-audit-links></div>
-                </div>
-                <div class="audit-right">
-                  <span class="pill" data-audit-badge>Pending</span>
-                  <span class="audit-ms" data-audit-ms>—</span>
-                </div>
+                <div class="audit-body"><strong>The staged payments did what we say</strong><div class="audit-detail" data-audit-detail>Reads the demo vault's payments and the settled claim.</div><div class="audit-links" data-audit-links></div></div>
+                <div class="audit-right"><span class="pill" data-audit-badge>Pending</span><span class="audit-ms" data-audit-ms>—</span></div>
               </div>
-
               <div class="audit-row" id="audit-check-5" data-testid="audit-check-5">
-                <span class="audit-index">05</span>
-                <div class="audit-body">
-                  <strong>Live ChatGPT Dots MCP / OpenAPI Gateway</strong>
-                  <div class="audit-detail" data-audit-detail>Pending /health verification (skipped in offline DeWEB mode to preserve zero external requests)…</div>
-                  <div class="audit-links" data-audit-links></div>
-                </div>
-                <div class="audit-right">
-                  <span class="pill" data-audit-badge>Pending</span>
-                  <span class="audit-ms" data-audit-ms>—</span>
-                </div>
+                <div class="audit-body"><strong>The agent gateway answers</strong><div class="audit-detail" data-audit-detail>Calls /health. Skipped on the on-chain copy of this page.</div><div class="audit-links" data-audit-links></div></div>
+                <div class="audit-right"><span class="pill" data-audit-badge>Pending</span><span class="audit-ms" data-audit-ms>—</span></div>
               </div>
-
               <div class="audit-row" id="audit-check-6" data-testid="audit-check-6">
-                <span class="audit-index">06</span>
-                <div class="audit-body">
-                  <strong>On-Chain TapeOut DeWEB Bundle</strong>
-                  <div class="audit-detail" data-audit-detail>Pending 3.2.499.tape container bytecode &amp; pinned SHA-256 verification…</div>
-                  <div class="audit-links" data-audit-links></div>
-                </div>
-                <div class="audit-right">
-                  <span class="pill" data-audit-badge>Pending</span>
-                  <span class="audit-ms" data-audit-ms>—</span>
-                </div>
+                <div class="audit-body"><strong>This page is also stored on chain</strong><div class="audit-detail" data-audit-detail>Reads the DeWEB container and its pinned hash.</div><div class="audit-links" data-audit-links></div></div>
+                <div class="audit-right"><span class="pill" data-audit-badge>Pending</span><span class="audit-ms" data-audit-ms>—</span></div>
               </div>
             </div>
           </section>
 
-          <section class="panel" aria-labelledby="audit-discovery-heading">
-            <div class="panel-head">
-              <div>
-                <h3 id="audit-discovery-heading">AI-Judge Discovery Endpoints &amp; CLI Verification</h3>
-                <p class="panel-sub">Machine-readable manifests published on Vercel alongside the independent terminal audit script.</p>
-              </div>
-              <span class="pill cobalt">AI-Native Discovery</span>
-            </div>
-
-            <div class="discovery-bar" style="margin-bottom:14px;">
-              <a class="discovery-link" href="/llms.txt" target="_blank" rel="noopener">/llms.txt<span>LLM index</span></a>
-              <a class="discovery-link" href="/.well-known/agent-card.json" target="_blank" rel="noopener">/.well-known/agent-card.json<span>A2A card</span></a>
-              <a class="discovery-link" href="/.well-known/mcp.json" target="_blank" rel="noopener">/.well-known/mcp.json<span>MCP manifest</span></a>
-            </div>
-
+          <details class="more panel">
+            <summary id="audit-discovery-heading">For AI judges and scripts</summary>
+            <p class="panel-sub">The same checks from a terminal, and the files that describe Ceiling to other agents.</p>
             <div class="code-block-wrap">
-              <div class="code-block-head">
-                <span>1-Command Terminal Judge Verifier</span>
-                <button type="button" class="secondary sm" data-copy-target="audit-judge-cmd">Copy command</button>
-              </div>
+              <div class="code-block-head"><span>Run from the repository</span><button type="button" class="secondary sm" data-copy-target="audit-judge-cmd">Copy command</button></div>
               <pre id="audit-judge-cmd">npm run verify:judge</pre>
             </div>
-          </section>
+            <div class="discovery-bar">
+              <a href="/llms.txt" target="_blank" rel="noopener">/llms.txt</a>
+              <a href="/.well-known/agent-card.json" target="_blank" rel="noopener">/.well-known/agent-card.json</a>
+              <a href="/.well-known/mcp.json" target="_blank" rel="noopener">/.well-known/mcp.json</a>
+            </div>
+          </details>
         </div>
       </div>
     </div>
+
+    <nav class="ws-tabs" aria-label="Quick navigation">
+      <a href="#/app" data-nav="overview">Overview</a>
+      <a href="#/app/insure" data-nav="insure">Insure</a>
+      <a href="#/app/claims" data-nav="claims">Claims</a>
+      <a href="#/app/pool" data-nav="pool">Pool</a>
+      <button id="ws-menu-btn" type="button" aria-expanded="false" aria-controls="ws-sidebar">More</button>
+    </nav>
   </div>
 </main>
 
