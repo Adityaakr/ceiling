@@ -33,6 +33,15 @@ if (!configFile || !output) {
   throw new Error("Usage: node app/build.mjs deployment.json output.html [--vercel [distDir]] [--cloudflare [distDir]] [--site https://origin]");
 }
 
+// Self-hosted in the static bundles only; the DeWEB page is a single file and falls back to system faces.
+const FONTS = [
+  ["Ceiling Sans", "ceiling-sans", ["400 600"], "font-stretch:100% 112%;"],
+  ["Martian Mono", "martian-mono", ["400 600"]],
+  // The workspace was drawn against these fixed steps, so in-between weights round to them.
+  ["Plus Jakarta Sans", "plus-jakarta-sans", [400, 500, 600, 700, 800]],
+  ["JetBrains Mono", "jetbrains-mono", [400, 500, 600]],
+];
+
 const {logic, cleanup} = await loadLogic();
 try {
   const raw = JSON.parse(await readFile(configFile, "utf8"));
@@ -86,9 +95,11 @@ try {
 async function writeStaticBundle({host, dir, site, raw, config, withBundle, logic}) {
   await mkdir(join(dir, ".well-known"), {recursive: true});
   const ogMeta = [
-    '<link rel="preconnect" href="https://fonts.googleapis.com">',
-    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">',
+    // Only the landing faces are preloaded; the browser fetches the other two when the workspace opens.
+    '<link rel="preload" href="/fonts/ceiling-sans.woff2" as="font" type="font/woff2" crossorigin>',
+    '<link rel="preload" href="/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>',
+    `<style>${FONTS.flatMap(([family, file, weights, extra = ""]) => weights.map(weight =>
+      `@font-face{font-family:"${family}";src:url(/fonts/${file}.woff2) format("woff2");font-weight:${weight};${extra}font-display:swap}`)).join("")}</style>`,
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="Ceiling">',
     '<meta property="og:title" content="Ceiling — Provable spending cover for AI agents">',
@@ -114,6 +125,10 @@ async function writeStaticBundle({host, dir, site, raw, config, withBundle, logi
   const agentCard = join(dir, ".well-known", "agent-card.json");
   const mcpManifest = join(dir, ".well-known", "mcp.json");
   await writeFile(siteHtml, sitePage);
+  await mkdir(join(dir, "fonts"), {recursive: true});
+  for (const name of [...FONTS.map(([, file]) => `${file}.woff2`), "OFL.txt"]) {
+    await writeFile(join(dir, "fonts", name), await readFile(new URL(`./fonts/${name}`, import.meta.url)));
+  }
   await writeFile(join(dir, "guide.html"), await readFile(new URL("./guide.html", import.meta.url)));
   await writeFile(ogCard, buildOgSvg(logic.liveChipGates(config)));
   // 1200x630 PNG rendered from buildOgSvg(): social crawlers do not accept SVG previews.
@@ -145,6 +160,10 @@ async function writeStaticBundle({host, dir, site, raw, config, withBundle, logi
           ],
         },
         {
+          source: "/fonts/:path*",
+          headers: [{key: "Cache-Control", value: "public, max-age=2592000"}],
+        },
+        {
           source: "/(.*)",
           headers: [
             {key: "X-Content-Type-Options", value: "nosniff"},
@@ -172,6 +191,9 @@ function buildCloudflareHeaders() {
     "  Content-Type: application/json; charset=utf-8",
     "  Access-Control-Allow-Origin: *",
     "  Cache-Control: public, max-age=300",
+    "",
+    "/fonts/*",
+    "  Cache-Control: public, max-age=2592000",
     "",
     "/og-card.png",
     "  Cache-Control: public, max-age=86400",

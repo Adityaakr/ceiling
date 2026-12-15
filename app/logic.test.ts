@@ -350,6 +350,12 @@ test("node app/build.mjs writes DeWEB single-file HTML and Vercel and Cloudflare
   const vercelIndex = await readFile(join(vercel, "index.html"), "utf8");
   assert.match(vercelIndex, /property="og:title"/);
   assert.match(vercelIndex, /name="twitter:card"/);
+  // Fonts are self-hosted: no third-party request, and every face the page names is in the bundle.
+  assert.doesNotMatch(vercelIndex, /fonts\.(googleapis|gstatic)/);
+  const faces = new Set([...vercelIndex.matchAll(/url\(\/fonts\/([\w-]+\.woff2)\)/g)].map(match => match[1]));
+  assert.equal(faces.size, 4);
+  for (const face of faces) assert.equal((await readFile(join(vercel, "fonts", face))).subarray(0, 4).toString(), "wOF2", face);
+  assert.doesNotMatch(page, /@font-face/, "the DeWEB page has no fonts beside it");
   const vercelCfg = JSON.parse(await readFile(join(vercel, "vercel.json"), "utf8"));
   assert.equal(vercelCfg.cleanUrls, true);
   assert.ok(vercelCfg.headers.some((h: {source: string}) => h.source === "/llms.txt"));
