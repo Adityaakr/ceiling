@@ -166,6 +166,15 @@ export interface SimOutput {
   claimPayoutCents: number;
 }
 
+/** Asks the pricing chip for seven days of cover: its input and output words, and the premium in cents. */
+export function quoteCover(params: Policy, coverCents: number) {
+  const {chip, evalChip} = pricingRunner();
+  const flags = riskFlags(params);
+  const input = pack(BigInt(coverCents) | (flags.A ? 1n << 20n : 0n) | (flags.B ? 1n << 21n : 0n), 22);
+  const output = evalChip(input);
+  return {chip, input, output, cents: Number(unpack(output))};
+}
+
 export function simulateThreeChips(params: Policy, input: SimInput): SimOutput {
   const limits = policyParams(params);
   const policyChip = compilePolicy(limits);
@@ -186,9 +195,7 @@ export function simulateThreeChips(params: Policy, input: SimInput): SimOutput {
   const flags = riskFlags(limits);
   const maxCover = maxCoverCents(limits);
   const coverLimitCents = Math.min(Math.max(100, Math.round(input.coverLimitCents)), Math.max(100, maxCover));
-  const pricing = pricingRunner();
-  const pricingBits = BigInt(coverLimitCents) | (flags.A ? 1n << 20n : 0n) | (flags.B ? 1n << 21n : 0n);
-  const weeklyPremiumCents = Number(unpack(pricing.evalChip(pack(pricingBits, 22))));
+  const pricing = quoteCover(limits, coverLimitCents);
 
   const claims = claimsRunner();
   const claimEligible = pay && !input.approved && input.flagged;
@@ -210,7 +217,7 @@ export function simulateThreeChips(params: Policy, input: SimInput): SimOutput {
     flags,
     maxCover,
     coverLimitCents,
-    weeklyPremiumCents,
+    weeklyPremiumCents: pricing.cents,
     claimEligible,
     claimPayoutCents,
   };

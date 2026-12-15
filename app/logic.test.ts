@@ -9,7 +9,7 @@ import {
   CALLS, CENT_BASE_UNITS, DEFAULT_GATEWAY_URL, assertCoverFits, formatShares, utilizationPct, EVENTS, TAPEOUT_COMMAND, assetsForShares, builtinTemplates, ceilingSentence,
   chainMessage, circuitMatches, decodeBytes, decodeCertificate, decodeCircuitInfo, decodePayment,
   encodeCall, eventMap, formatBaseUnits, formatCents, injectConfig, insuredBadge, keccak256,
-  liveChipGates, maxCoverCents, oklinkAddress, oklinkTx, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates,
+  liveChipGates, maxCoverCents, oklinkAddress, oklinkTx, parseAddress, parseBytes32, parseId, parseLimits, parseTemplates, quoteCover,
   parseUsdt, pickProvider, policyFile, prepareConfig, quoteWithdrawal, reserveState, riskFlags, rulesInWords,
   selectorMap, simulateThreeChips, verifyCommand, type Eip1193,
 } from "./src/logic.js";
@@ -303,6 +303,16 @@ test("wallet choice, chain prompt, badge, and OKLink links", () => {
     "https://www.oklink.com/x-layer/tx/0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f");
   const unused: Eip1193 = ethereum;
   assert.equal(typeof unused.request, "function");
+});
+
+test("the landing and the insure slip quote what the pricing chip answers", () => {
+  const limits = {capTx: 2000, capTxNew: 500, capDay: 2000, capDayNew: 500, holdAbove: 1000, hourStart: 0, hourEnd: 24};
+  const quote = quoteCover(limits, maxCoverCents(limits));
+  assert.equal(quote.cents, 109, "$20 a day is $140 of cover, and 1/128 of that");
+  assert.equal(quote.output[0] | quote.output[1] << 8, 109);
+  assert.equal(quoteCover({...limits, capTxNew: 1000, capDayNew: 1000}, 14_000).cents, 163);
+  assert.equal(quoteCover({...limits, capDayNew: 1000, holdAbove: 65_534}, 14_000).cents, 217);
+  assert.equal(quoteCover(limits, 100).cents, 50, "never below the minimum");
 });
 
 test("node app/build.mjs writes DeWEB single-file HTML and Vercel and Cloudflare static bundles", async () => {

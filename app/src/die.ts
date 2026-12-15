@@ -1,9 +1,12 @@
 import { decode, type Chip, type Gate } from "../../chips/index.js";
 
 /**
- * Draws a policy chip from its netlist. Nothing here is decorative: every cell is a gate, every trace is a
- * net between two gates (or a pin and a gate), and a cell lights when that gate outputs 1 for the current input.
+ * Draws a chip from its netlist. Nothing here is decorative: every cell is a gate, every trace is a net
+ * between two gates (or a pin and a gate), and a cell lights when that gate outputs 1 for the current input.
+ * The policy chip is split into the blocks its input groups form; other chips are one block, laid out by depth.
  */
+
+const POLICY_PINS = 54;
 
 /** Blocks come from each gate's input cone: which of the five input groups can reach it. */
 export const BLOCKS = ["Amount limits", "Daily sum", "New-payee sum", "Clock", "Verdict"] as const;
@@ -14,6 +17,7 @@ const CONE_BLOCK: Record<number, number> = {1: 0, 3: 1, 5: 2, 16: 3};
 export interface DieModel {
   gates: Gate[];
   nIn: number;
+  nOut: number;
   /** Signal index (as in the netlist) to logic depth; pins are 0. */
   level: Uint8Array;
   depth: number;
@@ -26,13 +30,13 @@ export function dieModel(chip: Chip): DieModel {
   const base = 2 + chip.nIn;
   const level = new Uint8Array(base + gates.length);
   const cone = new Uint8Array(base + gates.length);
-  PIN_GROUPS.forEach(([, first, width], group) => cone.fill(1 << group, 2 + first, 2 + first + width));
+  if (chip.nIn === POLICY_PINS) PIN_GROUPS.forEach(([, first, width], group) => cone.fill(1 << group, 2 + first, 2 + first + width));
   gates.forEach(([a, b], i) => {
     level[base + i] = 1 + Math.max(level[a], level[b]);
     cone[base + i] = cone[a] | cone[b];
   });
   return {
-    gates, nIn: chip.nIn, level,
+    gates, nIn: chip.nIn, nOut: chip.nOut, level,
     depth: level.reduce((most, value) => Math.max(most, value), 0),
     block: Uint8Array.from(gates, (_, i) => CONE_BLOCK[cone[base + i]] ?? 4),
   };
@@ -47,10 +51,42 @@ export function signals(model: DieModel, input: Uint8Array): Uint8Array {
   return values;
 }
 
-type Box = [x: number, y: number, w: number, h: number];
+export type Box = [x: number, y: number, w: number, h: number];
+
+type Place = {boxes: Box[]; regions: Box[]; rails: [number, number, number][]; outs: Box[]; pad: number; tall: boolean};
+
+/** One block of gates ordered by logic depth, so a signal crosses it from the inputs to the outputs. */
+function layoutPlain(model: DieModel, w: number, h: number): Place {
+  const base = 2 + model.nIn;
+  const boxes: Box[] = new Array(base + model.gates.length);
+  const tall = h > 3 * w;
+  const pad = Math.max(4, Math.min(13, (2.1 * Math.min(w, h)) / 100, (0.62 * (tall ? w : h)) / model.nIn));
+  const m = Math.max(5, Math.min(13, (2.1 * Math.min(w, h)) / 100)) * 2.6;
+  const iw = w - 2 * m, ih = h - 2 * m;
+  const order = [...model.gates.keys()].sort((a, b) => model.level[base + a] - model.level[base + b] || a - b);
+  const rows = Math.max(2, Math.round(Math.sqrt((order.length * ih * 1.35) / iw)));
+  const rh = ih / rows;
+  const columns = Math.ceil(order.length / rows);
+  const cw = iw / columns;
+  const rails = Array.from({length: rows + 1}, (_, row): [number, number, number] => [m, m + row * rh, iw]);
+  order.forEach((gate, k) => {
+    const column = tall ? k % columns : Math.floor(k / rows), row = tall ? Math.floor(k / columns) : k % rows;
+    const [a, b] = model.gates[gate];
+    boxes[base + gate] = [m + column * cw + cw * 0.12, m + row * rh + rh * 0.16, cw * (a === b ? 0.46 : 0.76), rh * 0.68];
+  });
+  const e = m / 2.5;
+  const edge = (i: number, n: number, far: boolean, size: number): Box => {
+    const at = m + ((i + 0.5) / n) * (tall ? iw : ih), off = far ? (tall ? h : w) - e : e;
+    return tall ? [at - size / 2, off - size / 2, size, size] : [off - size / 2, at - size / 2, size, size];
+  };
+  for (let i = 0; i < model.nIn; i++) boxes[2 + i] = edge(i, model.nIn, false, pad);
+  const outs = Array.from({length: model.nOut}, (_, i) => edge(i, model.nOut, true, pad * 1.25));
+  return {boxes, regions: [[m, m, iw, ih]], rails, outs, pad, tall};
+}
 
 /** Places pins and gates inside a w by h die. Wide dies run left to right; narrow ones run top to bottom. */
-export function layout(model: DieModel, w: number, h: number) {
+export function layout(model: DieModel, w: number, h: number): Place {
+  if (model.nIn !== POLICY_PINS) return layoutPlain(model, w, h);
   const base = 2 + model.nIn;
   const boxes: Box[] = new Array(base + model.gates.length);
   const tall = h > w;
@@ -118,11 +154,13 @@ export function layout(model: DieModel, w: number, h: number) {
 
 export interface Die {
   /** Shows the chip deciding one packed input; resolves once the outputs have settled. */
-  run(input: Uint8Array, animate?: boolean): Promise<void>;
+  run(input: Uint8Array, animate?: boolean, ms?: number): Promise<void>;
   /** Dims every block except these; null clears. */
   focus(blocks: number[] | null): void;
-  /** Swaps in another chip with the same pins and shows it deciding `input`. */
-  load(chip: Chip, input: Uint8Array): void;
+  /** Swaps in another chip with the same pins and shows it deciding `input`, or dark without one. */
+  load(chip: Chip, input?: Uint8Array): void;
+  /** Where the pins sit inside the canvas, or null while it has no size. */
+  ports(): {ins: Box[]; outs: Box[]} | null;
 }
 
 const AMBER = "255,190,92";
@@ -133,6 +171,7 @@ export function mountDie(canvas: HTMLCanvasElement, chip: Chip, mark: string, on
   const base = 2 + model.nIn;
   const ctx = canvas.getContext("2d")!;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const dark = () => new Uint8Array(base + model.gates.length);
   let width = 0, height = 0, dpr = 1;
   let place: ReturnType<typeof layout>;
   let plate: HTMLCanvasElement;
@@ -254,7 +293,7 @@ export function mountDie(canvas: HTMLCanvasElement, chip: Chip, mark: string, on
     ctx.fillStyle = `rgb(${AMBER})`;
     for (let i = 2; i < base; i++) if (shown(i)) ctx.fillRect(...place.boxes[i]);
     place.outs.forEach((box, i) => {
-      if (front >= model.depth && now[now.length - 2 + i]) ctx.fillRect(...box);
+      if (front >= model.depth && now[now.length - model.nOut + i]) ctx.fillRect(...box);
     });
     if (dim) {
       ctx.strokeStyle = `rgba(${AMBER},.9)`;
@@ -304,7 +343,7 @@ export function mountDie(canvas: HTMLCanvasElement, chip: Chip, mark: string, on
     settle = null;
   };
 
-  const run = (input: Uint8Array, animate = true) => {
+  const run = (input: Uint8Array, animate = true, ms = 900) => {
     finish();
     from = now;
     now = signals(model, input);
@@ -313,7 +352,7 @@ export function mountDie(canvas: HTMLCanvasElement, chip: Chip, mark: string, on
       settle = resolve;
       const start = performance.now();
       const step = (time: number) => {
-        const t = Math.max(0, (time - start) / 900);
+        const t = Math.max(0, (time - start) / ms);
         if (t >= 1) return finish();
         front = -1 + (model.depth + 2) * t;
         draw();
@@ -345,15 +384,16 @@ export function mountDie(canvas: HTMLCanvasElement, chip: Chip, mark: string, on
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
-  const load = (next: Chip, input: Uint8Array) => {
+  const load = (next: Chip, input?: Uint8Array) => {
     finish();
     model = dieModel(next);
-    from = now = signals(model, input);
+    from = now = input ? signals(model, input) : dark();
     front = model.depth + 3;
     if (!width) return;
     place = layout(model, width, height);
     drawPlate();
     draw();
   };
-  return {run, load, focus: blocks => { dim = blocks; if (width) draw(); }};
+  const ports = () => width ? {ins: place.boxes.slice(2, base), outs: place.outs} : null;
+  return {run, load, ports, focus: blocks => { dim = blocks; if (width) draw(); }};
 }
