@@ -6,9 +6,9 @@
 
 [Live dashboard](https://ceiling-cover.vercel.app/) ([Cloudflare mirror](https://ceiling-cover.08quant.workers.dev/)) · [On-chain DeWEB app](https://3-2-499.tapekit.org/) · [Agent gateway](https://gateway-production-26d85310.up.railway.app/health) · [Mainnet deployment record](deployments/xlayer-mainnet.json) · [Judge walkthrough](#8-quick-start-and-judge-walkthrough)
 
-![Ceiling landing page showing the TapeOut policy chip holding a $5,000 prompt-injection request](docs/screens/landing.png)
+![Ceiling landing page: policy chip #3 drawn from its netlist, holding a $5,000 prompt-injection request](docs/screens/landing.png)
 
-<sub>Live dashboard landing page. The hero animation uses simulator presets ($2.20 refused, $2.00 settled, 471-gate prototype chip). The mainnet numbers are in [section 3](#3-core-features-demonstrated).</sub>
+<sub>Landing page on the [Cloudflare site](https://ceiling-cover.08quant.workers.dev/). The hero draws policy chip #3 from its netlist and runs the three staged mainnet requests through it in the browser. The receipts are in [section 3](#3-core-features-demonstrated).</sub>
 
 ## Contents
 
@@ -203,9 +203,9 @@ Trigger A is the path settled on mainnet. Trigger B is exercised by time-warped 
 
 No prompt or tool argument can raise the chip's caps or the server's `localLimitCents`. Both MCP servers refuse mainnet broadcasts. A mainnet send goes through the SDK/CLI and needs `CEILING_MAINNET_SEND=1`, `--send` and `--confirm <dryRunHash>`.
 
-![ChatGPT Dots section of the landing page: an interactive preview of an agent calling ceiling_status and ceiling_pay, next to the live mainnet Held receipt](docs/screens/dots.png)
+![Agent section of the landing page: an interactive preview of an agent calling ceiling_pay, with the live mainnet Held receipt](docs/screens/dots.png)
 
-<sub>The left panel is an interactive preview built from the staged mainnet receipts, not a recording of a ChatGPT session. A completed native ChatGPT connection has not been verified.</sub>
+<sub>The panel is an interactive preview built from the staged mainnet receipts, not a recording of a ChatGPT session. A completed native ChatGPT connection has not been verified.</sub>
 
 ## 4. Target users
 

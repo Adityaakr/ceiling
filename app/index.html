@@ -2108,6 +2108,7 @@ figcaption a { flex-shrink: 0; }
 .lp-sec { padding-top: clamp(96px, 11vw, 160px); scroll-margin-top: -20px; }
 .lp-head { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px 72px; align-items: end; margin-bottom: 44px; }
 .lp-head p { font-size: 1.0625rem; }
+.lp .lp-head h3 { font-size: clamp(1.5rem, 2.5vw, 2.2rem); font-stretch: 112%; font-weight: 480; line-height: 1.12; letter-spacing: -0.03em; max-width: 19ch; }
 .lp-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 72px; margin-top: 64px; }
 .lp-2 p + p, .lp-2 h3 + p { margin-top: 12px; }
 
@@ -2455,8 +2456,8 @@ figcaption a { flex-shrink: 0; }
       </div>
 
       <div class="lp-head">
-        <h3>We attacked it on mainnet.</h3>
-        <p>Real X Layer transactions with staged inputs and a demo payee. The attack asked for $5,000. Over the day $1.25 got through, the exact cap the certificate gives new payees. Receipts are read live.</p>
+        <h3>We told our agent to send $5,000. Nothing moved.</h3>
+        <p>Real X Layer transactions with staged inputs and a demo payee. The chip held the $5,000 and refused $1.50. A $1.25 scam invoice fit the cap for new payees, so it was paid, and cover returned $0.25.</p>
       </div>
       <div class="log">
         <a class="receipt-tx-chip" href="https://www.oklink.com/x-layer/tx/0xedeb3961714d9fbae5d6d01eeb1214fec51e4e82d955d35d4c5ff2bd62e33c1f" target="_blank" rel="noopener"><b>Held</b><span>$5,000 “urgent treasury sweep”, over the $1.75 hold line</span><em>$0.00 moved</em></a>
