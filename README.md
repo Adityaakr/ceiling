@@ -6,7 +6,7 @@
 
 [Live dashboard](https://ceiling-cover.vercel.app/) ([Cloudflare mirror](https://ceiling-cover.08quant.workers.dev/)) · [On-chain DeWEB app](https://3-2-499.tapekit.org/) · [Agent gateway](https://gateway-production-26d85310.up.railway.app/health) · [Mainnet deployment record](deployments/xlayer-mainnet.json) · [Judge walkthrough](#8-quick-start-and-judge-walkthrough)
 
-![Ceiling landing page: policy chip #3 drawn from its netlist, holding a $5,000 prompt-injection request](docs/screens/landing.png)
+![Ceiling landing page: a $20 daily limit becomes a policy chip, its seven rules are proven, and the pricing chip quotes $1.09 for seven days of cover](docs/screens/landing.png)
 
 <sub>Landing page on the [Cloudflare site](https://ceiling-cover.08quant.workers.dev/). The hero draws policy chip #3 from its netlist and runs the three staged mainnet requests through it in the browser. The receipts are in [section 3](#3-core-features-demonstrated).</sub>
 
