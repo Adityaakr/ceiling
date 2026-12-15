@@ -33,9 +33,10 @@ if (!configFile || !output) {
   throw new Error("Usage: node app/build.mjs deployment.json output.html [--vercel [distDir]] [--cloudflare [distDir]] [--site https://origin]");
 }
 
+// Fonts are cached for 30 days, so a new cut needs a new file name.
 // Self-hosted in the static bundles only; the DeWEB page is a single file and falls back to system faces.
 const FONTS = [
-  ["Ceiling Sans", "ceiling-sans", ["400 720"], "font-stretch:100% 118%;"],
+  ["Ceiling Sans", "ceiling-sans-720", ["400 720"], "font-stretch:100% 118%;"],
   ["Martian Mono", "martian-mono", ["400 600"]],
 ];
 
@@ -92,7 +93,7 @@ try {
 async function writeStaticBundle({host, dir, site, raw, config, withBundle, logic}) {
   await mkdir(join(dir, ".well-known"), {recursive: true});
   const ogMeta = [
-    '<link rel="preload" href="/fonts/ceiling-sans.woff2" as="font" type="font/woff2" crossorigin>',
+    '<link rel="preload" href="/fonts/ceiling-sans-720.woff2" as="font" type="font/woff2" crossorigin>',
     '<link rel="preload" href="/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>',
     `<style>${FONTS.flatMap(([family, file, weights, extra = ""]) => weights.map(weight =>
       `@font-face{font-family:"${family}";src:url(/fonts/${file}.woff2) format("woff2");font-weight:${weight};${extra}font-display:swap}`)).join("")}</style>`,

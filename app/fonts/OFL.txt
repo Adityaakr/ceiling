@@ -1,6 +1,6 @@
 Fonts served beside the hosted builds of the Ceiling app. All are licensed under the SIL Open Font License 1.1 below.
 
-ceiling-sans.woff2       Subset of Mona Sans (weights 400-720, widths 100-118), renamed because "Mona" is a reserved font name.
+ceiling-sans-720.woff2       Subset of Mona Sans (weights 400-720, widths 100-118), renamed because "Mona" is a reserved font name.
                          Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans)
 martian-mono.woff2       Subset of Martian Mono (weights 400-600, width 85).
                          Copyright 2021 The Martian Mono Project Authors (https://github.com/evilmartians/mono)
