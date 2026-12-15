@@ -37,9 +37,6 @@ if (!configFile || !output) {
 const FONTS = [
   ["Ceiling Sans", "ceiling-sans", ["400 600"], "font-stretch:100% 112%;"],
   ["Martian Mono", "martian-mono", ["400 600"]],
-  // The workspace was drawn against these fixed steps, so in-between weights round to them.
-  ["Plus Jakarta Sans", "plus-jakarta-sans", [400, 500, 600, 700, 800]],
-  ["JetBrains Mono", "jetbrains-mono", [400, 500, 600]],
 ];
 
 const {logic, cleanup} = await loadLogic();
@@ -95,7 +92,6 @@ try {
 async function writeStaticBundle({host, dir, site, raw, config, withBundle, logic}) {
   await mkdir(join(dir, ".well-known"), {recursive: true});
   const ogMeta = [
-    // Only the landing faces are preloaded; the browser fetches the other two when the workspace opens.
     '<link rel="preload" href="/fonts/ceiling-sans.woff2" as="font" type="font/woff2" crossorigin>',
     '<link rel="preload" href="/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>',
     `<style>${FONTS.flatMap(([family, file, weights, extra = ""]) => weights.map(weight =>
