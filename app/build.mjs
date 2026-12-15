@@ -64,10 +64,10 @@ try {
 
   let html = await readFile(new URL("./index.html", import.meta.url), "utf8");
   if (!html.includes("/*__CEILING_BUNDLE__*/")) throw new Error("Missing bundle marker");
-  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
-  if (styleMatch) {
-    const minCss = await esbuild.transform(styleMatch[1], {loader: "css", minify: true});
-    html = html.replace(styleMatch[0], () => `<style>${minCss.code.trim()}</style>`);
+  // The head styles cover the landing; the workspace styles follow its markup so they do not hold up first paint.
+  for (const [block, css] of html.matchAll(/<style>([\s\S]*?)<\/style>/g)) {
+    const minCss = await esbuild.transform(css, {loader: "css", minify: true});
+    html = html.replace(block, () => `<style>${minCss.code.trim()}</style>`);
   }
   html = html.replace(/<!--(?!__CEILING_META__-->)[\s\S]*?-->/g, "").replace(/^\s+/gm, "");
   // Strip line breaks between structural tags while preserving spacing within inline text.

@@ -586,6 +586,7 @@ function setWorkspaceMode(mode: WorkspaceMode) {
 function show(name: AppView) {
   activeView = name;
   const isLanding = name === "landing";
+  document.documentElement.classList.remove("to-app");
   document.body.classList.toggle("app-mode", !isLanding);
   document.body.classList.remove("nav-open");
   $("view-landing").hidden = !isLanding;
