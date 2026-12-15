@@ -121,13 +121,15 @@ export interface Die {
   run(input: Uint8Array, animate?: boolean): Promise<void>;
   /** Dims every block except these; null clears. */
   focus(blocks: number[] | null): void;
+  /** Swaps in another chip with the same pins and shows it deciding `input`. */
+  load(chip: Chip, input: Uint8Array): void;
 }
 
 const AMBER = "255,190,92";
 const METAL = "168,184,214";
 
 export function mountDie(canvas: HTMLCanvasElement, chip: Chip, mark: string, onProbe?: (text: string) => void): Die {
-  const model = dieModel(chip);
+  let model = dieModel(chip);
   const base = 2 + model.nIn;
   const ctx = canvas.getContext("2d")!;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -343,5 +345,15 @@ export function mountDie(canvas: HTMLCanvasElement, chip: Chip, mark: string, on
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
-  return {run, focus: blocks => { dim = blocks; if (width) draw(); }};
+  const load = (next: Chip, input: Uint8Array) => {
+    finish();
+    model = dieModel(next);
+    from = now = signals(model, input);
+    front = model.depth + 3;
+    if (!width) return;
+    place = layout(model, width, height);
+    drawPlate();
+    draw();
+  };
+  return {run, load, focus: blocks => { dim = blocks; if (width) draw(); }};
 }
