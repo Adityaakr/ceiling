@@ -10,6 +10,7 @@ import {
 } from "./logic.js";
 import { initBoard, initStory } from "./landing.js";
 import { PROPERTY_IDS, proveInBrowser, type RecheckReport } from "./sat.js";
+import { drawQuote } from "./quote.js";
 
 interface AuditCheckResult {
   id: number;
@@ -693,8 +694,8 @@ function renderOverview() {
 
   $("view-overview").classList.toggle("is-empty", !showDemo);
   $("ov-empty-copy").textContent = workspaceMode === "sandbox"
-    ? "Run the attack simulation to load two sandbox agents and watch their chips answer a thief. The chip above is the one live on X Layer."
-    : "Insure an agent to create a vault with a chip like this one, or browse our demo vault.";
+    ? "Run the attack simulation: a thief messages two sandbox agents, and their chips answer. The chip above is the one live on X Layer."
+    : "Insure an agent and every payment it asks for goes through a chip like this one. Or browse our demo vault to see one at work.";
 
   $("ov-kpi-agents").textContent = String(agents.length);
   $("ov-kpi-agents-sub").textContent = "Simulated";
@@ -811,7 +812,7 @@ function renderOverview() {
   if (!holds.length) {
     const empty = document.createElement("p");
     empty.className = "panel-sub";
-    empty.textContent = "Nothing on hold. Payments above an agent's hold line show up here.";
+    empty.textContent = "Nothing on hold. When a payment is above an agent's hold line, the chip stops it here and you decide.";
     holdsHost.append(empty);
   } else {
     for (const hold of holds) {
@@ -1035,6 +1036,8 @@ function runOverviewAttack(targetAgentId = "dot-ops") {
 }
 
 /* ==================== VIEW 2: 1-STEP-PER-SCREEN INSURE WIZARD ==================== */
+const coverInput = () => $<HTMLFormElement>("buy").elements.namedItem("limit") as HTMLInputElement;
+
 function setWizardStep(step: 1 | 2 | 3) {
   wizardStep = step;
   for (const panel of document.querySelectorAll<HTMLElement>("[data-wizard-panel]")) {
@@ -1046,7 +1049,10 @@ function setWizardStep(step: 1 | 2 | 3) {
     pill.classList.toggle("done", completedSteps.has(num));
     pill.setAttribute("aria-selected", num === step ? "true" : "false");
   }
-  if (step === 3) updateConfirmCard();
+  if (step === 3) {
+    updateConfirmCard();
+    drawQuote(limits, coverInput().value, true);
+  }
   if (activeView === "insure") scrollTo({top: 0, behavior: "instant"});
 }
 
@@ -1062,7 +1068,7 @@ function resetInsureFlow() {
   $("cover-confirm-pill").textContent = "Pending";
   $("cover-confirm-pill").className = "pill";
   $("cover-confirm-title").textContent = "No cover yet";
-  $("cover-confirm-copy").textContent = "Get a quote, then approve and buy.";
+  $("cover-confirm-copy").textContent = "Get a quote, then approve and buy. The pool locks your full limit in the same transaction.";
   setWizardStep(1);
 }
 
@@ -2770,9 +2776,9 @@ function renderPaymentTable() {
   $("claim-actions").hidden = !canUseClaims;
   $("browse-demo").hidden = !cfg().defaultVault;
   $("payments-context").textContent = sandbox
-    ? "Simulated payments. One of the samples is a flagged scam you can claim for."
+    ? "Some scams fit inside the limit, and that is what cover is for. One of these simulated payments is a flagged scam you can claim for."
     : browsingDemo ? "Our own vault, read-only. These are real transactions from a staged attack on X Layer mainnet."
-      : ledgerVault && ownsLedger() ? "Your vault. To claim, a payment needs a confirmed flag and active cover."
+      : ledgerVault && ownsLedger() ? "Your vault. Some scams fit inside the limit. You can claim for one once its payee has a confirmed flag, if cover was active."
         : "Anyone can read a vault. Connect the owner's wallet to manage claims.";
   $("claims-filters").hidden = !loadedLedgerRows.length;
   $("load-payments").classList.toggle("secondary", loadedLedgerRows.length > 0);
@@ -2788,7 +2794,7 @@ function renderPaymentTable() {
     empty.textContent = loadedLedgerRows.length
       ? `No ${claimsFilter.toLowerCase()} payments in this vault.`
       : ledgerVault ? "No payments recorded for this vault."
-        : sandbox ? "Nothing here yet. Load sample payments to see a ledger with a held, a refused and a flagged payment." : "No vault loaded. Enter an address above, or browse the demo vault.";
+        : sandbox ? "Nothing here yet. Load sample payments to see one the chip held, one it refused and one it paid that turned out to be a scam." : "No vault loaded. Enter an address above, or browse the demo vault.";
     host.append(empty);
     return;
   }
@@ -3049,7 +3055,7 @@ function renderPoolReserve(locked: bigint, assets: bigint): ReturnType<typeof re
   bar.style.width = `${Math.min(100, reserve.pct)}%`;
   bar.classList.toggle("under", reserve.underReserved);
   $("pool-util-text").textContent = `${lockedText} of ${assetsText}`;
-  $("pool-title").textContent = reserve.underReserved ? "Under-reserved pool" : "Full reserve";
+  $("pool-title").textContent = reserve.underReserved ? "Under-reserved pool" : "The payout is already here";
   $("pool-sub-full").hidden = reserve.underReserved;
   $("pool-sub-under").hidden = !reserve.underReserved;
   $("pool-sub-under").textContent = reserve.underReserved
@@ -3960,6 +3966,7 @@ function boot() {
     setStatus(output, `Deposited ${formatBaseUnits(base)}. Vault balance ${formatBaseUnits(balance)}.`);
   });
 
+  coverInput().addEventListener("input", () => drawQuote(limits, coverInput().value));
   bind($("buy"), async (fields, action) => {
     if (!limits) throw new Error("Set valid limits before buying cover.");
     const output = outputOf($("buy"));

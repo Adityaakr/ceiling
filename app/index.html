@@ -893,7 +893,10 @@ body.app-mode #marketing-header, body.app-mode #marketing-footer { display: none
 .ws-banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; font-size: 0.875rem; color: var(--ink-muted); }
 #wallet-status { padding: 12px 0; border-block: 1px solid var(--line); }
 .ws-view-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 32px; }
-.ws-view-head p { margin-top: 10px; }
+.ws-view-head p { margin-top: 14px; }
+/* Screen titles use the landing's display cut: wide, heavy and tight. Clamped by whatever the font file carries. */
+.ws-shell .ws-view-head h2 { max-width: 20ch; font-size: clamp(2.1rem, 4.4vw, 3.5rem); font-stretch: 114%; font-weight: 680; line-height: 1; letter-spacing: -0.046em; }
+.ws-shell .next { display: flex; max-width: none; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 24px; padding-top: 20px; border-top: 1px solid var(--line); }
 
 /* ==================== PARTS ==================== */
 .stack { display: grid; gap: 36px; min-width: 0; }
@@ -1028,6 +1031,18 @@ h3 .step-num { margin-right: 12px; vertical-align: 2px; }
 .match::before { content: ""; width: 9px; height: 9px; flex-shrink: 0; background: var(--one); }
 #step-tapeout > .match { margin-top: 12px; }
 #cert-preview:empty { display: none; }
+/* Limit to price: the cover is 128 squares and the bright ones are what the week costs. */
+.quote { display: grid; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); }
+.quote-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 20px clamp(20px, 3vw, 44px); align-items: start; }
+.quote-row > * { display: grid; gap: 12px; }
+.quote-row span { font-size: 0.84rem; color: var(--ink-muted); }
+.quote-row em { font-style: normal; color: var(--ink); }
+.ws-shell .quote-row b { font-size: clamp(2.1rem, 4.2vw, 3.25rem); font-stretch: 112%; font-weight: 700; line-height: 1; letter-spacing: -0.055em; white-space: nowrap; }
+.quote-to { text-align: right; }
+.quote-to b { padding-right: 0.05em; }
+#quote-cells { display: grid; grid-template: repeat(4, auto) / repeat(32, minmax(0, 1fr)); grid-auto-flow: column; gap: 2px; }
+#quote-cells i { aspect-ratio: 1; background: linear-gradient(to top, var(--ink) var(--fill, 0%), var(--surface-2) 0); }
+.ws-shell .quote .fine { max-width: none; min-height: 3.1em; }
 .confirm-card .details { margin: 18px 0; }
 
 /* ==================== PROOFS & CERTIFICATES ==================== */
@@ -1187,6 +1202,9 @@ td .pill + .pill { margin-left: 12px; }
   .details dt { padding-bottom: 0; border: 0; }
   .details dd { padding-top: 2px; }
   .ws-shell .sentence { min-height: 0; }
+  .quote-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quote-mid { grid-row: 2; grid-column: 1 / -1; }
+  .ws-shell .quote .fine { min-height: 6.2em; }
   .die, .cert-top .die { height: 340px; }
   .ov-empty canvas { height: 300px; }
   .ov-attack-steps li { grid-template-columns: minmax(0, 1fr) auto; }
@@ -1284,7 +1302,7 @@ td .pill + .pill { margin-left: 12px; }
           <div class="ws-view-head">
             <div>
               <h2>Your agents</h2>
-              <p>Each agent spends from a vault. Its chip answers every request: pay, hold or refuse.</p>
+              <p>Anyone who can message an agent can ask it for money. Yours spend from a vault, and the vault’s chip gives the answer: pay, hold or refuse.</p>
             </div>
             <div class="buttons">
               <button type="button" id="ov-run-attack" data-testid="run-attack-btn">Run attack simulation</button>
@@ -1294,7 +1312,7 @@ td .pill + .pill { margin-left: 12px; }
 
           <section class="ov-attack-strip" id="ov-attack-banner" aria-labelledby="ov-attack-title" hidden>
             <div class="panel-head">
-              <h3 id="ov-attack-title">Sandbox attack replay complete</h3>
+              <h3 id="ov-attack-title">What the chips did with the attack</h3>
               <button type="button" class="link" id="ov-reset-sim">Reset simulation</button>
             </div>
             <ol class="ov-attack-steps" id="ov-attack-steps"></ol>
@@ -1327,7 +1345,7 @@ td .pill + .pill { margin-left: 12px; }
           <section class="ov-empty" id="ov-empty" aria-labelledby="ov-empty-title">
             <canvas id="ov-die" role="img" aria-label="Policy chip #3, drawn from its netlist"></canvas>
             <div>
-              <h3 id="ov-empty-title">No agents yet</h3>
+              <h3 id="ov-empty-title">No agent behind a chip yet</h3>
               <p id="ov-empty-copy"></p>
             </div>
           </section>
@@ -1366,14 +1384,20 @@ td .pill + .pill { margin-left: 12px; }
           <div class="stepper" id="insure-stepper" role="tablist" aria-label="Insure workflow steps">
             <button type="button" class="step-pill active" data-step="1" role="tab" aria-selected="true"><span class="step-num">1</span><strong>Set limits</strong></button>
             <button type="button" class="step-pill" data-step="2" role="tab" aria-selected="false"><span class="step-num">2</span><strong>Chip and vault</strong></button>
-            <button type="button" class="step-pill" data-step="3" role="tab" aria-selected="false"><span class="step-num">3</span><strong>Buy cover</strong></button>
+            <button type="button" class="step-pill" data-step="3" role="tab" aria-selected="false"><span class="step-num">3</span><strong>Price and cover</strong></button>
           </div>
 
           <!-- STEP 1 -->
           <div id="wizard-step-1" class="stack" data-wizard-panel="1">
+            <div class="ws-view-head">
+              <div>
+                <h2>Set a limit it can’t talk past</h2>
+                <p>A prompt can ask an agent to keep to a budget. A chip makes it. These numbers become the chip, and later they set the price of cover.</p>
+              </div>
+            </div>
             <div class="app-grid-2">
               <article class="panel" id="step-template">
-                <div class="panel-head"><h2>How much can it spend?</h2></div>
+                <div class="panel-head"><h3>How much can it spend?</h3></div>
                 <div id="template-list" class="choices" role="group" aria-label="Start from a template"></div>
 
                 <div class="insure-sliders">
@@ -1450,11 +1474,17 @@ td .pill + .pill { margin-left: 12px; }
 
           <!-- STEP 2 -->
           <div id="wizard-step-2" class="stack" data-wizard-panel="2" hidden>
+            <div class="ws-view-head">
+              <div>
+                <h2>Put the chip in front of the money</h2>
+                <p>Your limit is a chip now. Check the copy on X Layer, then give your agent a vault it can only spend from when that chip says pay.</p>
+              </div>
+            </div>
             <div class="app-grid-2">
               <article class="panel" id="step-tapeout">
                 <div class="panel-head">
                   <div>
-                    <h2>Match your chip</h2>
+                    <h3>Match your chip</h3>
                     <p class="panel-sub">The chip on X Layer has to be byte-for-byte the one you just proved.</p>
                   </div>
                 </div>
@@ -1490,7 +1520,7 @@ td .pill + .pill { margin-left: 12px; }
               <article class="panel" id="step-vault">
                 <div class="panel-head">
                   <div>
-                    <h2>Create the vault and fund it</h2>
+                    <h3>Create the vault and fund it</h3>
                     <p class="panel-sub">You own the vault. The agent can only spend what the chip allows.</p>
                   </div>
                 </div>
@@ -1516,12 +1546,27 @@ td .pill + .pill { margin-left: 12px; }
 
           <!-- STEP 3 -->
           <div id="wizard-step-3" class="stack" data-wizard-panel="3" hidden>
+            <div class="ws-view-head">
+              <div>
+                <h2>Your limit has a price</h2>
+                <p>A proven limit caps what can go wrong, so a second chip can price the week. It looks at how much cover you want and how loose your limits are, and nothing else.</p>
+              </div>
+            </div>
+            <div class="quote" data-testid="quote-readout">
+              <p class="vh" id="quote-said"></p>
+              <div class="quote-row" aria-hidden="true">
+                <div class="quote-from"><span>Daily limit</span><b id="quote-limit">—</b></div>
+                <div class="quote-mid"><span>Up to <em id="quote-cover">—</em> back over seven days</span><div id="quote-cells"></div></div>
+                <div class="quote-to"><span>Price for the week</span><b id="quote-price">—</b></div>
+              </div>
+              <p class="fine"><span id="quote-why"></span> Worked out in this tab from your limits. <strong>Get quote</strong> also checks that the pool can back it.</p>
+            </div>
             <div class="app-grid-2">
               <article class="panel" id="step-cover">
                 <div class="panel-head">
                   <div>
-                    <h2>Seven days of cover</h2>
-                    <p class="panel-sub">If the chip pays a payee who is then flagged as a scam, cover returns the loss minus $1.</p>
+                    <h3>Seven days of cover</h3>
+                    <p class="panel-sub">Some scams fit inside the limit. If the chip pays a new payee who is then flagged, cover returns the loss minus $1.</p>
                   </div>
                 </div>
                 <form id="buy">
@@ -1541,10 +1586,10 @@ td .pill + .pill { margin-left: 12px; }
 
               <article class="panel confirm-card idle" id="cover-confirm-card">
                 <div class="panel-head">
-                  <h2 id="cover-confirm-title">No cover yet</h2>
+                  <h3 id="cover-confirm-title">No cover yet</h3>
                   <span class="pill" id="cover-confirm-pill">Pending</span>
                 </div>
-                <p class="panel-sub" id="cover-confirm-copy">Get a quote, then approve and buy.</p>
+                <p class="panel-sub" id="cover-confirm-copy">Get a quote, then approve and buy. The pool locks your full limit in the same transaction.</p>
                 <dl class="details">
                   <dt>Vault</dt><dd id="confirm-vault">—</dd>
                   <dt>Certificate</dt><dd id="confirm-cert">—</dd>
@@ -1569,7 +1614,7 @@ td .pill + .pill { margin-left: 12px; }
           <div class="ws-view-head">
             <div>
               <h2>Connect your agent</h2>
-              <p>The key below can read the vault and simulate payments. It cannot move money.</p>
+              <p>Give your agent a way to ask the chip before it pays. The key below can read the vault and simulate payments. It cannot move money.</p>
             </div>
           </div>
 
@@ -1804,6 +1849,7 @@ td .pill + .pill { margin-left: 12px; }
               </div>
             </section>
           </div>
+          <p class="next">Every payment your agent asks its vault for is listed with the chip’s answer. <a class="link" href="#/app/claims">See payments</a></p>
         </div>
 
         <!-- ==================== POOL & SOLVENCY (#/app/pool) ==================== -->
@@ -1811,8 +1857,8 @@ td .pill + .pill { margin-left: 12px; }
           <section aria-labelledby="pool-title">
             <div class="ws-view-head">
               <div>
-                <h2 id="pool-title">Full-reserve solvency</h2>
-                <p><span id="pool-sub-full">Every policy has its whole payout locked here before it is sold.</span><span id="pool-sub-under" hidden></span></p>
+                <h2 id="pool-title">The payout is already here</h2>
+                <p><span id="pool-sub-full">Cover is worth its price only if the money exists. Every policy locks its whole payout in this pool when it is sold.</span><span id="pool-sub-under" hidden></span></p>
               </div>
             </div>
 
@@ -1839,7 +1885,7 @@ td .pill + .pill { margin-left: 12px; }
             <div class="panel-head">
               <div>
                 <h3 id="capital-title">Back the pool</h3>
-                <p class="panel-sub">Depositors take 85% of premiums and the losses when claims are paid. Only free capital can be withdrawn.</p>
+                <p class="panel-sub">You take the other side: 85% of premiums, and the losses when claims are paid. Only free capital can be withdrawn.</p>
               </div>
               <dl class="inline"><dt>Your shares</dt><dd id="shares">—</dd><dt>Share price</dt><dd id="pool-share-price">—</dd></dl>
             </div>
@@ -1861,6 +1907,7 @@ td .pill + .pill { margin-left: 12px; }
             </details>
             <p id="owner-note" class="note" data-testid="owner-note"><strong>Outside cover.</strong> Vault withdrawals, payments the owner releases and changes to the approved payee list are not covered losses.</p>
           </section>
+          <p class="next">The audit reads the real pool from X Layer, in this tab. <a class="link" href="#/app/audit">Run the live audit</a></p>
         </div>
 
         <!-- ==================== CLAIMS & ALERTS (#/app/claims) ==================== -->
@@ -1868,8 +1915,8 @@ td .pill + .pill { margin-left: 12px; }
           <section id="claim">
             <div class="ws-view-head">
               <div>
-                <h2>Payments</h2>
-                <p id="payments-context">Load sample payments to try the claims flow in Sandbox.</p>
+                <h2>Every payment, and the chip’s answer</h2>
+                <p id="payments-context"></p>
               </div>
             </div>
             <form id="payments-form" class="row-form">
@@ -1922,6 +1969,7 @@ td .pill + .pill { margin-left: 12px; }
               </details>
             </section>
           </div>
+          <p class="next">Claims are paid from money locked when the cover was sold. <a class="link" href="#/app/pool">See the pool</a></p>
         </div>
 
         <!-- ==================== CERTIFICATES (#/app/certificates) ==================== -->
@@ -1929,8 +1977,8 @@ td .pill + .pill { margin-left: 12px; }
           <section>
             <div class="ws-view-head">
               <div>
-                <h2>Look up a certificate</h2>
-                <p>A certificate ties one chip to the limits it was proven to keep.</p>
+                <h2>The proof behind the price</h2>
+                <p>A certificate ties one chip to the limits it was proven to keep. Cover is priced from it, and you can prove it again in this tab.</p>
               </div>
               <button type="button" class="link" id="cert-load-sample" hidden>Load sample certificate</button>
             </div>
@@ -1941,14 +1989,15 @@ td .pill + .pill { margin-left: 12px; }
             </form>
           </section>
           <article id="cert-page" class="panel" data-testid="cert-page" hidden></article>
+          <p class="next">A limit that holds for every input is one a chip can price. <a class="link" href="#/app/insure">Set your own limit</a></p>
         </div>
 
         <!-- ==================== LIVE AUDIT (#/app/audit) ==================== -->
         <div id="view-audit" class="stack" hidden>
           <div class="ws-view-head">
             <div>
-              <h2>Check our claims yourself</h2>
-              <p>Six read-only checks against X Layer, run from this tab. No wallet, nothing spent.</p>
+              <h2>Check all of it yourself</h2>
+              <p>The chips, the proof, the pool and the payments are public. These six checks read them from this tab. No wallet, nothing spent.</p>
             </div>
             <div class="buttons">
               <button type="button" id="audit-run-btn" data-testid="audit-run-btn">Run again</button>
@@ -2023,6 +2072,7 @@ td .pill + .pill { margin-left: 12px; }
               <a href="/.well-known/mcp.json" target="_blank" rel="noopener">/.well-known/mcp.json</a>
             </div>
           </details>
+          <p class="next">You have seen our chip hold. Now give your agent one. <a class="link" href="#/app/insure">Set a limit</a></p>
         </div>
       </div>
     </div>
