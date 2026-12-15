@@ -86,7 +86,7 @@ Ceiling is **discretionary cover, not a regulated insurance contract**. Payouts 
 
 The owner picks a template or sets caps in USDT cents. The app compiles the chip in the browser and re-proves P1–P7 with a bundled CDCL SAT solver. **Simulation.**
 
-![Insure Agent screen with the API buyer template, cap sliders and the in-browser CDCL SAT proof studio](docs/screens/insure.png)
+![Insure Agent screen with the API buyer template, three limit sliders, the policy chip drawn from its netlist and all seven rules proven in the browser](docs/screens/insure.png)
 
 The same compile and proof run from the command line:
 
@@ -134,7 +134,7 @@ Three independent paths, none of which require trusting Ceiling:
 
 | Live Audit panel (**Mainnet** reads) | Certificate page (**Mainnet** reads) |
 | --- | --- |
-| ![Live Audit panel: 6 of 6 checks verified at an X Layer block, P1–P7 proven in the browser, reserve invariant 100 percent backed](docs/screens/audit.png) | ![Underwriting certificate 0xfcc5…7fdd: valid, $2 daily ceiling, $14 seven-day cover maximum, circuit 3, netlist and vault code hashes](docs/screens/cert.png) |
+| ![Live Audit panel: 6 of 6 checks verified at an X Layer block, P1–P7 proven in the browser, 74.6 percent of the pool locked](docs/screens/audit.png) | ![Underwriting certificate 0xfcc5…7fdd: valid, $2 daily ceiling, $14 seven-day cover maximum, chip 3 drawn from its netlist](docs/screens/cert.png) |
 
 ### 3.4 Cover priced by a chip, backed in full
 
@@ -147,7 +147,7 @@ A = new-payee daily cap above 25% of the daily cap      B = hold threshold not b
 
 **Mainnet.** Policy `#1` bought $1.50 of cover on the ultra-micro vault for the $0.50 minimum premium ([buy tx](https://www.oklink.com/x-layer/evm/tx/0x470f8d80d957fc54697638dc7a3a96ef7b6b355ae9ea326804fcf995932a5f8d)). The pool reads `locked $1.25 <= totalAssets $1.675` after the claim below.
 
-![Pool and Solvency screen: total assets $1.675, locked cover $1.25, free capital $0.425, premiums earned $0.425, claims paid $0.25](docs/screens/pool.png)
+![Pool and Solvency screen: 74.6 percent locked, total assets $1.675, locked cover $1.25, free capital $0.425, premiums earned $0.425, claims paid $0.25](docs/screens/pool.png)
 
 ### 3.5 Claims: a scam flag, a chip-computed payout, money back in the vault
 
