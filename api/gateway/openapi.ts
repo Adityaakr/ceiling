@@ -11,7 +11,7 @@ export function buildOpenApiSpec(options: {
     info: {
       title: "Ceiling Agent HTTP Gateway",
       version: "0.1.0",
-      summary: "Hardware-bounded USDT0 spending vault and parametric cover API for autonomous AI agents",
+      summary: "Tape-out-bounded USDT0 spending vault and parametric cover API for autonomous AI agents",
       description: [
         "Connect an autonomous agent (ChatGPT Dots, OpenAI Custom Actions, Claude, Codex, or OKX Onchain OS) to a Ceiling vault.",
         "Every payment is evaluated by a TapeOut NAND policy chip with mathematically proven spending caps (P1-P7).",
@@ -44,6 +44,8 @@ export function buildOpenApiSpec(options: {
             error: { type: "string" },
             code: { type: "string" },
             mode: { type: "string", enum: ["sandbox", "chain"] },
+            simulated: { type: "boolean", description: "Set on insufficient_vault_balance: the payment was only simulated." },
+            broadcast: { type: "boolean", description: "Set on insufficient_vault_balance: always false, nothing was sent." },
           },
         },
         PolicyLimits: {

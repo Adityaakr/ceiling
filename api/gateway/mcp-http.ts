@@ -324,7 +324,8 @@ async function callTool(
   } catch (error) {
     const code = error instanceof GatewayError ? error.code : "tool_error";
     const message = scrubSecrets(error instanceof Error ? error.message : "Tool execution failed");
-    return formatToolResult({ ok: false, mode: backend.mode, code, error: message }, true);
+    const details = error instanceof GatewayError ? error.details : {};
+    return formatToolResult({ ok: false, mode: backend.mode, code, error: message, ...details }, true);
   }
 }
 

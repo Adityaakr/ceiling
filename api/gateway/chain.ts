@@ -301,7 +301,7 @@ export class ChainGateway implements GatewayBackend {
         limits: cert.limits,
       };
     } catch (error) {
-      throw wrapChainError(error);
+      throw await this.payError(error, validated.amountCents);
     }
   }
 
@@ -374,7 +374,7 @@ export class ChainGateway implements GatewayBackend {
         localLimitCents: this.localLimitCents,
       };
     } catch (error) {
-      throw wrapChainError(error);
+      throw await this.payError(error, validated.amountCents);
     }
   }
 
@@ -453,6 +453,22 @@ export class ChainGateway implements GatewayBackend {
 
   close(): void {
     this.ceiling.close();
+  }
+
+  /** The chip said pay but the vault could not cover it: name both amounts instead of returning the bare revert. */
+  private async payError(error: unknown, amountCents: number): Promise<GatewayError> {
+    if (error instanceof Error && /USDT0 transfer failed/i.test(error.message)) {
+      const balanceCents = await this.ceiling.status().then(status => status.balanceCents, () => null);
+      if (balanceCents !== null && balanceCents < BigInt(amountCents)) {
+        return new GatewayError(
+          400,
+          "insufficient_vault_balance",
+          `vault balance ${formatUsd(balanceCents)} is below this ${formatUsd(amountCents)} payment`,
+          { simulated: true, broadcast: false },
+        );
+      }
+    }
+    return wrapChainError(error);
   }
 
   private async readGateCount(circuitId: bigint): Promise<number | null> {

@@ -314,6 +314,8 @@ export class GatewayError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** Extra response fields, such as the simulated/broadcast pair a failed payment still reports. */
+    readonly details: Readonly<Record<string, unknown>> = {},
   ) {
     super(message);
     this.name = "GatewayError";

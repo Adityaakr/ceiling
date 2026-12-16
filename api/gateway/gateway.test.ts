@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { keccak256 } from "ethers";
+import { compilePolicy, policyParams } from "../../chips/index.js";
+import { ChainGateway } from "./chain.js";
+import { POLICY_GATES } from "./gates.js";
 import { deriveSigningKey } from "./keys.js";
 import { resolveGatewayEnv } from "./main.js";
 import { SandboxGateway } from "./sandbox.js";
@@ -1297,4 +1301,72 @@ test("OAuth exact redirect_uri binding across restarts + legacy access/refresh t
   } finally {
     await restarted.close();
   }
+});
+
+/** ChainGateway over a stand-in for the mainnet vault: the chip says pay, then the USDT0 transfer reverts. */
+function underfundedChainGateway(balanceCents: bigint, reason: string): ChainGateway {
+  const status = async () => ({ balanceCents, timestamp: 0n, countersCurrent: false, spentCents: 0n, spentNewCents: 0n });
+  const ceiling = {
+    vault: { pay: async () => { throw new Error(reason); } },
+    readCertificate: async () => ({ limits: {} }),
+    status,
+    close: () => undefined,
+  };
+  return Reflect.construct(ChainGateway, [ceiling, { chainId: 196, vault: ALLOWLISTED_PAYEE }, false, null]) as ChainGateway;
+}
+
+test("chain mode names the vault balance when it is below a payment, over REST and MCP", async () => {
+  const token = "chain-balance-master-token-123456";
+  const expected = "vault balance $0.25 is below this $1.25 payment";
+  const server = await startGatewayServer(underfundedChainGateway(25n, "USDT0 transfer failed"), { host: "127.0.0.1", port: 0, token });
+  try {
+    const minted = await jsonRequest(server.url, "/v1/keys", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    const payment = { payee: UNAPPROVED_PAYEE, amountCents: 125 };
+    for (const bearer of [token, String(minted.body.key)]) {
+      const headers = { authorization: `Bearer ${bearer}`, "content-type": "application/json" };
+      for (const path of ["/v1/pay", "/v1/simulate-pay"]) {
+        const res = await jsonRequest(server.url, path, { method: "POST", headers, body: JSON.stringify(payment) });
+        assert.equal(res.status, 400, path);
+        assert.deepEqual(res.body, {
+          error: expected, code: "insufficient_vault_balance", mode: "chain", simulated: true, broadcast: false,
+        });
+      }
+      const mcp = await jsonRequest(server.url, "/mcp", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ceiling_pay", arguments: payment } }),
+      });
+      const result = mcp.body.result as { isError: boolean; structuredContent: Record<string, unknown> };
+      assert.equal(result.isError, true);
+      assert.deepEqual(result.structuredContent, {
+        ok: false, error: expected, code: "insufficient_vault_balance", mode: "chain", simulated: true, broadcast: false,
+      });
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+test("chain mode keeps 502 for a failed transfer the balance covers and for other reverts", async () => {
+  for (const [balance, reason] of [[125n, "USDT0 transfer failed"], [25n, "execution reverted"]] as const) {
+    const gateway = underfundedChainGateway(balance, reason);
+    await assert.rejects(gateway.pay({ payee: UNAPPROVED_PAYEE, amountCents: 125 }), { status: 502, code: "chain_error", message: reason });
+  }
+});
+
+test("the gateway's policy gate count is the one chip #3 compiles to", () => {
+  const raw = JSON.parse(readFileSync(join(repoRoot, "deployments", "xlayer-mainnet.json"), "utf8")) as {
+    certificate: { template: string }; netlistHashes: { policy: string };
+  };
+  const templates = JSON.parse(readFileSync(join(repoRoot, "deployments", "templates.json"), "utf8")) as
+    { templates: { id: string; params: Parameters<typeof policyParams>[0] }[] };
+  const live = templates.templates.find(item => item.id === raw.certificate.template);
+  assert.ok(live);
+  const { netlist } = compilePolicy(policyParams(live.params));
+  assert.equal(keccak256(netlist), raw.netlistHashes.policy);
+  assert.equal(POLICY_GATES, netlist.length / 7);
 });

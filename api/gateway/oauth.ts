@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { POLICY_GATES } from "./gates.js";
 import type { ApiKeyManager } from "./keys.js";
 
 const CLIENT_PREFIX = "ceil_dcr_";
@@ -280,7 +281,7 @@ export class StatelessOAuthProvider {
     </div>
     <ul class="perm">
       <li>Reads live X Layer mainnet (chain 196) vault balance, P1–P7 certificate, payments, and cover quotes.</li>
-      <li>Evaluates <code>ceiling_pay</code> live against TapeOut Chip #3 (525 NAND) with <code>simulated: true, broadcast: false</code>.</li>
+      <li>Evaluates <code>ceiling_pay</code> live against TapeOut Chip #3 (${POLICY_GATES} NAND) with <code>simulated: true, broadcast: false</code>.</li>
       <li><strong>Never</strong> broadcasts mainnet transactions or spends operator USDT0/OKB.</li>
     </ul>
     <form method="POST" action="/oauth/authorize">

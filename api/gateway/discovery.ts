@@ -1,3 +1,4 @@
+import { POLICY_GATES } from "./gates.js";
 import { MCP_TOOLS } from "./mcp-http.js";
 import type { GatewayHealth } from "./types.js";
 
@@ -17,7 +18,7 @@ export const MAINNET_FACTS = {
   pricingChip: 1,
   claimsChip: 2,
   policyChip: 3,
-  policyGates: 525,
+  policyGates: POLICY_GATES,
   pool: "0xf4a82F379F3d1c84ce38f3dC6ED22fFa3C5f9746",
   factory: "0x60F33d540880BBb48d26de1bd845b62a4545CDeb",
   vaultImplementation: "0x510F63c0E7Fc04B77332E786b305900C53C8f59C",
@@ -45,7 +46,7 @@ export function buildGatewayLlmsTxt(ctx: DiscoveryContext): string {
   return [
     "# Ceiling Agent HTTP Gateway",
     "",
-    "> Discretionary cover and hardware-bounded USDT0 spending vaults for autonomous AI agents on X Layer (chain 196). Every payment is evaluated on-chain by a TapeOut NAND policy chip (525 NAND gates on mainnet) formally proven with Z3 SMT across all 2^54 inputs (P1-P7). Discretionary cover, not a regulated insurance contract.",
+    `> Discretionary cover and tape-out-bounded USDT0 spending vaults for autonomous AI agents on X Layer (chain 196). Every payment is evaluated on-chain by a TapeOut NAND policy chip (${POLICY_GATES} NAND gates on mainnet) formally proven with Z3 SMT across all 2^54 inputs (P1-P7). Discretionary cover, not a regulated insurance contract.`,
     "",
     "## Live Gateway Runtime",
     "",
@@ -107,7 +108,7 @@ export function buildAgentCard(ctx: DiscoveryContext) {
   return {
     name: "Ceiling Agent Gateway",
     description:
-      "Hardware-bounded USDT0 spending vault and discretionary parametric cover gateway for autonomous AI agents on X Layer mainnet, backed by a formally verified 525-NAND TapeOut policy chip (P1-P7 across all 2^54 inputs).",
+      `Tape-out-bounded USDT0 spending vault and discretionary parametric cover gateway for autonomous AI agents on X Layer mainnet, backed by a formally verified ${POLICY_GATES}-NAND TapeOut policy chip (P1-P7 across all 2^54 inputs).`,
     url: serverUrl,
     version: health.version,
     provider: {
@@ -196,7 +197,7 @@ export function buildMcpManifest(ctx: DiscoveryContext) {
     name: "ceiling-agent-gateway",
     version: health.version,
     description:
-      "Streamable HTTP MCP server for Ceiling hardware-bounded USDT0 vaults, TapeOut P1-P7 chip certificate verification, payment dry-runs, and parametric cover quotes.",
+      "Streamable HTTP MCP server for Ceiling tape-out-bounded USDT0 vaults, TapeOut P1-P7 chip certificate verification, payment dry-runs, and parametric cover quotes.",
     homepage: MAINNET_FACTS.repo,
     transport: {
       type: "streamable-http",

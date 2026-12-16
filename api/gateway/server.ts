@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { buildAgentCard, buildGatewayLlmsTxt, buildMcpManifest } from "./discovery.js";
 import { scrubSecrets } from "./explain.js";
+import { POLICY_GATES } from "./gates.js";
 import { ApiKeyManager, READ_SIMULATE_PAY_NOTE, type AuthPrincipal } from "./keys.js";
 import { handleMcpPayload } from "./mcp-http.js";
 import {
@@ -229,7 +230,7 @@ async function handleRequest(
         mcpUrl: `${serverUrl}/mcp`,
         noAuthMcpUrl: `${serverUrl}/mcp?token=${encodeURIComponent(issued.key)}`,
         openapiUrl: `${serverUrl}/openapi.json`,
-        note: "Personal read-simulate API key. Grants live X Layer mainnet reads + safe TapeOut Chip #3 (525 NAND) simulations via MCP and REST. Never broadcasts mainnet transactions or spends operator funds.",
+        note: `Personal read-simulate API key. Grants live X Layer mainnet reads + safe TapeOut Chip #3 (${POLICY_GATES} NAND) simulations via MCP and REST. Never broadcasts mainnet transactions or spends operator funds.`,
       });
       return;
     }
@@ -483,6 +484,7 @@ async function handleRequest(
         error: scrubSecrets(error.message),
         code: error.code,
         mode: backend.mode,
+        ...error.details,
       });
       return;
     }

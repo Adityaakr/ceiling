@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { getAddress } from "ethers";
+import { POLICY_GATES } from "./gates.js";
 import { GatewayError } from "./types.js";
 
 export const KEY_PREFIX = "ceil_v1_";
@@ -7,7 +8,7 @@ export const MAX_KEY_LABEL_LENGTH = 48;
 export const DEFAULT_KEY_LABEL = "Personal MCP Key";
 export const DEFAULT_KEY_RATE_LIMIT_PER_HOUR = 25;
 export const READ_SIMULATE_PAY_NOTE =
-  "Evaluated live against TapeOut Chip #3 (525 NAND) on X Layer mainnet. Self-service API keys are read+simulate only and never broadcast or spend operator funds.";
+  `Evaluated live against TapeOut Chip #3 (${POLICY_GATES} NAND) on X Layer mainnet. Self-service API keys are read+simulate only and never broadcast or spend operator funds.`;
 
 export type AuthScope = "master" | "read-simulate";
 
