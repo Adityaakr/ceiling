@@ -39,7 +39,7 @@ Tag [@XLayerOfficial](https://x.com/XLayerOfficial) and [@TapeOutWorld](https://
    - Processor (`Ceiling`, chips `#1/#2/#3`): `0x63954A885f8743098F84Ab85eda40592d7545239`
    - Insured Vault (`policyId=1`): `0x5EBCF071905ac3b1dCa24Be91bB66a10AFdA8817`
    - P1–P7 Certificate: `0xfcc5d3a26cad2d0668bf2f1cff3f2329a0aa556d920dd18d313d0612b5207fdd`
-   - 3-minute demo video: `<DEMO_VIDEO_URL>`
+   - 3-minute demo video: [https://youtu.be/QX4NrGQmjfM](https://youtu.be/QX4NrGQmjfM)
 
 ## Chinese summary (中文版速览)
 

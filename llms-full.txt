@@ -199,7 +199,7 @@ npm run lint:md
 
 ## 10. Not Claimed
 
-- No external customers, outside LPs, third-party audit, licence or demo video.
+- No external customers, outside LPs, third-party audit or licence.
 - No verified native ChatGPT connection; the Dots pack is a manual configuration template.
 - Trigger B has not settled on mainnet (Foundry tests only). The REF cell library and sealed TAP-12 claims are open pull requests.
 - The x402 endpoint is not deployed publicly.

@@ -4,7 +4,7 @@
 
 > Insurers can't read an LLM. They can read a chip.
 
-[Live dashboard](https://ceiling-cover.vercel.app/) ([Cloudflare mirror](https://ceiling-cover.08quant.workers.dev/)) · [On-chain DeWEB app](https://3-2-499.tapekit.org/) · [Agent gateway](https://gateway-production-26d85310.up.railway.app/health) · [Mainnet deployment record](deployments/xlayer-mainnet.json) · [Judge walkthrough](#8-quick-start-and-judge-walkthrough)
+[Demo video](https://youtu.be/QX4NrGQmjfM) · [Live dashboard](https://ceiling-cover.vercel.app/) ([Cloudflare mirror](https://ceiling-cover.08quant.workers.dev/)) · [On-chain DeWEB app](https://3-2-499.tapekit.org/) · [Agent gateway](https://gateway-production-26d85310.up.railway.app/health) · [Mainnet deployment record](deployments/xlayer-mainnet.json) · [Judge walkthrough](#8-quick-start-and-judge-walkthrough)
 
 ![Ceiling landing page: a $20 daily limit becomes a policy chip, its seven rules are proven, and the pricing chip quotes $1.09 for seven days of cover](docs/screens/landing.png)
 
@@ -421,7 +421,7 @@ Ceiling v1 is live on X Layer mainnet at micro-cap sizes and was built for the O
 - **Flags.** The flagger threshold is fixed at 2 listed keys, configured by the team in v1. `sealedRef` is emitted but not verified as a TAP-12 record.
 - **Pool.** Cover can lock free capital for up to 14 days (7-day term plus 7-day claim window); LP share price ignores unearned premium and unsettled flags (`M-02`, `M-03`); the daily payout breaker baseline can shift with same-day deposits (`L-04`); at most 7 settled claims per policy term (`L-01`, `L-02`).
 - **Owner powers sit outside cover.** Withdrawals, released holds and allowlist changes are never covered.
-- **Not yet done:** no external customers or LPs, no public x402 deployment, no demo video, no verified native ChatGPT connection. The REF cell library and sealed TAP-12 claims are open pull requests, not shipped.
+- **Not yet done:** no external customers or LPs, no public x402 deployment, no verified native ChatGPT connection. The REF cell library and sealed TAP-12 claims are open pull requests, not shipped.
 
 ## 13. Resources
 

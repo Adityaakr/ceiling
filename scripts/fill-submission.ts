@@ -269,7 +269,9 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     ? `[${access.deweb}](${access.deweb})`
     : "not published yet (single-file source builds from app/index.html for TapeKit DeWEB SHA-256 verification).";
   const tape = missing(access.tapeName, "not bound yet");
-  const video = missing(access.demoVideo, "Not uploaded yet (3-minute EN+ZH shot list in docs/VIDEO_SHOTLIST.md).");
+  const video = access.demoVideo
+    ? `[${access.demoVideo}](${access.demoVideo})`
+    : "Not uploaded yet (3-minute EN+ZH shot list in docs/VIDEO_SHOTLIST.md).";
   const deployQualifier = isRecordedMainnet
     ? "Recorded X Layer mainnet deployment from this file."
     : "This draft uses fork/fixture addresses; regenerate from deployments/xlayer-mainnet.json after mainnet deploy.";
