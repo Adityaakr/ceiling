@@ -43,7 +43,7 @@ This behaviour stays in `CoverDesk.buy` and `CoverPool.lock` (`contracts/src/Cov
 
 `deposit` and `withdraw` price pool shares from current `totalAssets` and `totalShares`. Premiums count as assets immediately on purchase, and flagged payments that have not been settled yet are not deducted. An LP who deposits just before a purchase and withdraws after a flag can exit ahead of the loss, leaving remaining LPs to absorb the claim.
 
-Impact is low at launch because the team's own wallet is the sole launch LP (either the `$7` USDT0 micro-cap mainnet demo pool under the `$20` total mainnet budget, or the `200` USDT0 seed in the fork rehearsal `contracts/script/Rehearse.s.sol`). Outside LP deposits are gated behind post-hackathon review.
+Impact is low at launch because the team's own wallet is the sole launch LP (either the `$1.50` USDT0 mainnet pool seed, `$1.675` after premium and claim, under the `$20` total mainnet budget, or the `200` USDT0 seed in the fork rehearsal `contracts/script/Rehearse.s.sol`). Outside LP deposits are gated behind post-hackathon review.
 
 ### L-01: term claim cap enforced at settle
 

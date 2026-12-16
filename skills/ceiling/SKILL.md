@@ -1,6 +1,6 @@
 ---
 name: ceiling
-description: "Connect an AI agent to a Ceiling hardware-bounded USDT0 vault on X Layer (chain 196). Use when inspecting a vault's TapeOut policy chip certificate and P1-P7 daily caps, dry-running or executing chip-gated USDT0 payments via Streamable HTTP MCP or OpenAPI 3.1, quoting 7-day parametric cover, handling Held/Refused outcomes safely, or running independent live mainnet verification (`npm run verify:judge`)."
+description: "Connect an AI agent to a Ceiling tape-out-bounded USDT0 vault on X Layer (chain 196). Use when inspecting a vault's TapeOut policy chip certificate and P1-P7 daily caps, dry-running or executing chip-gated USDT0 payments via Streamable HTTP MCP or OpenAPI 3.1, quoting 7-day parametric cover, handling Held/Refused outcomes safely, or running independent live mainnet verification (`npm run verify:judge`)."
 license: MIT
 metadata:
   author: ceiling
@@ -9,7 +9,7 @@ metadata:
   gateway: "https://gateway-production-26d85310.up.railway.app"
 ---
 
-# Ceiling — Hardware-Bounded USDT0 Vault & Cover Skill
+# Ceiling — Tape-Out-Bounded USDT0 Vault & Cover Skill
 
 Ceiling bounds autonomous AI agent spending with a formally verified TapeOut NAND policy chip (`525` NAND gates on X Layer mainnet, proven across all `2^54` inputs for properties **P1–P7**). The chip — not the prompt — enforces the daily ceiling, per-transaction cap, unapproved new-payee cap, hold threshold, and active UTC hours in the same transaction as the USDT0 transfer. Ceiling is discretionary cover, not regulated insurance.
 

@@ -1,6 +1,6 @@
 # Ceiling — Complete Technical Dossier (`llms-full.txt`)
 
-> Discretionary cover and hardware-bounded USDT0 spending vaults for autonomous AI agents on X Layer (chain 196). Every payment is evaluated on-chain by a TapeOut combinational NAND policy chip (525 NAND gates on mainnet) whose worst-case daily spend is formally proven across all 2^54 inputs (P1-P7) in Z3 SMT. Discretionary cover, not a regulated insurance contract.
+> Discretionary cover and tape-out-bounded USDT0 spending vaults for autonomous AI agents on X Layer (chain 196). Every payment is evaluated on-chain by a TapeOut combinational NAND policy chip (525 NAND gates on mainnet) whose worst-case daily spend is formally proven across all 2^54 inputs (P1-P7) in Z3 SMT. Discretionary cover, not a regulated insurance contract.
 
 ---
 

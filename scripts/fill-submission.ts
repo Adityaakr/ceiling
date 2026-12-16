@@ -1,8 +1,9 @@
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { getAddress, isHexString } from "ethers";
+import { getAddress, isHexString, keccak256 } from "ethers";
+import { compilePolicy, policyParams } from "../chips/index.js";
 
 const USDT0 = getAddress("0x779Ded0c9e1022225f8E0630b35a9b54bE713736");
 const PLACEHOLDER = /0x(?:\.\.\.|…)/u;
@@ -55,6 +56,8 @@ export interface Deployment {
   flags: string;
   vaultCodehash: string;
   access: Access;
+  /** NAND count compiled from the certified template, or null when the file names none. */
+  policyGates: number | null;
   evidence?: MainnetEvidence;
 }
 
@@ -115,6 +118,23 @@ function address(value: string, path: string): string {
 function codehash(value: string, path: string): string {
   if (!isHexString(value, 32) || /^0x0{64}$/i.test(value)) throw new Error(`Expected a code hash at ${path}`);
   return value.toLowerCase();
+}
+
+/** Compiles the certified policy template and refuses a file whose recorded netlist hash is another chip's. */
+function policyGates(root: Record<string, unknown>): number | null {
+  const template = isRecord(root.certificate) ? root.certificate.template : undefined;
+  if (typeof template !== "string") return null;
+  const { templates } = JSON.parse(readFileSync(new URL("../deployments/templates.json", import.meta.url), "utf8")) as {
+    templates: { id: string; params: Parameters<typeof policyParams>[0] }[];
+  };
+  const match = templates.find(item => item.id === template);
+  if (!match) throw new Error(`Unknown policy template ${template}`);
+  const { netlist } = compilePolicy(policyParams(match.params));
+  const recorded = isRecord(root.netlistHashes) ? root.netlistHashes.policy : undefined;
+  if (recorded !== undefined && recorded !== keccak256(netlist)) {
+    throw new Error("netlistHashes.policy does not match the compiled policy template");
+  }
+  return netlist.length / 7;
 }
 
 export function loadDeployment(value: unknown): Deployment {
@@ -217,6 +237,7 @@ export function loadDeployment(value: unknown): Deployment {
       tapeName: optionalString(access.tapeName ?? (dewebRec?.name ?? null), "access.tapeName"),
       demoVideo: optionalString(access.demoVideo, "access.demoVideo"),
     },
+    policyGates: policyGates(root),
     evidence,
   };
 }
@@ -241,6 +262,7 @@ function missing(value: string | null, absent: string): string {
 
 export function renderSubmission(deployment: Deployment, sourceLabel: string): string {
   const { circuits, access } = deployment;
+  const nand = deployment.policyGates === null ? "" : `${deployment.policyGates}-NAND `;
   const isRecordedMainnet = deployment.status === "recorded" && !deployment.fork;
   const where = origin(deployment);
   const deweb = access.deweb
@@ -271,7 +293,7 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     row("Project", "Ceiling: cover for AI agents, priced by proof"),
     row(
       "Product",
-      "Ceiling reads an AI agent's spending rules from a 471-NAND TapeOut policy chip on X Layer, proves a worst-case daily ceiling across all 2^54 inputs (P1-P7, including P7: pay <= holdAbove), and sells discretionary USDT0 cover for up to 7 days of that ceiling. Every money path calls eval() on-chain: CeilingVault checks the policy chip on pay, CoverDesk quotes through the shared pricing chip (with maxPremium slippage protection), and ClaimsDesk computes payouts through the shared claims chip from a fully reserved pool (locked <= totalAssets). Trigger A (payee flagged after payment by 2-of-N listed flaggers, H-01 hardened in PR #4 commit 720b462) settles live; Trigger B (not intended, 72-hour refund window + 2-of-3 review) is fork-demonstrated by time-warped Foundry tests and cannot finish on mainnet before the 7 December 2026 deadline.",
+      `Ceiling reads an AI agent's spending rules from a ${nand}TapeOut policy chip on X Layer, proves a worst-case daily ceiling across all 2^54 inputs (P1-P7, including P7: pay <= holdAbove), and sells discretionary USDT0 cover for up to 7 days of that ceiling. Every money path calls eval() on-chain: CeilingVault checks the policy chip on pay, CoverDesk quotes through the shared pricing chip (with maxPremium slippage protection), and ClaimsDesk computes payouts through the shared claims chip from a fully reserved pool (locked <= totalAssets). Trigger A (payee flagged after payment by 2-of-N listed flaggers, H-01 hardened in PR #4 commit 720b462) settles live; Trigger B (not intended, 72-hour refund window + 2-of-3 review) is fork-demonstrated by time-warped Foundry tests and cannot finish on mainnet before the 7 December 2026 deadline.`,
     ),
     row(
       "Target users and how to reach them",
@@ -283,7 +305,7 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     ),
     row(
       "Why users pay and keep using",
-      "Traditional insurers (Great American, Chubb, W. R. Berkley; Jan 2026 ISO AI exclusion) are writing AI out of policies because models are black boxes. Ceiling prices discretionary cover from a provable chip bound: 7 days of cover costs roughly 5% to 11% of one day's ceiling (minimum $0.50 on micro-cap policies such as $6 cover), tighter policy chips earn cheaper quotes, cover renews weekly, and any counterparty can re-verify P1-P7 in their own browser via window.ceilingRecheck.",
+      "Traditional insurers (Great American, Chubb, W. R. Berkley; Jan 2026 ISO AI exclusion) are writing AI out of policies because models are black boxes. Ceiling prices discretionary cover from a provable chip bound: 7 days of cover costs roughly 5% to 11% of one day's ceiling (minimum $0.50 on micro-cap policies such as $1.50 cover), tighter policy chips earn cheaper quotes, cover renews weekly, and any counterparty can re-verify P1-P7 in their own browser via window.ceilingRecheck.",
     ),
     row(
       "Processor and circuit IDs",
@@ -315,12 +337,12 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     "| --- | --- | --- |",
     row(
       "User value and commercial potential",
-      "Answers a public insurance gap (Lobstar Wilde, Grok, carrier AI exclusions) with provable discretionary cover, 15% treasury fee share, $20-budget micro-cap mainnet economics ($7 pool, $6 cover, $0.50 premium), and verified GTM outreach to 5 live X Layer TapeOut teams.",
+      "Answers a public insurance gap (Lobstar Wilde, Grok, carrier AI exclusions) with provable discretionary cover, 15% treasury fee share, $20-budget micro-cap mainnet economics ($1.675 pool, $1.50 cover, $0.50 premium), and verified GTM outreach to 5 live X Layer TapeOut teams.",
       "docs/PLAN.md. docs/OUTREACH_CERTS.md. contracts/src/CoverDesk.sol. docs/AUDIT-REPORT.md.",
     ),
     row(
       "Innovation",
-      "Formal SAT verification of P1-P7 over all 2^54 inputs of a 471-NAND spending-policy chip—re-checkable locally in the browser (window.ceilingRecheck), from CLI, or via permissionless on-chain CertificateRegistry.challenge (slashing the bond on any counterexample, including P7 pay > holdAbove in PR #4 720b462).",
+      `Formal SAT verification of P1-P7 over all 2^54 inputs of a ${nand}spending-policy chip—re-checkable locally in the browser (window.ceilingRecheck), from CLI, or via permissionless on-chain CertificateRegistry.challenge (slashing the bond on any counterexample, including P7 pay > holdAbove in PR #4 720b462).`,
       "prover/proof.ts. prover/cli.ts. contracts/src/CertificateRegistry.sol. docs/AUDIT-REPORT.md (synced to 720b462).",
     ),
     row(
@@ -335,7 +357,7 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     ),
     row(
       "Demo video",
-      "3-minute EN+ZH walkthrough: landing page problem/market, live window.ceilingRecheck P1-P7 browser proof, $7 pool / $6 cover / $0.50 premium micro-cap cover, 3-payment staged attack ($5,000 Held, $2.20 Refused, $2.00 Paid -> 2-of-2 flag -> $1.00 settled on OKLink), pool solvency (locked <= totalAssets), DeWEB SHA-256, and external TapeOut chip certs.",
+      "3-minute EN+ZH walkthrough: landing page problem/market, live window.ceilingRecheck P1-P7 browser proof, $1.675 pool / $1.50 cover / $0.50 premium micro-cap cover, 3-payment staged attack ($5,000 Held, $1.50 Refused, $1.25 Paid -> 2-of-2 flag -> $0.25 settled on OKLink), pool solvency (locked <= totalAssets), DeWEB SHA-256, and external TapeOut chip certs.",
       `docs/VIDEO_SHOTLIST.md. ${video}`,
     ),
     "",
@@ -386,7 +408,7 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     "",
     "## What this draft does not claim",
     "",
-    "- The $5,000 staged attack attempt is **Held** (Outcome.Held = 2, 0 USDT0 moved), never Refused. The separate $2.20 attempt is **Refused** (Outcome.Refused = 0), and the $2.00 attempt is **Paid** (Outcome.Paid = 1), settling $1.00 back to the vault after the $1 deductible.",
+    "- The $5,000 staged attack attempt is **Held** (Outcome.Held = 2, 0 USDT0 moved), never Refused. The separate $1.50 attempt is **Refused** (Outcome.Refused = 0), and the $1.25 attempt is **Paid** (Outcome.Paid = 1), settling $0.25 back to the vault after the $1 deductible.",
     "- Trigger B (not intended, 72-hour refund window + 2-of-3 reviewer sign-off) is fork-demonstrated by time-warped Foundry unit tests in PR #4 (`720b462`) and is not a finished mainnet payout before the 7 December 2026 deadline. Trigger A is the live end-to-end settlement path.",
     "- Accepted v1 limitations stay disclosed in `docs/AUDIT-REPORT.md`: M-02 (cover front-running locks free capital), M-03 (LP pricing ignores unearned premium and pending claims; mitigated at launch by sole team LP), L-01/L-02 (per-policy settle-time claim cap), L-04 (daily breaker baseline), L-08 (trigger lock-in), fixed 2-of-N flagger threshold, event-only `sealedRef`, owner key excluded from cover, and unsealed TapeOut factory (`isSealed() == false` at block 77,854,323). H-01, M-01, M-04, M-05, M-06, L-03, L-05, L-06, L-07 (`maxPremium`), and L-09/P7 are fixed in PR #4 (`720b462`).",
     "- External TapeOut teams documented in `docs/OUTREACH_CERTS.md` are verified live on-chain circuit inspections with launch cover offers—do not claim they have already bought mainnet policies until those policies exist on-chain.",

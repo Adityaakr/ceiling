@@ -77,7 +77,7 @@ function readySnapshot(file: DeploymentFile): PreflightSnapshot {
     chips: [
       { name: "pricing", id: "1", nIn: 22, nOut: 16, nState: 0, gates: 300 },
       { name: "claims", id: "2", nIn: 44, nOut: 16, nState: 0, gates: 300 },
-      { name: "policy", id: "3", nIn: 54, nOut: 2, nState: 0, gates: 471 },
+      { name: "policy", id: "3", nIn: 54, nOut: 2, nState: 0, gates: 525 },
     ],
     deployment: file,
     wiring: wiring(file),

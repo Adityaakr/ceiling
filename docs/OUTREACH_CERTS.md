@@ -26,7 +26,7 @@ All five inspected projects use real on-chain `eval()` gates on X Layer mainnet,
 - A SAT solver inspecting only those netlists can prove **boolean gating** (for example, `ALLOW` and `ESCALATE` are mutually exclusive, or `allow == 0` whenever `daily_limit_ok == 0`), but **cannot extract a provable dollar ceiling (`capDay`, `capDayNew`, `holdAbove`) from the circuit bytes alone**.
 - **ChipShop #33** is a seller-side licensing/pricing chip (`8 in -> 8 out`), while its AI-agent buyers pay in USD₮0 via MCP or x402 without a buyer-side spending circuit.
 
-This confirms the exact market gap Ceiling fills: pairing any of these existing TapeOut agent stacks with a 1-step **Ceiling v1 policy chip** (`54 in -> 2 out`, `471 NAND`, `nState = 0`, constants wired in USDT cents) upgrades boolean gating into a **P1–P7 formally proven daily spending ceiling** that can be underwritten and backed by a fully reserved USDT0 pool.
+This confirms the exact market gap Ceiling fills: pairing any of these existing TapeOut agent stacks with a 1-step **Ceiling v1 policy chip** (`54 in -> 2 out`, `525 NAND`, `nState = 0`, constants wired in USDT cents) upgrades boolean gating into a **P1–P7 formally proven daily spending ceiling** that can be underwritten and backed by a fully reserved USDT0 pool.
 
 ## Verified external processors and circuits
 
@@ -50,7 +50,7 @@ This confirms the exact market gap Ceiling fills: pairing any of these existing 
   - Circuit `#2` (live): `16 in / 3 out / nState = 0 / 101 NAND` (`707` bytes), `keccak256 = 0xa2b4374f8df5eb62564f148a8d96796f0f325826c3eae0b27d5db3f00069cfb1`, `sha256 = 0xec23ae556954938a7d83248d43c304c10782bd207e2bab4962baa452ad18d7f9`
 - **Live ecosystem footprint:** `LatchFactory2` (`0x6950d27b335c88995F125B9f5Fe6F9e0b11B74d9`), `LatchVault` template (`0xCf6b3C283D452AE4eFE6e01A378a5f7e0E8E10D1`), USDT0 (`0x779Ded0c9e1022225f8E0630b35a9b54bE713736`), DeWEB at [2-2-435.tapekit.org](https://2-2-435.tapekit.org/), web app at [okblatch.xyz](https://okblatch.xyz), OKX Agentic Wallet skill (`latch-plugin`).
 - **Pin-layout & ceiling-bound assessment:** Circuit `#2` packs 7 safety booleans (pause state, keeper, recipient, price, trade cap, daily cap/spacing, balance), 3 price-move depth bits, 2 TWAP deviation bits, 2 strategy bits, and 2 reserved bits into 16 pins, outputting allow/deny + a `0x–3x` trade multiplier. Because `LatchVault.sol` evaluates the numeric trade/daily caps in Solidity before passing booleans to the chip, Circuit `#2` cannot independently prove a numeric USDT0 daily ceiling from netlist bytes.
-- **1-step Ceiling adapter:** Keep Circuit `#2` for trade sizing, and put an autonomous Latch operator/agent's USDT0 spend rail behind a Ceiling v1 policy chip (`54 in -> 2 out`, `471 NAND`) + `CeilingVault` clone (EIP-1167, same vault pattern Latch uses). One `tapeout` + `CoverDesk.buy` covers autonomous USDT0 outlays with a public P1–P7 certificate.
+- **1-step Ceiling adapter:** Keep Circuit `#2` for trade sizing, and put an autonomous Latch operator/agent's USDT0 spend rail behind a Ceiling v1 policy chip (`54 in -> 2 out`, `525 NAND`) + `CeilingVault` clone (EIP-1167, same vault pattern Latch uses). One `tapeout` + `CoverDesk.buy` covers autonomous USDT0 outlays with a public P1–P7 certificate.
 
 ### 2. Bastion Warden (`zColdWater/bastion-warden-tapeout`) — Priority #2 onboarding target + mutual verification partner
 
@@ -103,7 +103,7 @@ Replace `<CEILING_DEWEB_URL>` and `<CEILING_PROCESSOR>` from `deployments/xlayer
 
 > Hey Latch team — huge fan of what you shipped on X Layer mainnet. We just inspected `Latch Policy` (`0x3728a5dfE596F6bF7309cA911e61ecaC9b0b6813`) Circuit `#2` (`16 in / 3 out / 101 NAND`, `707` bytes) live at block `77,854,323` and loved how clean your EIP-1167 vault + `2-2-435.tapekit.org` DeWEB flow is.
 >
-> We built **Ceiling** for TapeOut Accelerate: formal SAT-proven daily spending ceilings (P1–P7 over all `2^54` inputs) + fully reserved USDT0 discretionary cover for AI-agent wallets. Since Latch Circuit `#2` takes boolean safety pins while numeric caps live in `LatchVault.sol`, pairing a Latch agent's USDT0 spend rail with a 1-step Ceiling policy chip (`54 in / 2 out`, `471 NAND`) lets any user or counterparty verify the exact dollar daily cap in their browser and get on-chain cover against flagged scams.
+> We built **Ceiling** for TapeOut Accelerate: formal SAT-proven daily spending ceilings (P1–P7 over all `2^54` inputs) + fully reserved USDT0 discretionary cover for AI-agent wallets. Since Latch Circuit `#2` takes boolean safety pins while numeric caps live in `LatchVault.sol`, pairing a Latch agent's USDT0 spend rail with a 1-step Ceiling policy chip (`54 in / 2 out`, `525 NAND`) lets any user or counterparty verify the exact dollar daily cap in their browser and get on-chain cover against flagged scams.
 >
 > We'd love to gift Latch **a free verification certificate + free 1-week mainnet launch cover** on our live X Layer pool (`<CEILING_DEWEB_URL>`). Takes 2 minutes—want us to spin up a demo policy chip for your `latch-plugin` agent?
 
@@ -122,7 +122,7 @@ Replace `<CEILING_DEWEB_URL>` and `<CEILING_PROCESSOR>` from `deployments/xlayer
 
 > Hey TapeFlow team — we just inspected `TapeFlow X` (`0x173b0C58d08e053ae6a2c2Ffe4bB51C37C03C9A3`) Circuit `#1` (`5 in / 1 out / 10 NAND`, `70` bytes) live at block `77,854,323` and saw your Agent Kit (MCP + x402 v2) + `1-2-247.tapekit.org` checkout.
 >
-> Because `TapeFlowPolicyGateV1` checks 5 boolean pins (`single_limit_ok`, `daily_limit_ok`, etc.) computed in `Circuit Budget Policy V2`, an agent's dollar spending cap lives in Solidity rather than in the chip itself. With **Ceiling**, any TapeFlow buyer agent can hold USDT0 in a `CeilingVault` backed by a 471-NAND policy chip whose per-tx, daily, new-payee, and hold caps are formally SAT-proven (P1–P7) — and covered against flagged scam payees from our fully reserved USDT0 pool.
+> Because `TapeFlowPolicyGateV1` checks 5 boolean pins (`single_limit_ok`, `daily_limit_ok`, etc.) computed in `Circuit Budget Policy V2`, an agent's dollar spending cap lives in Solidity rather than in the chip itself. With **Ceiling**, any TapeFlow buyer agent can hold USDT0 in a `CeilingVault` backed by a 525-NAND policy chip whose per-tx, daily, new-payee, and hold caps are formally SAT-proven (P1–P7) — and covered against flagged scam payees from our fully reserved USDT0 pool.
 >
 > We're offering TapeFlow **free 1-week launch cover + a free P1–P7 verification certificate** (`<CEILING_DEWEB_URL>`) right after mainnet deploy. Happy to wire up a test agent wallet for your Agent Kit!
 
@@ -130,6 +130,6 @@ Replace `<CEILING_DEWEB_URL>` and `<CEILING_PROCESSOR>` from `deployments/xlayer
 
 > Hey ChipShop team — we just verified `OrderGuard` (`0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355`) Circuit `#33` (`8 in / 8 out / 92 NAND`, `644` bytes) and your DeWEB copy at `32-2-272.tapekit.org` at block `77,854,323`.
 >
-> Your seller-side licensing chips + USD₮0 MCP/x402 agent buyer flow are super clean. We built **Ceiling** for the buyer side: a `CeilingVault` + 471-NAND TapeOut policy chip that formally proves an AI buyer agent's daily USD₮0 cap (P1–P7, re-checkable in the browser) and backs it with fully reserved USDT0 discretionary cover if an agent is tricked into paying a flagged seller.
+> Your seller-side licensing chips + USD₮0 MCP/x402 agent buyer flow are super clean. We built **Ceiling** for the buyer side: a `CeilingVault` + 525-NAND TapeOut policy chip that formally proves an AI buyer agent's daily USD₮0 cap (P1–P7, re-checkable in the browser) and backs it with fully reserved USDT0 discretionary cover if an agent is tricked into paying a flagged seller.
 >
 > Would love to sponsor **free 1-week launch cover + a free P1–P7 certificate** (`<CEILING_DEWEB_URL>`) for your demo MCP/x402 buyer agent as one of our first external insured agents on X Layer mainnet.

@@ -318,7 +318,7 @@ function buildAgentCard(raw, site, config) {
       },
       {
         id: "ceiling_pay",
-        name: "Execute Hardware-Bounded Agent Payment",
+        name: "Execute Tape-Out-Bounded Agent Payment",
         description: "Evaluates the immutable TapeOut NAND policy chip on X Layer before moving USDT0; outputs Paid, Held (0 outflow), or Refused (0 outflow).",
       },
       {
@@ -361,7 +361,7 @@ function buildMcpManifest(site, config) {
   return {
     schemaVersion: "2025-03-26",
     name: "ceiling-agent-gateway",
-    description: "Streamable HTTP MCP server for Ceiling insured agent vaults on X Layer (chain 196). Every payment is hardware-bounded by a formally proven TapeOut NAND policy chip.",
+    description: "Streamable HTTP MCP server for Ceiling insured agent vaults on X Layer (chain 196). Every payment is tape-out-bounded by a formally proven TapeOut NAND policy chip.",
     transport: {
       type: "streamable-http",
       url: `${gw}/mcp`,

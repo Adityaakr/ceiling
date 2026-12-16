@@ -44,8 +44,8 @@ test("the fork fixture fills a submission with no placeholder left", async () =>
   assert.match(markdown, /discretionary cover, not a regulated insurance contract/);
   assert.match(markdown, /fork-demonstrated/);
   assert.match(markdown, /\$5,000 staged attack attempt is \*\*Held\*\*/);
-  assert.match(markdown, /\$2\.20 attempt is \*\*Refused\*\*/);
-  assert.match(markdown, /\$2\.00 attempt is \*\*Paid\*\*/);
+  assert.match(markdown, /\$1\.50 attempt is \*\*Refused\*\*/);
+  assert.match(markdown, /\$1\.25 attempt is \*\*Paid\*\*/);
   assert.match(markdown, /P1-P7/);
   assert.match(markdown, /window\.ceilingRecheck/);
   assert.match(markdown, /720b462/);
@@ -55,6 +55,10 @@ test("the fork fixture fills a submission with no placeholder left", async () =>
   const mainnetDoc = await submissionFromFile(join(root, "deployments/xlayer-mainnet.json"));
   assert.equal(placeholder.test(mainnetDoc), false);
   assert.equal(mainnetDoc, await readFile(join(root, "docs/SUBMISSION.md"), "utf8"));
+  const { gates } = JSON.parse(await readFile(join(root, "deployments/xlayer-mainnet-cert.json"), "utf8")) as { gates: number };
+  const counts = [...mainnetDoc.matchAll(/(\d+)[- ]NAND/g)].map(match => Number(match[1]));
+  assert.deepEqual([...new Set(counts)], [gates], "the submission prints the certified chip's NAND count only");
+  assert.doesNotMatch(markdown, /\d[- ]NAND/, "a fixture names no certified chip");
 
   const directory = await mkdtemp(join(tmpdir(), "ceiling-submission-"));
   const out = join(directory, "SUBMISSION.md");

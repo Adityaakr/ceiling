@@ -198,7 +198,7 @@ Read each row left to right as one path; the pool sits between the purchase path
 
 ## The chips
 
-Ceiling runs on three combinational chips on its own processor: one policy chip per agent, plus one shared pricing chip and one shared claims chip. Every rule that decides money is computed inside a chip; contracts only gather the inputs and move funds. A prototype policy chip already exists: <code>471</code> NAND, and it matches its spec on <code>400,000</code> random and edge-case inputs.
+Ceiling runs on three combinational chips on its own processor: one policy chip per agent, plus one shared pricing chip and one shared claims chip. Every rule that decides money is computed inside a chip; contracts only gather the inputs and move funds. The policy chip taped out on mainnet is <code>525</code> NAND. The prototype compiler matched its spec on <code>400,000</code> random and edge-case inputs.
 
 ### Policy chip: Ceiling policy interface v1
 
@@ -310,7 +310,7 @@ Value
 
 Gates
 
-<code>471</code> NAND (<code>478</code> with an hours window); two 9-NAND ripple adders and five constant comparators at 1 to 2 NAND per bit
+<code>525</code> NAND for mainnet chip #3 (the count changes with the limits); two 9-NAND ripple adders and five constant comparators at 1 to 2 NAND per bit
 
 Netlist
 
@@ -447,7 +447,7 @@ A chip compiled with a <code>$120</code> daily cap but certified at <code>$100</
 <![CDATA[{
   "format": "ceiling-cert/1", "tap02": "draft 2026-09-28",
   "chainId": 196, "block": 0, "processor": "0x...", "circuitId": 0,
-  "netlistKeccak": "0x...", "nIn": 54, "nOut": 2, "nState": 0, "gates": 471,
+  "netlistKeccak": "0x...", "nIn": 54, "nOut": 2, "nState": 0, "gates": 531,
   "circuitImplementation": "0x...", "refClosure": [], "vaultCodehash": "0x...",
   "params": { "capTx": 5000, "capTxNew": 1000, "capDay": 10000, "capDayNew": 2500, "holdAbove": 4000, "hourStart": 0, "hourEnd": 24 },
   "properties": { "P1": "proven", "P2": "proven", "P3": "proven", "P4": "proven", "P5": "proven", "P6": "proven" },
@@ -777,7 +777,7 @@ Gate counts before and after
 
 BEM and transistors
 
-<code>0.1</code> BEM to create the processor; NAND mints for every chip; each insured agent burns about <code>471</code> NAND
+<code>0.1</code> BEM to create the processor; NAND mints for every chip; each insured agent burns about <code>525</code> NAND
 
 Burn per tape-out in the transistor contract
 

@@ -8,7 +8,7 @@ Tag [@XLayerOfficial](https://x.com/XLayerOfficial) and [@TapeOutWorld](https://
 
 1. AI agents with wallets keep getting talked into draining funds—Lobstar Wilde ($441K on paper), Grok ($150K). Insurers are adding AI exclusions because you can't underwrite a black-box LLM. Ceiling prices discretionary cover on X Layer from something you *can* read: a TapeOut chip. @XLayerOfficial @TapeOutWorld
 
-2. An agent's spending limits are wired as constants into a 471-NAND TapeOut policy chip (`54 in / 2 out`, `nState = 0`). Click Re-check in our DeWEB app (`window.ceilingRecheck`) and your browser fetches the netlist bytes from X Layer and runs a SAT solver across all `2^54` inputs for properties P1–P7—including P7 (`pay => amount <= holdAbove`).
+2. An agent's spending limits are wired as constants into a 525-NAND TapeOut policy chip (`54 in / 2 out`, `nState = 0`). Click Re-check in our DeWEB app (`window.ceilingRecheck`) and your browser fetches the netlist bytes from X Layer and runs a SAT solver across all `2^54` inputs for properties P1–P7—including P7 (`pay => amount <= holdAbove`).
 
 3. Every dollar path calls `eval()` on-chain:
    - Policy chip gates `CeilingVault.pay`
