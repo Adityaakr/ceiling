@@ -325,6 +325,7 @@ function renderLiveGateCounts() {
     const kind = node.getAttribute("data-live-gates");
     if (kind === "policy" || kind === "pricing" || kind === "claims") node.textContent = liveGateText(kind);
   }
+  for (const node of document.querySelectorAll("[data-live-chip]")) node.textContent = String(cfg().policyChip ?? 3);
 }
 
 function setStatus(output: HTMLOutputElement, message: string, error = false) {
@@ -1225,6 +1226,8 @@ function renderChip() {
     $<HTMLDetailsElement>("limits-more").open = true;
   }
   $("step-chip").classList.toggle("no-chip", !chip);
+  // No chip, no next step: Continue and the later step tabs stay off until the limits compile.
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-wizard-next], #insure-stepper .step-pill:not([data-step="1"])')) btn.disabled = !chip;
   for (const input of $<HTMLFormElement>("limits").querySelectorAll("input")) {
     const hint = input.parentElement?.querySelector(".hint");
     if (!hint) continue;
@@ -3647,6 +3650,7 @@ function boot() {
   for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-wizard-next]")) {
     btn.addEventListener("click", () => {
       const next = Number(btn.dataset.wizardNext);
+      if (!chip) return;
       if (next === 2 || next === 3) {
         markStepDone(wizardStep);
         setWizardStep(next);

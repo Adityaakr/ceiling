@@ -310,7 +310,7 @@ export function assertCoverFits(limitCents: bigint, freeBase: bigint): void {
   const reserve = limitCents * CENT_BASE_UNITS;
   if (reserve > freeBase) {
     throw new Error(
-      `Insufficient capital: cover of ${formatBaseUnits(reserve)} exceeds the pool's free ${formatBaseUnits(freeBase)}.`,
+      `Insufficient capital: cover of ${formatBaseUnits(reserve)} exceeds the pool's free ${formatBaseUnits(freeBase)}; you can buy up to ${formatBaseUnits(freeBase - freeBase % CENT_BASE_UNITS)}.`,
     );
   }
 }

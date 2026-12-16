@@ -221,6 +221,16 @@ test("landing, simulator, SAT re-check, and owner flow on an X Layer Anvil fork"
     assert.equal(await page.locator("#wizard-step-2").isHidden(), true);
     assert.equal(await page.locator("#wizard-step-3").isHidden(), true);
     await until("chip sentence", async () => (await page?.locator("#sentence").innerText())?.includes("more than $20 a day") ?? false);
+    // Continue stays off while the limits do not compile to a chip.
+    await page.evaluate(() => { document.querySelector<HTMLDetailsElement>("#limits-more")!.open = true; });
+    const capDay = page.locator("#limits input[name=capDay]");
+    const validCap = await capDay.inputValue();
+    assert.equal(await page.locator("#wizard-next-2").isDisabled(), false);
+    await capDay.fill("");
+    assert.equal(await page.locator("#wizard-next-2").isDisabled(), true);
+    assert.equal(await page.locator('#insure-stepper [data-step="2"]').isDisabled(), true);
+    await capDay.fill(validCap);
+    assert.equal(await page.locator("#wizard-next-2").isDisabled(), false);
     await page.locator("#insure-prove").click();
     await until("insure SAT proof", async () => (await page?.locator("#insure-proof-panel [data-testid=proof-verdict]").innerText())?.includes("ALL 7 PROVEN") ?? false);
     await page.waitForTimeout(350);

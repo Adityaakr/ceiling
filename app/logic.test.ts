@@ -180,8 +180,8 @@ test("selectors, calldata, and ABI decoders match ethers", () => {
   assert.equal(row.approved, false);
   assert.equal(row.amount, 5_000_000n);
   assert.equal(row.payee, "0x00000000000000000000000000000000000000ab");
-  const info = coder.encode(["uint32", "uint32", "uint32", "uint32"], [54, 2, 0, 471]);
-  assert.deepEqual(decodeCircuitInfo(info), {nIn: 54, nOut: 2, nState: 0, gates: 471});
+  const info = coder.encode(["uint32", "uint32", "uint32", "uint32"], [54, 2, 0, 525]);
+  assert.deepEqual(decodeCircuitInfo(info), {nIn: 54, nOut: 2, nState: 0, gates: 525});
   const netlist = Uint8Array.from([0, 1, 2, 3, 4, 5, 6]);
   assert.deepEqual(decodeBytes(coder.encode(["bytes"], [netlist])), netlist);
   const chip = compilePolicy(builtinTemplates[0].params);
@@ -216,8 +216,11 @@ test("keccak256 matches ethers and withdrawal shares round down", () => {
 test("cover above free capital is rejected and utilization reads the real ratio", () => {
   const free = 104_000_000n;
   assertCoverFits(10_400n, free);
-  assert.throws(() => assertCoverFits(10_401n, free), /Insufficient capital/);
-  assert.throws(() => assertCoverFits(1n, 0n), /Insufficient capital/);
+  assert.throws(() => assertCoverFits(10_401n, free), /Insufficient capital.*; you can buy up to \$104\.00\.$/);
+  assert.throws(() => assertCoverFits(1n, 0n), /you can buy up to \$0\.00\.$/);
+  // Cover is sold in whole cents, so the offer rounds down to one that fits.
+  assert.throws(() => assertCoverFits(43n, 425_000n), /free \$0\.425; you can buy up to \$0\.42\.$/);
+  assertCoverFits(42n, 425_000n);
   assert.equal(utilizationPct(146_000_000n, 250_000_000n), 58.4);
   assert.equal(utilizationPct(0n, 0n), 0);
   assert.equal(utilizationPct(250_000_000n, 250_000_000n), 100);
@@ -267,7 +270,7 @@ function nandLiterals(text: string): string[] {
 }
 
 test("app source has no hardcoded NAND counts", async () => {
-  assert.deepEqual(nandLiterals("the live 525-NAND chip, 370 NAND, NAND: 383, 471-gate"), ["525-NAND", "370 NAND", "NAND: 383", "471-gate"]);
+  assert.deepEqual(nandLiterals("the live 525-NAND chip, 370 NAND, NAND: 383, 539-gate"), ["525-NAND", "370 NAND", "NAND: 383", "539-gate"]);
   assert.deepEqual(nandLiterals("${gates} NAND gates, nIn 54"), []);
   const {readdir} = await import("node:fs/promises");
   const sources = ["app/index.html", "app/guide.html", "app/build.mjs",
