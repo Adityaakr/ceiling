@@ -298,6 +298,13 @@ figcaption a { flex-shrink: 0; }
 .log em { font: 400 0.84rem var(--mono); color: var(--ink); }
 .receipt-tx-status { font-size: 0.84rem; color: var(--ink-muted); text-align: right; }
 
+.who { border-top: 1px solid var(--line); }
+.who > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px clamp(24px, 4vw, 64px); align-items: baseline; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.who h3 { text-wrap: balance; }
+.who strong { display: block; font: 700 clamp(1.5rem, 2.5vw, 2.3rem)/1.1 var(--sans); font-stretch: 112%; letter-spacing: -0.045em; color: var(--ink); }
+.lp .who small { display: block; margin-top: 6px; font: 400 0.84rem/1.45 var(--sans); color: var(--ink-muted); }
+.lp .who-more { margin-top: 28px; }
+
 .endpoint { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 0; border-block: 1px solid var(--line); margin-bottom: 28px; }
 .endpoint code { flex: 1 1 320px; font-size: clamp(0.82rem, 1.5vw, 1.12rem); }
 .chat { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px 64px; align-items: start; margin-bottom: 20px; }
@@ -453,7 +460,7 @@ figcaption a { flex-shrink: 0; }
   .strip figure { grid-area: 1 / 1; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; opacity: 0; }
   .strip[data-step="0"] figure:nth-of-type(1), .strip[data-step="1"] figure:nth-of-type(1), .strip[data-step="2"] figure:nth-of-type(2), .strip[data-step="3"] figure:nth-of-type(3), .strip[data-step="4"] figure:nth-of-type(4), .strip[data-step="5"] figure:nth-of-type(5) { opacity: 1; }
   .steps li { grid-template-columns: minmax(0, 1fr); }
-  .bench-bar, .lp-head, .lp-2, .sim, .proof, .chat, .parts { grid-template-columns: minmax(0, 1fr); }
+  .bench-bar, .lp-head, .lp-2, .sim, .proof, .chat, .parts, .who > div { grid-template-columns: minmax(0, 1fr); }
   .lp-top { gap: 16px; }
   .lp-top nav { order: 3; width: 100%; margin: -8px 0 0; justify-content: space-between; gap: 12px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
   .lp-top { flex-wrap: wrap; justify-content: space-between; padding-top: 10px; row-gap: 0; }
@@ -779,6 +786,36 @@ if (/^#(\/.|insure|capital|claim|proof)/.test(location.hash)) document.documentE
         </dl>
       </div>
       <p class="fine">A preview built from the staged mainnet receipts above, not a recorded agent session. A native ChatGPT connection has not been verified.</p>
+    </section>
+
+    <section class="wrap lp-sec" id="section-who">
+      <div class="lp-head">
+        <h2>For anyone who hands an agent a wallet.</h2>
+        <p>The agent’s owner buys the cover. Wallets can build it in, and sellers can check a certificate for free. These are the groups we’re building for. None of the companies named is a customer or partner yet.</p>
+      </div>
+      <div class="who">
+        <div>
+          <h3>Teams whose agents pay per call</h3>
+          <p>The agent buys data, search or compute without asking. Cap its day, and get money back when a flagged scam slips under the cap. Cover starts at $0.50 a week.</p>
+          <div><strong>41,708</strong><small>addresses made an x402 payment in 30 days. <a href="https://www.x402scan.com/" target="_blank" rel="noopener">x402scan</a>, 16 Dec 2026</small></div>
+        </div>
+        <div>
+          <h3>Agent owners on X Layer</h3>
+          <p>Builders listing on OKX AI, and TapeOut teams running agent chips. A certificate shows customers the most the agent can send in a day.</p>
+          <div><strong>16,528</strong><small>agents registered on X Layer. 600 of their 11,367 owner addresses hold $1 or more in USDT0. <a href="https://www.oklink.com/x-layer/evm/address/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" target="_blank" rel="noopener">Registry</a>, 16 Dec 2026</small></div>
+        </div>
+        <div>
+          <h3>Agent wallets and frameworks</h3>
+          <p>Products like Bankr, Coinbase AgentKit and OKX Agentic Wallet. Ceiling gives them a limit outsiders can verify, with cover paid from a separate pool.</p>
+          <div><strong>40</strong><small>organisations in the x402 Foundation. <a href="https://www.linuxfoundation.org/press/linux-foundation-announces-operational-launch-of-x402-foundation-to-standardize-internet-native-payments-for-ai-agents-and-applications" target="_blank" rel="noopener">Linux Foundation</a>, 14 Jul 2026</small></div>
+        </div>
+        <div>
+          <h3>Sellers that agents pay</h3>
+          <p>APIs, shops and marketplaces. They can check an agent’s certificate before they take its money, and it costs them nothing.</p>
+          <div><strong>12,288</strong><small>sellers received an x402 payment in 30 days. <a href="https://www.x402scan.com/" target="_blank" rel="noopener">x402scan</a>, 16 Dec 2026</small></div>
+        </div>
+      </div>
+      <p class="who-more"><a href="https://github.com/Adityaakr/ceiling/blob/main/docs/market.md" target="_blank" rel="noopener">See the market size, the arithmetic and every source</a></p>
     </section>
 
     <section class="paper lp-gap" id="section-cover">
