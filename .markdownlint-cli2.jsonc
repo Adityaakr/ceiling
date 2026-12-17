@@ -9,7 +9,8 @@
     "docs/SUBMISSION.md",
     "docs/AUDIT-REPORT.md",
     "docs/OUTREACH_CERTS.md",
-    "docs/deploy.md"
+    "docs/deploy.md",
+    "docs/market.md"
   ],
   "config": {
     "default": true,
