@@ -221,6 +221,8 @@ The buyer is whoever funds an agent that spends money. Platforms are the channel
 
 **First customers, by plan.** [docs/OUTREACH_CERTS.md](docs/OUTREACH_CERTS.md) records read-only mainnet inspections of five other TapeOut Accelerate agent projects. Their circuits gate on boolean flags computed in Solidity, so no dollar ceiling can be read from the netlist alone. That is the gap a Ceiling policy chip fills. The file contains outreach drafts offering a free certificate and launch cover. None of these teams is a customer yet.
 
+**How big it is.** [docs/market.md](docs/market.md) sizes each group with dated sources, shows the TAM, SAM and SOM arithmetic, and lists the first ten design partners we want to approach.
+
 ## 5. Business model
 
 ![Money flows: the owner pays a weekly premium to CoverDesk; 15% goes to the treasury and 85% to CoverPool, which LPs fund; the agent pays through CeilingVault; ClaimsDesk orders Trigger A payouts from the pool back to the vault](docs/ceiling-money-flows.svg)

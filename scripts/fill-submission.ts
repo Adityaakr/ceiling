@@ -299,7 +299,7 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     ),
     row(
       "Target users and how to reach them",
-      "Owners of autonomous agents that spend USDT0 (API buyers, shoppers, social tippers, trading keepers), agent platforms/wallets (OKX AI listings, Onchain OS skills, x402 directories), and stablecoin liquidity providers. Launch GTM starts with live TapeOut Accelerate agent teams: docs/OUTREACH_CERTS.md documents read-only X Layer mainnet inspections at block 77,854,323 of Latch, Bastion Warden, TapeFlow, ChipShop (OrderGuard), and TapeTip (Cerebr), with ready-to-send offers of a free P1-P7 verification certificate and free 1-week launch cover to onboard at least 3 external agents right after mainnet deploy.",
+      "Owners of autonomous agents that spend USDT0 (API buyers, shoppers, social tippers, trading keepers), agent platforms/wallets (OKX AI listings, Onchain OS skills, x402 directories), and stablecoin liquidity providers. Launch GTM starts with live TapeOut Accelerate agent teams: docs/OUTREACH_CERTS.md documents read-only X Layer mainnet inspections at block 77,854,323 of Latch, Bastion Warden, TapeFlow, ChipShop (OrderGuard), and TapeTip (Cerebr), with ready-to-send offers of a free P1-P7 verification certificate and free 1-week launch cover to onboard at least 3 external agents right after mainnet deploy. [docs/market.md](market.md) sizes each segment with dated sources (41,708 addresses made an x402 payment in the 30 days to 16 December 2026; 16,528 agents registered on X Layer), shows the TAM/SAM/SOM arithmetic and names 10 target design partners. None is a customer yet.",
     ),
     row(
       "Revenue model",
@@ -340,7 +340,7 @@ export function renderSubmission(deployment: Deployment, sourceLabel: string): s
     row(
       "User value and commercial potential",
       "Answers a public insurance gap (Lobstar Wilde, Grok, carrier AI exclusions) with provable discretionary cover, 15% treasury fee share, $20-budget micro-cap mainnet economics ($1.675 pool, $1.50 cover, $0.50 premium), and verified GTM outreach to 5 live X Layer TapeOut teams.",
-      "docs/PLAN.md. docs/OUTREACH_CERTS.md. contracts/src/CoverDesk.sol. docs/AUDIT-REPORT.md.",
+      "[docs/market.md](market.md). docs/PLAN.md. docs/OUTREACH_CERTS.md. contracts/src/CoverDesk.sol. docs/AUDIT-REPORT.md.",
     ),
     row(
       "Innovation",
